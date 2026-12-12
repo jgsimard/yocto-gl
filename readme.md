@@ -116,6 +116,9 @@ For commit checks, install [prek](https://prek.j178.dev/) and run
 and module files, plus Ruff lint fixes, Ruff formatting, and ty for Python.
 Run `prek run --all-files` to check the whole repository.
 
+For the Python scene utilities, install `requirements-dev.txt`. They use
+`build/release/bin` by default; set `YOCTO_BUILD_DIR` to use another pcons build.
+
 Executables and component archives are written to `build/release/bin`.
 OpenGL viewers are enabled by default; use `YOCTO_OPENGL=OFF` for a CPU-only
 build. Conan installs the pinned dependencies from `conanfile.py` and

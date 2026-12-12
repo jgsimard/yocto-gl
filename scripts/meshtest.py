@@ -1,16 +1,12 @@
-#! /usr/bin/env python3 -B
+#!/usr/bin/env python3
+"""Batch shape conversion and scene previews with the current applications."""
 
-import glob
 import json
 import subprocess
+from pathlib import Path
 
 import click
-
-orig_dir = "original"
-mesh_dir = "meshes"
-scene_dir = "scenes"
-curve_dir = "curves"
-stats_dir = "stats"
+from yocto_apps import app_command
 
 
 @click.group()
@@ -18,123 +14,86 @@ def run():
     pass
 
 
-@run.command()
-@click.option("--dirname", "-d")
-def trace(dirname):
-    def handle_error(err, result, mesh_name, stats_name):
-        msg = "error: " + err
-        print(msg + " " * max(0, 78 - len(msg)))
-        if err not in result:
-            result[err] = []
-        result[err] += [mesh_name]
-        stats = {"error": err}
-        with open(stats_name, "wt") as f:
-            json.dump(stats, f, indent=2)
-
-    result = {"ok": []}
-    mesh_names = glob.glob(f"{dirname}/{mesh_dir}/*.obj")
-    mesh_num = len(mesh_names)
-    for mesh_id, mesh_name in enumerate(mesh_names):
-        stats_name = mesh_name.replace("meshes/", "stats/").replace(".obj", ".json")
-        curve_name = mesh_name.replace("meshes/", "curves/").replace(".obj", ".json")
-        scene_name = mesh_name.replace("meshes/", "scenes/").replace(".obj", ".json")
-        msg = f"[{mesh_id}/{mesh_num}] {mesh_name}"
-        print(msg + " " * max(0, 78 - len(msg)))
-        cmd = f"../yocto-gl/bin/ymeshtest -v {mesh_name} -s {stats_name} -S {scene_name} -p {curve_name}"
-        try:
-            retcode = subprocess.run(cmd, timeout=5, shell=True).returncode
-            if retcode < 0:
-                handle_error("app_terminated", result, mesh_name, stats_name)
-            elif retcode > 0:
-                handle_error("app_error", result, mesh_name, stats_name)
-            else:
-                result["ok"] += [mesh_name]
-        except OSError:
-            handle_error("os_error", result, mesh_name, stats_name)
-        except subprocess.TimeoutExpired:
-            handle_error("app_timeout", result, mesh_name, stats_name)
-    with open(f"{dirname}/result.json", "wt") as f:
-        json.dump(result, f, indent=2)
-
-
-@run.command()
-@click.option("--dirname", "-d")
-def draw(dirname):
-    def handle_error(err, result, scene_name):
-        msg = "error: " + err
-        print(msg + " " * max(0, 78 - len(msg)))
-        if err not in result:
-            result[err] = []
-        result[err] += [scene_name]
-
-    result = {"ok": []}
-    scene_names = glob.glob(f"{dirname}/{scene_dir}/*.json")
-    scene_num = len(scene_names)
-    for scene_id, scene_name in enumerate(scene_names):
-        image_name = scene_name.replace("scenes/", "images/").replace(".json", ".jpg")
-        msg = f"[{scene_id}/{scene_num}] {scene_name}"
-        print(msg + " " * max(0, 78 - len(msg)))
-        cmd = f"../yocto-gl/bin/yscenetrace {scene_name} -o {image_name} -t eyelight -r 640 -s 16"
-        try:
-            retcode = subprocess.run(cmd, timeout=5, shell=True).returncode
-            if retcode < 0:
-                handle_error("app_terminated", result, scene_name)
-            elif retcode > 0:
-                handle_error("app_error", result, scene_name)
-            else:
-                result["ok"] += [scene_name]
-        except OSError:
-            handle_error("os_error", result, scene_name)
-        except subprocess.TimeoutExpired:
-            handle_error("app_timeout", result, scene_name)
-    with open(f"{dirname}/result.json", "wt") as f:
-        json.dump(result, f, indent=2)
-
-
-@run.command()
-@click.option("--dirname", "-d")
-def convert(dirname):
-    def handle_error(err, result, scene_name):
-        msg = "error: " + err
-        print(msg + " " * max(0, 78 - len(msg)))
-        if err not in result:
-            result[err] = []
-        result[err] += [scene_name]
-
-    result = {"ok": []}
-    mesh_names = glob.glob(f"{dirname}/{orig_dir}/*.obj") + glob.glob(
-        f"{dirname}/{orig_dir}/*.stl"
-    )
-    mesh_num = len(mesh_names)
-    for mesh_id, mesh_name in enumerate(mesh_names):
-        out_name = (
-            mesh_name.replace(f"{orig_dir}/", f"{mesh_dir}/")
-            .replace(".obj", ".ply")
-            .replace(".stl", ".ply")
+def process(
+    directory: Path,
+    inputs,
+    output_directory: str,
+    suffix: str,
+    application: str,
+    input_option: str,
+    *options: str,
+    timeout: int,
+    report: str,
+):
+    result: dict[str, list[str]] = {"ok": []}
+    destination = directory / output_directory
+    destination.mkdir(parents=True, exist_ok=True)
+    for source in inputs:
+        output = destination / source.with_suffix(suffix).name
+        command = app_command(
+            application, input_option, source, "--output", output, *options
         )
-        msg = f"[{mesh_id}/{mesh_num}] {mesh_name}"
-        print(msg + " " * max(0, 78 - len(msg)))
-        cmd = f"../yocto-gl/bin/ymeshproc {mesh_name} -o {out_name} -P"
         try:
-            retcode = subprocess.run(cmd, timeout=30, shell=True).returncode
-            if retcode < 0:
-                handle_error("app_terminated", result, mesh_name)
-            elif retcode > 0:
-                handle_error("app_error", result, mesh_name)
-            else:
-                result["ok"] += [mesh_name]
+            status = subprocess.run(command, timeout=timeout, check=False).returncode
+            category = (
+                "app_terminated" if status < 0 else "app_error" if status else "ok"
+            )
         except OSError:
-            handle_error("os_error", result, mesh_name)
+            category = "os_error"
         except subprocess.TimeoutExpired:
-            handle_error("app_timeout", result, mesh_name)
-    with open(f"{dirname}/convert.json", "wt") as f:
-        json.dump(result, f, indent=2)
+            category = "app_timeout"
+        result.setdefault(category, []).append(str(source))
+    (directory / report).write_text(json.dumps(result, indent=2) + "\n")
 
 
 @run.command()
-@click.argument("dirname")
-def render(dirname):
-    pass
+@click.option(
+    "--dirname",
+    "-d",
+    required=True,
+    type=click.Path(exists=True, file_okay=False, path_type=Path),
+)
+def draw(dirname: Path):
+    process(
+        dirname,
+        sorted((dirname / "scenes").glob("*.json")),
+        "images",
+        ".jpg",
+        "ytrace",
+        "--scene",
+        "--sampler",
+        "eyelight",
+        "--resolution",
+        "640",
+        "--samples",
+        "16",
+        timeout=5,
+        report="result.json",
+    )
+
+
+@run.command()
+@click.option(
+    "--dirname",
+    "-d",
+    required=True,
+    type=click.Path(exists=True, file_okay=False, path_type=Path),
+)
+def convert(dirname: Path):
+    sources = sorted(
+        [*(dirname / "original").glob("*.obj"), *(dirname / "original").glob("*.stl")]
+    )
+    process(
+        dirname,
+        sources,
+        "meshes",
+        ".ply",
+        "yconverts",
+        "--shape",
+        "--aspositions",
+        timeout=30,
+        report="convert.json",
+    )
 
 
 if __name__ == "__main__":

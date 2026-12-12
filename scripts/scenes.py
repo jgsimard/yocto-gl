@@ -3,11 +3,15 @@
 import csv
 import glob
 import json
-import math
 import os
+import shlex
+import shutil
+import subprocess
 import sys
+from pathlib import Path
 
 import click
+from yocto_apps import ROOT, run_app
 
 
 @click.group()
@@ -25,11 +29,11 @@ def view(directory="mcguire", scene="*", format="json", mode="path", envname="")
     modes = {
         "path": "--resolution 1280 --bounces 8 --clamp 10",
         "embree": "--resolution 1280 --bounces 8 --clamp 10 --embreebvh",
-        "eyelight": "--resolution 1280 -t eyelight --bounces 8 --clamp 10",
+        "eyelight": "--resolution 1280 --sampler eyelight --bounces 8 --clamp 10",
         "eyelight-quick": "--resolution 1280 --samples 16 --sampler eyelight --bounces 8 --clamp 10",
     }
     options = modes[mode]
-    envoptions = f"--envname {envname}" if envname else ""
+    envoptions = ["--envname", envname] if envname else []
     for dirname in sorted(glob.glob(f"{directory}/{format}/{scene}")):
         if not os.path.isdir(dirname):
             continue
@@ -44,9 +48,15 @@ def view(directory="mcguire", scene="*", format="json", mode="path", envname="")
                 with open(filename) as f:
                     if "WorldBegin" not in f.read():
                         continue
-            cmd = f"../yocto-gl/bin/yscene view {options} {extraoptions} {envoptions} --scene {filename}"
-            print(cmd, file=sys.stderr)
-            os.system(cmd)
+            run_app(
+                "ytrace",
+                "--interactive",
+                "--scene",
+                filename,
+                *shlex.split(options),
+                *shlex.split(extraoptions),
+                *envoptions,
+            )
 
 
 @cli.command()
@@ -96,45 +106,32 @@ def render(directory="mcguire", scene="*", format="json", mode="path"):
                     if "WorldBegin" not in f.read():
                         continue
             basename = os.path.basename(filename).replace(f".{format}", "")
-            os.system(f"mkdir -p {directory}/{outprefix}-{format}")
+            Path(f"{directory}/{outprefix}-{format}").mkdir(parents=True, exist_ok=True)
             imagename = f"{directory}/{outprefix}-{format}/{basename}.{outformat}"
-            cmd = f"../yocto-gl/bin/yscene render --output {imagename} {options} {extraoptions} {filename}"
-            print(cmd, file=sys.stderr)
-            os.system(cmd)
+            run_app(
+                "ytrace",
+                "--scene",
+                filename,
+                "--output",
+                imagename,
+                *shlex.split(options),
+                *shlex.split(extraoptions),
+            )
             for idx, cam in enumerate(extracams, 1):
                 imagename = (
                     f"{directory}/{outprefix}-{format}/{basename}-c{idx}.{outformat}"
                 )
-                cmd = f"../yocto-gl/bin/yscene render --output {imagename} --camera {cam} {options} {extraoptions} --scene {filename}"
-                print(cmd, file=sys.stderr)
-                os.system(cmd)
-
-
-@cli.command()
-@click.option("--directory", "-d", default="mcguire")
-@click.option("--scene", "-s", default="*")
-@click.option("--format", "-f", default="json")
-@click.option("--mode", "-m", default="default")
-def info(directory="mcguire", scene="*", format="json", mode="default"):
-    modes = {"default": "", "validate": "--validate"}
-    options = modes[mode]
-    for dirname in sorted(glob.glob(f"{directory}/{format}/{scene}")):
-        if not os.path.isdir(dirname):
-            continue
-        if "/_" in dirname:
-            continue
-        extraoptions = ""
-        if os.path.exists(f"{dirname}/yscene_render.txt"):
-            with open(f"{dirname}/yscene_render.txt") as f:
-                extraoptions = f.read().strip()
-        for filename in sorted(glob.glob(f"{dirname}/*.{format}")):
-            if format == "pbrt":
-                with open(filename) as f:
-                    if "WorldBegin" not in f.read():
-                        continue
-            cmd = f"../yocto-gl/bin/yscene info {options} {extraoptions} --scene {filename}"
-            print(cmd, file=sys.stderr)
-            os.system(cmd)
+                run_app(
+                    "ytrace",
+                    "--scene",
+                    filename,
+                    "--output",
+                    imagename,
+                    "--camera",
+                    cam,
+                    *shlex.split(options),
+                    *shlex.split(extraoptions),
+                )
 
 
 @cli.command()
@@ -145,16 +142,23 @@ def info(directory="mcguire", scene="*", format="json", mode="default"):
 def validate(directory="mcguire", scene="*", format="json", mode="default"):
     modes = {"default": ""}
     options = modes[mode]
-    schema = "../yocto-gl/scripts/scene.schema.json"
+    schema = ROOT / "scripts/scene.schema.json"
     for dirname in sorted(glob.glob(f"{directory}/{format}/{scene}")):
         if not os.path.isdir(dirname):
             continue
         if "/_" in dirname:
             continue
         for filename in sorted(glob.glob(f"{dirname}/*.{format}")):
-            cmd = f"../yocto-gl/scripts/validate-scene.py {schema} {filename} {options}"
-            print(cmd, file=sys.stderr)
-            os.system(cmd)
+            subprocess.run(
+                [
+                    sys.executable,
+                    str(ROOT / "scripts/validate-scene.py"),
+                    str(schema),
+                    filename,
+                    *shlex.split(options),
+                ],
+                check=True,
+            )
 
 
 @cli.command()
@@ -171,8 +175,16 @@ def tonemap(directory="mcguire", scene="*", format="json", mode="filmic"):
 
     fontname1 = "~/Library/Fonts/FiraSansCondensed-Regular.ttf"
     fontname2 = "~/Library/Fonts/FiraSansCondensed-Regular.ttf"
-    font1 = ImageFont.truetype(fontname1, 30)
-    font2 = ImageFont.truetype(fontname2, 18)
+    font1 = (
+        ImageFont.truetype(str(Path(fontname1).expanduser()), 30)
+        if Path(fontname1).expanduser().is_file()
+        else ImageFont.load_default(size=30)
+    )
+    font2 = (
+        ImageFont.truetype(str(Path(fontname2).expanduser()), 18)
+        if Path(fontname2).expanduser().is_file()
+        else ImageFont.load_default(size=18)
+    )
     for filename in sorted(
         glob.glob(f"{directory}/{outprefix}-{format}/{scene}.hdr")
         + glob.glob(f"{directory}/{outprefix}-{format}/{scene}.exr")
@@ -180,15 +192,20 @@ def tonemap(directory="mcguire", scene="*", format="json", mode="filmic"):
         imagename = filename.replace(".exr", f".{outformat}").replace(
             ".hdr", f".{outformat}"
         )
-        cmd = f"../yocto-gl/bin/yimage convert --output {imagename} {options} --image {filename}"
-        print(cmd, file=sys.stderr)
-        os.system(cmd)
+        run_app(
+            "ytonemap",
+            "--image",
+            filename,
+            "--output",
+            imagename,
+            *shlex.split(options),
+        )
         img = Image.open(imagename)
         w, h = img.size
         draw = ImageDraw.Draw(img)
         left, _, right, _ = draw.textbbox((0, 0), "Yocto/GL", font=font1)
         tw = right - left
-        draw.rectangle([w - 8, h - 32 - 8, w - 8 - 8 - tw, h - 8], (0, 0, 0))
+        draw.rectangle([w - 16 - tw, h - 40, w - 8, h - 8], (0, 0, 0))
         draw.text(
             (w - 8 - 4, h - 26 - 8 - 4),
             "Yocto/GL",
@@ -235,13 +252,13 @@ def tonemap(directory="mcguire", scene="*", format="json", mode="filmic"):
 @click.option("--scene", "-s", default="*")
 @click.option("--format", "-f", default="json")
 @click.option("--mode", "-m", default="jpg")
-def gallery(directory="mcguire", scene="*", format="json", mode="filmic"):
+def gallery(directory="mcguire", scene="*", format="json", mode="jpg"):
     modes = {"jpg": ""}
     modes[mode]
     inprefix = "images"
     outformat = "jpg"
     outprefix = "gallery"
-    os.system(f"mkdir -p {directory}/{outprefix}-{format}")
+    Path(f"{directory}/{outprefix}-{format}").mkdir(parents=True, exist_ok=True)
     from PIL import Image
 
     for filename in sorted(glob.glob(f"{directory}/{inprefix}-{format}/{scene}.png")):
@@ -272,18 +289,14 @@ def sync_images(directory="mcguire", scene="*", format="obj", mode="path", clean
                     if "WorldBegin" not in f.read():
                         continue
             basename = os.path.basename(filename).replace(f".{format}", "")
-            os.system(f"mkdir -p {directory}/images-{format}")
-            imagename = f"{directory}/images-{format}/ytrace-{mode}-{basename}.*"
+            prefix = "eyelight" if "eyelight" in mode else "images"
+            images = Path(directory) / f"{prefix}-{format}"
             if clean:
-                cmd = f"rm {dirname}/*.png"
-                print(cmd, file=sys.stderr)
-                os.system(cmd)
-                cmd = f"rm {dirname}/*.hdr"
-                print(cmd, file=sys.stderr)
-                os.system(cmd)
-            cmd = f"cp {imagename} {dirname}"
-            print(cmd, file=sys.stderr)
-            os.system(cmd)
+                for pattern in ("*.png", "*.hdr", "*.exr"):
+                    for image in Path(dirname).glob(pattern):
+                        image.unlink()
+            for image in images.glob(f"{basename}.*"):
+                shutil.copy2(image, dirname)
 
 
 @cli.command()
@@ -298,7 +311,7 @@ def convert(
     scene="*",
     format="obj",
     outformat="json",
-    mode="path",
+    mode="default",
     clean=True,
 ):
     modes = {
@@ -310,15 +323,15 @@ def convert(
             continue
         if "/_" in dirname:
             continue
-        copyright_options = ""
+        copyright_options = []
         if os.path.exists(f"{dirname}/AUTHOR.txt"):
             with open(f"{dirname}/AUTHOR.txt") as f:
                 copyright = f.read().strip().replace('"', "")
-            copyright_options += f'--copyright "{copyright}"'
+            copyright_options = ["--copyright", copyright]
         outdirname = dirname.replace("/source/", f"/{outformat}/")
         if clean:
-            os.system(f"rm -rf {outdirname}")
-        os.system(f"mkdir -p {outdirname}")
+            shutil.rmtree(outdirname, ignore_errors=True)
+        Path(outdirname).mkdir(parents=True, exist_ok=True)
         for auxname in [
             "AUTHOR.txt",
             "LICENSE.txt",
@@ -327,7 +340,7 @@ def convert(
             "yscene_render.txt",
         ]:
             if os.path.exists(f"{dirname}/{auxname}"):
-                os.system(f"cp {dirname}/{auxname} {outdirname}/")
+                shutil.copy2(Path(dirname) / auxname, outdirname)
         for filename in sorted(glob.glob(f"{dirname}/*.{format}")):
             if format == "pbrt":
                 with open(filename) as f:
@@ -336,9 +349,15 @@ def convert(
             outname = filename.replace("/source/", f"/{outformat}/").replace(
                 f".{format}", f".{outformat}"
             )
-            cmd = f"../yocto-gl/bin/yscene convert --output {outname} {options} {filename} {copyright_options}"
-            print(cmd, file=sys.stderr)
-            os.system(cmd)
+            run_app(
+                "yconvert",
+                "--scene",
+                filename,
+                "--output",
+                outname,
+                *shlex.split(options),
+                *copyright_options,
+            )
 
 
 @cli.command()
@@ -370,45 +389,6 @@ def copyright(
 
 
 @cli.command()
-@click.option("--directory", "-d", default="yuksel")
-@click.option("--scene", "-s", default="*")
-@click.option("--format", "-f", default="hair")
-@click.option("--outformat", "-F", default="ply")
-@click.option("--mode", "-m", default="default")
-@click.option("--clean-models/--no-clean-models", "-C", default=False)
-def convert_hair(
-    directory="yuksel",
-    scene="*",
-    format="hair",
-    outformat="ply",
-    mode="path",
-    clean_models=True,
-):
-    modes = {"default": ""}
-    options = modes[mode]
-    for dirname in sorted(glob.glob(f"{directory}/{scene}")):
-        if not os.path.isdir(dirname):
-            continue
-        if "/_" in dirname:
-            continue
-        if "ecosys" in dirname and outformat == "obj":
-            continue
-        if "landscape" in dirname and outformat == "obj":
-            continue
-        if "fractal" in dirname and outformat == "obj":
-            continue
-        if "pavilion" in dirname and outformat == "obj":
-            continue
-        for filename in sorted(glob.glob(f"{dirname}/{format}/*.{format}")):
-            outname = filename.replace(f"/{format}/", "/json/").replace(
-                f".{format}", f".{outformat}"
-            )
-            cmd = f"../yocto-gl/bin/ymshproc -o {outname} {options} {filename}"
-            print(cmd, file=sys.stderr)
-            os.system(cmd)
-
-
-@cli.command()
 @click.option("--directory", "-d", default="mcguire")
 @click.option("--scene", "-s", default="*")
 @click.option("--format", "-f", default="obj")
@@ -432,37 +412,6 @@ def backup(directory="mcguire", scene="*", format="obj", mode="default"):
         cmd = f"cd {basedir}; zip {options} {outname} {dirname}; mv {outname} ../../{outdir}/"
         print(cmd)
         os.system(cmd)
-
-
-@cli.command()
-@click.option("--directory", "-d", default="procedurals")
-@click.option("--mode", "-m", default="skies")
-@click.option("--clean/--no-clean", "-C", default=False)
-def make_procedurals(directory="procedurals", mode="skies", clean=False):
-    if mode == "skies":
-        dirname = f"{directory}/hdr/textures"
-        os.system(f"mkdir -p {dirname}")
-        angles = [0, 5, 10, 20, 30, 40, 50, 60, 70, 80, 85, 90]
-        for name in ["sky", "sun"]:
-            for angle in angles:
-                jsonname = f"{dirname}/_proc.json"
-                outname = f"{dirname}/{name}-{angle:02}.hdr"
-                js = {
-                    "type": "sky",
-                    "width": 2048,
-                    "height": 1024,
-                    "sun_angle": math.radians(angle),
-                    "has_sun": "sun" in name,
-                    "turbidity": 3,
-                }
-                with open(jsonname, "w") as f:
-                    json.dump(js, f, indent=2)
-                cmd = f"../yocto-gl/bin/yimproc -o {outname} {jsonname}"
-                print(cmd, file=sys.stderr)
-                os.system(cmd)
-                os.system(f"rm {jsonname}")
-    else:
-        print("unknown mode")
 
 
 @cli.command()
@@ -519,17 +468,10 @@ def pbrtparse(directory="pbrt-v3-scenes", scene="*"):
         "white-room/whiteroom-daytime.pbrt",
         "yeahright/yeahright.pbrt",
     ]
-    # for filename in scenes:
-    #     if scene != '*' and not filename.startswith(f'{scene}/'): continue
-    #     cmd = f'../yocto-gl/bin/yitrace {filename}'
-    #     print(cmd, file=sys.stderr)
-    #     os.system(cmd)
     for filename in scenes:
         if scene != "*" and not filename.startswith(f"{scene}/"):
             continue
-        cmd = f"../yocto-gl/bin/yitrace {directory}/{filename}"
-        print(cmd, file=sys.stderr)
-        os.system(cmd)
+        run_app("ytrace", "--interactive", "--scene", str(Path(directory) / filename))
 
 
 @cli.command()
@@ -639,4 +581,5 @@ def fix_objx(directory="mcguire"):
             f.write(obx)
 
 
-cli()
+if __name__ == "__main__":
+    cli()

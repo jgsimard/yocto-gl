@@ -102,7 +102,9 @@ def component(name, sources=(), public=(), private=(), includes=()):
 
 component("math")
 component("image", ["yocto_image.cpp"], ["math"], [stb])
-component("shape", ["yocto_shape.cpp", "yocto_modeling.cppm"], ["image"])
+component(
+    "shape", ["yocto_shape.cpp", "yocto_modeling.cppm", "yocto_modeling.cpp"], ["image"]
+)
 component("scene", ["yocto_scene.cpp"], ["shape"])
 component("bvh", ["yocto_bvh.cpp"], ["scene"])
 component("ebvh", ["yocto_ebvh.cpp"], ["bvh"])
@@ -184,6 +186,7 @@ if get_var("YOCTO_APPS", True):
 tests = []
 if get_var("YOCTO_TESTING", True):
     test_cases = [
+        ("yocto_modeling_component", ["modeling.cpp"], [components["shape"]]),
         ("yocto_smoke", ["smoke.cpp", "module_client.cpp"], [umbrella]),
         ("yocto_sceneio", ["sceneio.cpp"], [components["sceneio"]]),
         ("yocto_parallel", ["parallel.cpp"], [components["sceneio"]]),

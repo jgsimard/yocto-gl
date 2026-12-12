@@ -26,18 +26,10 @@ repo = "local"
 [[repos.hooks]]
 id = "ty"
 name = "ty"
-entry = "ty check"
+entry = "uv run --isolated --no-project --python 3.14 --with-requirements requirements-dev.txt python scripts/check-python.py"
 language = "python"
-# The checker needs the build tools and scene scripts' imports in its environment.
-additional_dependencies = [
-  "ty==1.4.0",
-  "pcons==0.34.0",
-  "conan==2.35.0",
-  "click>=8,<9",
-  "pillow>=12,<14",
-  "jsonschema>=4,<5",
-  "typer>=0.20,<1",
-]
+# Resolve the shared requirements on each run, including changes to their pins.
+additional_dependencies = ["uv==0.13.15"]
 types_or = ["python", "pyi"]
 pass_filenames = false
 # Deleting a Python module can also break imports in files outside the commit.

@@ -28,29 +28,31 @@ def project(coordinate, center, zoom):
     return (x, y)
 
 
-def geojson_to_svg(js, center=[10.465, 44.80], zoom=15):
+def geojson_to_svg(js, center=None, zoom=15):
     svg = '<?xml version="1.0"?>\n'
     svg += '<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024">\n'
-    center_min = [+1000, +1000]
-    center_max = [-1000, -1000]
-    for feature in js["features"]:
-        geometry = feature["geometry"]
-        if geometry["type"] == "Polygon":
-            for outline in geometry["coordinates"]:
-                for coordinate in outline:
-                    center_min[0] = min(coordinate[0], center_min[0])
-                    center_min[1] = min(coordinate[1], center_min[1])
-                    center_max[0] = max(coordinate[0], center_min[0])
-                    center_max[1] = max(coordinate[1], center_min[1])
-        elif geometry["type"] == "LineString":
-            pass
-        else:
-            pass
-    print(center)
-    print(center_min, center_max)
-    center[0] = (center_max[0] + center_min[0]) / 2
-    center[1] = (center_max[1] + center_min[1]) / 2
-    print(center)
+    if center is None:
+        coordinates = []
+        for feature in js["features"]:
+            geometry = feature["geometry"]
+            if geometry["type"] == "Polygon":
+                coordinates.extend(
+                    point for outline in geometry["coordinates"] for point in outline
+                )
+            elif geometry["type"] == "LineString":
+                coordinates.extend(geometry["coordinates"])
+        center = (
+            tuple(
+                (
+                    min(point[axis] for point in coordinates)
+                    + max(point[axis] for point in coordinates)
+                )
+                / 2
+                for axis in (0, 1)
+            )
+            if coordinates
+            else (0, 0)
+        )
     for feature in js["features"]:
         geometry = feature["geometry"]
         if geometry["type"] == "Polygon":
@@ -78,12 +80,16 @@ def geojson_to_svg(js, center=[10.465, 44.80], zoom=15):
 def run(mapname="map.json", svgname="map.svg"):
     with open(mapname) as f:
         js = json.load(f)
-    if mapname.endswith(".geojson"):
-        svg = geojson_to_svg(js)
-    else:
-        pass
+    if js.get("type") != "FeatureCollection" or not isinstance(
+        js.get("features"), list
+    ):
+        raise click.BadParameter(
+            "expected a GeoJSON FeatureCollection", param_hint="mapname"
+        )
+    svg = geojson_to_svg(js)
     with open(svgname, "w") as f:
         f.write(svg)
 
 
-run()
+if __name__ == "__main__":
+    run()

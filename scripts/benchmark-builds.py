@@ -61,7 +61,7 @@ def main():
     parser.add_argument(
         "--pcons",
         default=f"{sys.executable} -m pcons",
-        help='Command prefix, e.g. "uvx pcons==0.34.0"',
+        help='Command prefix, e.g. "python -m pcons"',
     )
     parser.add_argument("--ninja", default="ninja")
     parser.add_argument("--toolchain", choices=("llvm", "gcc"), default="llvm")
@@ -196,6 +196,8 @@ def main():
         "cli-interface-edit": "libs/yocto/yocto_cli.cppm",
         "header-edit": "libs/yocto/yocto_math.h",
         "json-edit": "libs/yocto/yocto_sceneio_json.cpp",
+        "modeling-interface-edit": "libs/yocto/yocto_modeling.cppm",
+        "modeling-implementation-edit": "libs/yocto/yocto_modeling.cpp",
     }
     samples = {
         mode: {scenario: [] for scenario in ("clean", "no-op", *edits)}
@@ -211,6 +213,12 @@ def main():
                         logs / f"{mode}-{repeat + 1}-cleaning.log",
                     )
                 path = sources[mode] / edits[scenario] if scenario in edits else None
+                if (
+                    scenario == "modeling-implementation-edit"
+                    and path is not None
+                    and not path.exists()
+                ):
+                    path = sources[mode] / "libs/yocto/yocto_modeling.cppm"
                 old_stat = path.stat() if path else None
                 if path:
                     path.touch()

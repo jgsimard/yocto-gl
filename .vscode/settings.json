@@ -126,7 +126,9 @@
     }
   ],
   "editor.formatOnSave": true,
-  "python.formatting.provider": "yapf",
+  "[python]": {
+    "editor.defaultFormatter": "charliermarsh.ruff"
+  },
   "cSpell.words": [
     "bsdf",
     "bsdfs",
@@ -135,6 +137,5 @@
     "khronos",
     "lambertian",
     "microfacet"
-  ],
-  "cmake.sourceDirectory": "/home/jgs/dev/cpp/yocto-gl/exts/stb_image"
+  ]
 }

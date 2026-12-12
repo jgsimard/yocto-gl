@@ -47,14 +47,14 @@ def main():
         pcons = ["pcons"]
     else:
         pcons = [
-            "uvx",
-            "--with",
-            "conan==2.35.0",
-            "--with",
-            "cmake>=3.24,<5",
-            "--with",
-            "ninja",
-            "pcons==0.34.0",
+            "uv",
+            "run",
+            "--no-project",
+            "--python",
+            "3.14",
+            "--with-requirements",
+            str(root / "requirements-build.txt"),
+            "pcons",
         ]
     build = args.build_dir or Path("build") / (
         args.command
