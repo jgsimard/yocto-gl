@@ -581,17 +581,8 @@ inline int64_t _get_time() {
   return std::chrono::high_resolution_clock::now().time_since_epoch().count();
 }
 
-// Format duration string from nanoseconds
-inline string _format_duration(int64_t duration) {
-  auto elapsed = duration / 1000000;  // milliseconds
-  auto hours   = (int)(elapsed / 3600000);
-  elapsed %= 3600000;
-  auto mins = (int)(elapsed / 60000);
-  elapsed %= 60000;
-  auto secs  = (int)(elapsed / 1000);
-  auto msecs = (int)(elapsed % 1000);
-  return std::format("{:02}:{:02}:{:02}.{:03}", hours, mins, secs, msecs);
-}
+// Format duration string from nanoseconds. Compiled once in yocto_cli.cpp.
+string _format_duration(int64_t duration);
 
 // Simple timer
 inline simple_timer::simple_timer() {

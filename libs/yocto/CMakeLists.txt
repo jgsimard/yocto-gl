@@ -2,6 +2,7 @@ add_library(yocto STATIC
   # Start the heaviest independent compiler jobs early in parallel builds.
   yocto_sceneio_json.cpp yocto_sceneio_json_legacy.cpp
   yocto_sceneio_formats.cpp yocto_sceneio_gltf.cpp
+  yocto_diagram.cpp
   yocto_sceneio_image.cpp yocto_sceneio_shape.cpp
   yocto_sceneio_internal.h yocto_sceneio_json.h
   yocto_math.h yocto_color.h yocto_geometry.h
@@ -18,8 +19,8 @@ add_library(yocto STATIC
   yocto_sceneio.h yocto_sceneio.cpp
   yocto_gui.h yocto_gui.cpp
   yocto_cutrace.h yocto_cutrace.cpp
-  yocto_cli.h
-  yocto_diagram.h yocto_diagram.cpp
+  yocto_cli.h yocto_cli.cpp
+  yocto_diagram.h
 )
 
 target_compile_features(yocto PUBLIC cxx_std_26)

@@ -139,8 +139,8 @@ int main() {
 Link consumers to the CMake `yocto` target; it supplies the module interfaces,
 feature definitions, C++ language requirement, and libraries. Set consumer
 targets' `CXX_SCAN_FOR_MODULES` to `ON` and `CXX_EXTENSIONS` to `OFF`.
-Apps and tests use `import std;`. Library implementations use
-`import std.compat;`, which also exports C names such as `FILE`, `fopen`, and
+Apps and tests use `import std;`. Implementations that use global C names import
+`std.compat`, which also exports C names such as `FILE`, `fopen`, and
 `sqrt` in the global namespace. This replaces the repeated includes for
 containers, algorithms, strings, filesystem, concurrency, and other standard
 facilities. CMake builds the standard-library modules once per configuration
@@ -150,7 +150,9 @@ Modules do not export macros. Headers remain for `assert`, `UINT_MAX`, `stdout`,
 `SEEK_SET`, and `SEEK_END`, and for third-party C APIs. The glTF implementation
 also includes `<string.h>` to work around GCC's handling of imported fortified
 C wrappers. CLI output uses non-variadic standard functions and timer formatting
-uses `std::format`, preserving GCC 15 support at the existing Release settings.
+uses `std::format` in one compiled implementation, so app rebuilds avoid
+repeated formatter code generation. This preserves GCC 15 support at the
+existing Release settings.
 Configuration macros such as `YOCTO_OPENGL` are supplied by CMake.
 
 The compiler's standard-library development package must include module sources
@@ -190,6 +192,9 @@ measurements. To benchmark a saved source tree against the current tree, use
 `--baseline-source /path/to/previous/source` with the benchmark script; both
 trees are then built as C++26 modules with identical settings. The script also
 measures a JSON implementation edit separately from common-header changes.
+The [current module build comparison](docs/build-optimization-cli.md) measures
+the compiled timer formatter and build scheduling changes against the
+committed port, including standard-library imports.
 
 CUDA device code continues to use headers and CUDA C++17, separately from the
 C++26 host build. CUDA/OptiX, Embree, OIDN, macOS, and Windows configurations
