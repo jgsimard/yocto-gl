@@ -1,2 +1,4 @@
 pcons==0.34.0
+conan==2.35.0
+cmake>=3.24,<5
 ninja>=1.11

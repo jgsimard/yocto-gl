@@ -120,3 +120,6 @@ pcons test -B build/release --no-build -V
 Outputs are in `build/release/bin`. OpenGL viewers are enabled by default;
 set `YOCTO_OPENGL=OFF` for CPU-only builds. Embree, OIDN, and CUDA/OptiX are
 optional.
+
+Dependencies are pinned in `conanfile.py` and `conan.lock` and installed into
+Conan's cache, including stb.

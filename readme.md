@@ -113,8 +113,11 @@ pcons test -B build/release --no-build -V
 
 Executables and component archives are written to `build/release/bin`.
 OpenGL viewers are enabled by default; use `YOCTO_OPENGL=OFF` for a CPU-only
-build. Required codec dependencies are bundled. Embree, OIDN, and CUDA/OptiX
-remain optional and require their SDKs.
+build. Conan installs the pinned dependencies from `conanfile.py` and
+`conan.lock` into its cache, including stb. Package recipes may use CMake
+internally. Embree, OIDN, and CUDA/OptiX remain optional SDK dependencies.
+On Linux, `CONAN_INSTALL_SYSTEM_DEPS=ON` lets Conan install missing native GUI
+development packages through sudo; otherwise it checks and reports them.
 
 ```sh
 pcons -B build/cpu -j 8 YOCTO_OPENGL=OFF ytonemap

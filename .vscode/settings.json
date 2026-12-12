@@ -135,5 +135,6 @@
     "khronos",
     "lambertian",
     "microfacet"
-  ]
+  ],
+  "cmake.sourceDirectory": "/home/jgs/dev/cpp/yocto-gl/exts/stb_image"
 }

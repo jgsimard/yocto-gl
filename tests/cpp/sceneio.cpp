@@ -118,7 +118,7 @@ WorldEnd
     // Width >= 8 uses stb's normal RLE HDR path. The bundled decoder's
     // flat HDR path has a pre-existing GCC 15 Release issue.
     auto floats = image<vec4f>{{9, 2}, vec4f{0.25f, 0.5f, 0.75f, 1}};
-    for (auto extension : {"hdr", "png", "jpg", "jpeg"}) {
+    for (auto extension : {"hdr", "png", "jpg", "jpeg", "exr"}) {
       auto filename = (directory / (std::string{"float-image."} + extension)).string();
       save_image(filename, floats);
       auto loaded = load_image(filename);
@@ -131,7 +131,13 @@ WorldEnd
       require(loadedb == float_to_byte(loaded),
           "float image conversion changed");
     }
-    for (auto extension : {"png", "hdr"}) {
+    auto exr = image<vec4f>{{17, 17}, vec4f{1.5f, -0.25f, 0.125f, 0.5f}};
+    exr[{16, 16}] = {4, 2, 1, 0.25f};
+    auto exr_filename = (directory / "compressed-image.exr").string();
+    save_image(exr_filename, exr);
+    require(load_image(exr_filename) == exr,
+        "compressed EXR channels or HDR pixels changed");
+    for (auto extension : {"png", "hdr", "exr"}) {
       auto filename = (directory / (std::string{"invalid."} + extension)).string();
       save_text(filename, "invalid image");
       auto failed = false;

@@ -1,0 +1,19 @@
+{
+    "version": "0.5",
+    "requires": [
+        "xorg/system#87ea3cbfa907ff490f4ece2f5fa3dbb9%1781197504.821",
+        "tinyexr/1.0.7#9a5ce37dd425614fd7faca084ac3adc5%1695258980.912",
+        "stb/cci.20240213#a3f1178da5b7929e087022c35ce98e7a%1720366013.701",
+        "opengl/system#cfcf523b9d2bad75cbf377f56562634c%1762526044.744",
+        "nlohmann_json/3.10.5#1ebcf334c3f52d96e057d5aba398c491%1700513003.127",
+        "miniz/3.0.2#bfbce07c6654293cce27ee24129d2df7%1743673472.805",
+        "imgui/1.88#f069a7394685ef9bde9e0f9bccc71924%1773049077.756",
+        "glfw/3.3.8#56dd8fa2a72771171337cd05fded7862%1732635894.763",
+        "glad/0.1.36#b11dc9bf4fe532a8a4454508d76cdcce%1746796748.907",
+        "fast_float/3.4.0#c3708c23bcaea62759cecb05bbc470fd%1730007500.199",
+        "cgltf/1.13#3c46392797fa9c7ddddd6dd5e3650bb9%1741800186.204"
+    ],
+    "build_requires": [],
+    "python_requires": [],
+    "config_requires": []
+}

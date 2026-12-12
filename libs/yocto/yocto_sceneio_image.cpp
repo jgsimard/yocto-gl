@@ -26,10 +26,10 @@
 // SOFTWARE.
 //
 
-#include <stb_image/stb_image.h>
-#include <stb_image/stb_image_resize2.h>
-#include <stb_image/stb_image_write.h>
-#include <tinyexr/tinyexr.h>
+#include <stb_image.h>
+#include <stb_image_resize2.h>
+#include <stb_image_write.h>
+#include <tinyexr.h>
 
 #include "yocto_fileio_internal.h"
 
@@ -254,13 +254,13 @@ void save_image(const string& filename, const image<vec4f>& image) {
     return save_stbi_image(filename, stbi_write_hdr_to_func, width, height,
         (const float*)image.data());
   } else if (ext == ".exr" || ext == ".EXR") {
-    auto data  = (byte*)nullptr;
-    auto count = (size_t)0;
-    if (SaveEXRToMemory((const float*)image.data(), width, height, num_channels,
-            1, &data, &count, nullptr) < 0)
+    auto data  = (const byte*)nullptr;
+    auto count = SaveEXRToMemory((const float*)image.data(), width, height,
+        num_channels, 1, &data, nullptr);
+    if (count <= 0)
       throw io_error{"cannot write " + filename};
     auto buffer = vector<byte>{data, data + count};
-    free(data);
+    free((void*)data);
     return save_binary(filename, buffer);
   } else if (ext == ".png" || ext == ".PNG" || ext == ".jpg" || ext == ".JPG" ||
              ext == ".jpeg" || ext == ".JPEG" || ext == ".tga" ||

@@ -26,8 +26,8 @@
 // SOFTWARE.
 //
 
-#include <cgltf/cgltf.h>
-#include <cgltf/cgltf_write.h>
+#include <cgltf.h>
+#include <cgltf_write.h>
 #include <string.h>  // C API declarations avoid GCC's imported fortify-wrapper bug.
 
 #include "yocto_sceneio_internal.h"

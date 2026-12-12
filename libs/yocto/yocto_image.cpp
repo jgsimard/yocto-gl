@@ -30,7 +30,7 @@
 // INCLUDES
 // -----------------------------------------------------------------------------
 
-#include <stb_image/stb_image_resize2.h>
+#include <stb_image_resize2.h>
 
 import std.compat;
 import yocto.image;

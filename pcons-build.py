@@ -5,6 +5,7 @@ import shutil
 from pcons import Project, get_platform, get_var, get_variant
 from pcons.core.errors import ConfigureError
 from scripts.pcons_backends import cuda_backend, gui_backend, sdk_library
+from scripts.pcons_dependencies import dependencies
 
 
 project = Project("yocto_gl")
@@ -43,19 +44,17 @@ features = {name: get_var(f"YOCTO_{name}", name == "OPENGL")
             for name in ("OPENGL", "EMBREE", "DENOISE", "CUDA")}
 
 
-def vendor(name, sources, includes):
+def codec_library(name, sources, dependency):
     library = project.StaticLibrary(name, env, sources=sources)
     library.set_option("pic", False)
-    library.public.include_dirs.extend(includes)
+    library.link(dependency)
     return library
 
 
-stb = vendor("stb_image", ["exts/stb_image/stb_image/stb_image.cpp"],
-             ["exts/stb_image", "exts/stb_image/stb_image"])
-exr = vendor("tinyexr", ["exts/tinyexr/tinyexr/tinyexr.cpp"],
-             ["exts/tinyexr", "exts/tinyexr/tinyexr"])
-gltf = vendor("cgltf", ["exts/cgltf/cgltf/cgltf.c", "exts/cgltf/cgltf/cgltf_write.c"],
-              ["exts/cgltf", "exts/cgltf/cgltf"])
+packages = dependencies(project, env, features["OPENGL"])
+stb = codec_library("stb_image", ["libs/yocto/ext/stb_image.cpp"], packages["stb"])
+exr = codec_library("tinyexr_impl", ["libs/yocto/ext/tinyexr.cpp"], packages["tinyexr"])
+gltf = packages["cgltf"]
 
 host = env.clone()
 host.cxx.flags = [flag for flag in host.cxx.flags
@@ -98,9 +97,8 @@ if features["DENOISE"]:
     oidn = sdk_library(project, host, "OIDN", "OpenImageDenoise/oidn.hpp", "OpenImageDenoise")
     components["trace"].link_private(oidn)
 component("fileio", ["yocto_fileio.cpp"])
-component("modelio", ["yocto_modelio.cpp"], includes=["exts/fast_float/include"])
-component("pbrtio", ["yocto_pbrtio.cpp"], ["modelio"],
-          includes=["exts/fast_float/include"])
+component("modelio", ["yocto_modelio.cpp"], private=[packages["fast_float"]])
+component("pbrtio", ["yocto_pbrtio.cpp"], ["modelio"], [packages["fast_float"]])
 component("imageio", ["yocto_sceneio_image.cpp"], ["image", "fileio"], [stb, exr])
 component("shapeio", ["yocto_shapeio.cpp"], ["shape", "fileio"],
           [components["modelio"]])
@@ -110,8 +108,7 @@ component("sceneio", [
     "yocto_sceneio_formats.cpp", "yocto_sceneio_gltf.cpp",
     "yocto_sceneio_shape.cpp", "yocto_sceneio.cpp"],
     ["scene", "imageio", "shapeio", "textureio"],
-    [components["modelio"], components["pbrtio"], gltf],
-    ["exts/nlohmann_json/include"])
+    [components["modelio"], components["pbrtio"], gltf, packages["nlohmann_json"]])
 component("cli", ["yocto_cli.cpp"])
 component("diagram", ["yocto_diagram.cpp"], ["scene"],
           [components[name] for name in ("bvh", "shapeio", "textureio")])
@@ -125,7 +122,7 @@ component("gui", ["yocto_gui.cpp"], ["image"])
 if features["OPENGL"]:
     components["gui"].link(components["trace"])
     components["gui"].link_private(components["cutrace"], components["cli"],
-                                   *gui_backend(project, env, vendor))
+                                   *gui_backend(project, env, packages))
 project.Alias("yocto_modeling", components["shape"])
 umbrella = project.StaticLibrary("yocto", host, sources=["libs/yocto/yocto.cppm"])
 umbrella.set_option("pic", False)

@@ -1,0 +1,33 @@
+"""Pinned third-party dependencies consumed by the pcons build."""
+
+from conan import ConanFile
+
+
+class YoctoDependencies(ConanFile):
+    settings = "os", "arch", "compiler", "build_type"
+    default_options = {
+        "glfw/*:with_wayland": False,
+        "glad/*:gl_profile": "compatibility",
+        "glad/*:gl_version": "3.3",
+        "glad/*:extensions": "",
+    }
+
+    def requirements(self):
+        self.requires("stb/cci.20240213")
+        self.requires("nlohmann_json/3.10.5")
+        self.requires("fast_float/3.4.0")
+        self.requires("cgltf/1.13")
+        self.requires("tinyexr/1.0.7")
+        if self.conf.get("user.yocto:opengl", default=True, check_type=bool):
+            self.requires("glfw/3.3.8")
+            self.requires("glad/0.1.36")
+            self.requires("imgui/1.88")
+
+    def generate(self):
+        # ImGui backend sources are shipped with the package, not its core library.
+        import json
+        from pathlib import Path
+
+        resources = {name: str(self.dependencies[name].package_folder)
+                     for name in ("imgui",) if name in self.dependencies}
+        Path(self.generators_folder, "yocto-resources.json").write_text(json.dumps(resources))

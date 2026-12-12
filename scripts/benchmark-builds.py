@@ -31,11 +31,13 @@ def version(command):
 
 def copy_source(original, destination):
     destination.mkdir()
-    for name in ("pcons-build.py", "requirements-build.txt"):
+    for name in ("pcons-build.py", "requirements-build.txt", "conanfile.py", "conan.lock"):
         shutil.copy2(original / name, destination / name)
-    for name in ("libs", "apps", "exts", "scripts"):
+    for name in ("libs", "apps", "scripts"):
         shutil.copytree(original / name, destination / name,
                         ignore=shutil.ignore_patterns("__pycache__", "*.pyc"))
+    if (original / "exts").is_dir():
+        shutil.copytree(original / "exts", destination / "exts")
     fingerprint = hashlib.sha256()
     for path in sorted(destination.rglob("*")):
         if path.is_file():
@@ -105,7 +107,8 @@ def main():
             ["git", "-C", str(repo), "rev-parse", "HEAD"], text=True).strip(),
         "source_is_working_tree": True, "configure_commands": configure,
         "environment": {key: os.environ[key] for key in
-                        ("CFLAGS", "CXXFLAGS", "LDFLAGS", "PYTHONPATH") if key in os.environ},
+                        ("CFLAGS", "CXXFLAGS", "LDFLAGS", "PYTHONPATH", "CONAN_HOME",
+                         "PCONS_CONAN", "PKG_CONFIG_PATH") if key in os.environ},
     }
     if Path("/proc/cpuinfo").exists():
         metadata["cpu"] = next(line.split(":", 1)[1].strip()

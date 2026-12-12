@@ -40,7 +40,8 @@ def main():
     elif shutil.which("pcons"):
         pcons = ["pcons"]
     else:
-        pcons = ["uvx", "pcons==0.34.0"]
+        pcons = ["uvx", "--with", "conan==2.35.0", "--with", "cmake>=3.24,<5",
+                 "--with", "ninja", "pcons==0.34.0"]
     build = args.build_dir or Path("build") / (
         args.command if args.command in ("release", "debug", "relwithdebinfo") else "release")
     command = [*pcons, "-B", str(build)]

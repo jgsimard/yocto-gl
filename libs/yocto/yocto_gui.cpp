@@ -37,9 +37,12 @@
 #define GL_SILENCE_DEPRECATION
 #endif
 #include <GLFW/glfw3.h>
-#include <imgui/backends/imgui_impl_glfw.h>
-#include <imgui/backends/imgui_impl_opengl3.h>
-#include <imgui/imgui.h>
+#ifdef __APPLE__
+extern "C" void yocto_set_glfw_srgb(GLFWwindow* window);
+#endif
+#include <imgui_impl_glfw.h>
+#include <imgui_impl_opengl3.h>
+#include <imgui.h>
 #include <imgui_internal.h>
 
 #ifdef _WIN32
@@ -2062,6 +2065,9 @@ void show_gui_window(vec2i size, const string& title,
       size.x, size.y, title.c_str(), nullptr, nullptr);
   if (window == nullptr)
     throw std::runtime_error{"cannot initialize windowing system"};
+#ifdef __APPLE__
+  yocto_set_glfw_srgb(window);
+#endif
   glfwMakeContextCurrent(window);
   glfwSwapInterval(1);  // Enable vsync
 

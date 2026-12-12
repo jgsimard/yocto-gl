@@ -26,6 +26,6 @@ jobs:
           python -m pip install -r requirements-build.txt
       - name: build
         run: |
-          pcons -B build/ci --variant ${{ matrix.variant }} -j 8 TOOLCHAIN=${{ matrix.toolchain }} YOCTO_OPENGL=${{ matrix.opengl }}
+          pcons -B build/ci --variant ${{ matrix.variant }} -j 8 TOOLCHAIN=${{ matrix.toolchain }} YOCTO_OPENGL=${{ matrix.opengl }} CONAN_INSTALL_SYSTEM_DEPS=ON
       - name: test
         run: pcons test -B build/ci --no-build -V

@@ -55,7 +55,7 @@ int main() {
     }
     require(energy > 0, "render is empty");
 
-    // Exercise compiled I/O implementations and vendored dependencies.
+    // Exercise compiled I/O implementations and codec dependencies.
     save_shape("smoke.ply", scene.shapes[0]);
     auto shape = load_shape("smoke.ply");
     require(shape.positions == scene.shapes[0].positions,

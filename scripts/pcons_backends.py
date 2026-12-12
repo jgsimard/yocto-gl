@@ -36,46 +36,18 @@ def sdk_library(project, env, option, header, library):
     return target
 
 
-def gui_backend(project, env, vendor):
-    """Build the bundled GLFW, GLAD and ImGui without changing vendor files."""
-    platform = get_platform()
-    sources = "context.c init.c input.c monitor.c vulkan.c window.c".split()
-    if platform.is_windows:
-        sources += "win32_init.c win32_joystick.c win32_monitor.c win32_time.c win32_thread.c win32_window.c wgl_context.c".split()
-        backend, libraries, frameworks = "_GLFW_WIN32", ["gdi32", "user32", "shell32"], []
-    elif platform.is_macos:
-        sources += "cocoa_init.m cocoa_joystick.m cocoa_monitor.m cocoa_window.m cocoa_time.c posix_thread.c nsgl_context.m".split()
-        backend, libraries, frameworks = "_GLFW_COCOA", [], ["Cocoa", "IOKit", "CoreFoundation"]
-    else:
-        sources += "x11_init.c x11_monitor.c x11_window.c xkb_unicode.c posix_time.c posix_thread.c glx_context.c".split()
-        sources.append("linux_joystick.c" if platform.is_linux else "null_joystick.c")
-        backend, libraries, frameworks = "_GLFW_X11", ["X11", "dl", "pthread", "m"], []
-    sources += ["egl_context.c", "osmesa_context.c"]
-    glfw = vendor("glfw", [f"exts/glfw/src/{source}" for source in sources], ["exts/glfw/include"])
-    glfw.set_option("pic", True)
-    glfw.private.defines.append(backend)
-    if platform.is_windows:
-        glfw.private.defines.extend(["UNICODE", "_UNICODE"])
-    else:
-        glfw.private.compile_flags.append("-std=c99")
-    glfw.link(*libraries)
-    glfw.public.frameworks.extend(frameworks)
-    glad = vendor("glad", ["exts/glad/glad/glad.c"], ["exts/glad", "exts/glad/glad"])
-    if platform.is_macos:
-        glad.public.frameworks.append("OpenGL")
-    else:
-        glad.link("opengl32" if platform.is_windows else "GL")
-        if not platform.is_windows:
-            glad.link("dl")
-    imgui = vendor("imgui", [
-        *(f"exts/imgui/imgui/{source}.cpp" for source in
-          ("imgui", "imgui_draw", "imgui_tables", "imgui_widgets", "imgui_demo")),
-        "exts/imgui/imgui/backends/imgui_impl_glfw.cpp",
-        "exts/imgui/imgui/backends/imgui_impl_opengl3.cpp"],
-        ["exts/imgui", "exts/imgui/imgui", "exts/imgui/imgui/backends"])
-    imgui.private.defines.append("IMGUI_IMPL_OPENGL_LOADER_GLAD")
-    imgui.link(glfw, glad)
-    return [glad, imgui, glfw]
+def gui_backend(project, env, packages):
+    """Compile the two ImGui backends shipped in Conan's resource directory."""
+    bindings = packages["imgui_bindings"]
+    backend = project.StaticLibrary("imgui_backends", env, sources=[
+        bindings / "imgui_impl_glfw.cpp", bindings / "imgui_impl_opengl3.cpp"])
+    if get_platform().is_macos:
+        backend.add_sources(["libs/yocto/ext/glfw_cocoa.m"])
+    backend.set_option("pic", False)
+    backend.private.defines.append("IMGUI_IMPL_OPENGL_LOADER_GLAD")
+    backend.public.include_dirs.append(bindings)
+    backend.link(*(packages[name] for name in ("imgui", "glfw3", "glad")))
+    return [backend, packages["glad"]]
 
 
 def cuda_backend(project, env):

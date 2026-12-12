@@ -13,6 +13,17 @@ int main() {
       return vec4f{uv.x, uv.y, 0.5f, 1};
     });
     auto pixels = float_to_byte(image);
+    auto constant = yocto::image<vec4f>{{3, 2}, vec4f{0.25f, 0.5f, 0.75f, 1}};
+    auto resized = resize_image(constant, {9, 6});
+    require(resized.size() == vec2i{9, 6}, "float resize dimensions changed");
+    for (auto pixel : resized)
+      require(length(pixel - constant[{0, 0}]) < 0.0001f,
+          "float resize changed constant pixels");
+    auto constant_bytes = float_to_byte(constant);
+    auto resized_bytes = resize_image(constant_bytes, {6, 0});
+    require(resized_bytes.size() == vec2i{6, 4}, "byte resize aspect ratio changed");
+    for (auto pixel : resized_bytes)
+      require(pixel == constant_bytes[{0, 0}], "byte resize changed constant pixels");
     save_imageb("component-image.png", pixels);
     require(load_imageb("component-image.png") == pixels,
         "image component round trip failed");
