@@ -2,10 +2,7 @@
 """Build, test, format, and preview documentation for Yocto/GL."""
 
 import argparse
-import importlib.util
-import shutil
 import subprocess
-import sys
 from pathlib import Path
 
 
@@ -25,11 +22,15 @@ def main():
     )
     parser.add_argument("variables", nargs="*", help="pcons KEY=value options")
     parser.add_argument("--build-dir", "-B", type=Path)
-    parser.add_argument("--jobs", "-j", type=int, default=8)
+    parser.add_argument(
+        "--jobs", "-j", type=int, help="parallel jobs (default: automatic)"
+    )
     parser.add_argument("--ninja")
     parser.add_argument("--clear", action="store_true")
     parser.add_argument("--deploy", action="store_true")
     args = parser.parse_intermixed_args()
+    if args.jobs is not None and args.jobs < 1:
+        parser.error("--jobs must be positive")
     root = Path(__file__).resolve().parents[1]
 
     def run(command):
@@ -41,21 +42,8 @@ def main():
     if args.command == "docs":
         run(["mkdocs", "gh-deploy" if args.deploy else "serve"])
         return
-    if importlib.util.find_spec("pcons"):
-        pcons = [sys.executable, "-m", "pcons"]
-    elif shutil.which("pcons"):
-        pcons = ["pcons"]
-    else:
-        pcons = [
-            "uv",
-            "run",
-            "--no-project",
-            "--python",
-            "3.14",
-            "--with-requirements",
-            str(root / "requirements-build.txt"),
-            "pcons",
-        ]
+    pcons = ["uv", "run", "--locked", "pcons"]
+    jobs = ["-j", str(args.jobs)] if args.jobs is not None else []
     build = args.build_dir or Path("build") / (
         args.command
         if args.command in ("release", "debug", "relwithdebinfo")
@@ -67,13 +55,11 @@ def main():
     if args.command == "clean":
         run([*command, "clean"])
     elif args.command == "test":
-        run([*command, "test", "-j", str(args.jobs)])
+        run([*command, "test", *jobs])
     else:
         if args.clear and (root / build / "build.ninja").is_file():
             run([*command, "clean"])
-        run(
-            [*command, "--variant", args.command, "-j", str(args.jobs), *args.variables]
-        )
+        run([*command, "--variant", args.command, *jobs, *args.variables])
 
 
 if __name__ == "__main__":

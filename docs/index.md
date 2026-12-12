@@ -109,13 +109,16 @@ with the chosen one.
 
 The project builds C++26 named modules with pcons 0.34.0 and Ninja. Install
 Clang 21 with libc++ module sources, GCC 15 with libstdc++ module sources, or a
-current MSVC toolchain on Windows.
+current MSVC toolchain on Windows, plus uv. The build tools run in an isolated
+Python 3.14 environment.
 
 ```sh
-python -m pip install -r requirements-build.txt
-pcons -B build/release -j 8
-pcons test -B build/release --no-build -V
+uv run pcons -B build/release
+uv run pcons test -B build/release --no-build -V
 ```
+
+Build and open the bundled example with
+`uv run pcons run -B build/release yocto`.
 
 Outputs are in `build/release/bin`. OpenGL viewers are enabled by default;
 set `YOCTO_OPENGL=OFF` for CPU-only builds. Embree, OIDN, and CUDA/OptiX are

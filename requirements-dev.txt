@@ -1,6 +1,0 @@
--r requirements-build.txt
-ty==1.4.0
-click>=8,<9
-pillow>=12,<14
-jsonschema>=4,<5
-typer>=0.20,<1

@@ -16,16 +16,15 @@ jobs:
             variant: debug
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: astral-sh/setup-uv@v10.4.2
         with:
           python-version: '3.14'
       - name: dependencies
         run: |
           sudo apt-get update
           sudo apt-get install -y clang-21 clang-tools-21 libc++-21-dev libc++abi-21-dev g++-15 libgl1-mesa-dev libxrandr-dev libxinerama-dev libxcursor-dev libxi-dev libxext-dev
-          python -m pip install -r requirements-build.txt
       - name: build
         run: |
-          pcons -B build/ci --variant ${{ matrix.variant }} -j 8 TOOLCHAIN=${{ matrix.toolchain }} YOCTO_OPENGL=${{ matrix.opengl }} CONAN_INSTALL_SYSTEM_DEPS=ON
+          uv run --locked pcons -B build/ci --variant ${{ matrix.variant }} TOOLCHAIN=${{ matrix.toolchain }} YOCTO_OPENGL=${{ matrix.opengl }} CONAN_INSTALL_SYSTEM_DEPS=ON
       - name: test
-        run: pcons test -B build/ci --no-build -V
+        run: uv run --locked pcons test -B build/ci --no-build -V

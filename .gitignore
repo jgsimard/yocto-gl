@@ -19,6 +19,7 @@ tests2/
 .vs
 /compile_commands.json
 __pycache__/
+.venv/
 .ruff_cache/
 /docs/*build-times*.json
 /docs/build-optimization*.json

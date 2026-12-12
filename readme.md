@@ -102,22 +102,33 @@ with the chosen one.
 ## Compilation
 
 Yocto/GL uses C++26 named modules, Python 3.14, pcons 0.34.0, and Ninja 1.11 or newer.
-Install Clang 21 with libc++ module sources, GCC 15 with libstdc++ module
+Install uv and Clang 21 with libc++ module sources, GCC 15 with libstdc++ module
 sources, or a current MSVC toolchain on Windows.
 
+uv manages the Python 3.14 tools in the local `.venv`, using `pyproject.toml`
+and `uv.lock`. Builds use automatic parallelism; pass `-j N` to override it.
+
 ```sh
-python -m pip install -r requirements-build.txt
-pcons -B build/release -j 8
-pcons test -B build/release --no-build -V
+uv run pcons -B build/release
+uv run pcons test -B build/release --no-build -V
 ```
+
+To build and open the bundled example:
+
+```sh
+uv run pcons run -B build/release yocto
+```
+
+Pass renderer arguments after `yocto` to choose a scene or render to a file.
 
 For commit checks, install [prek](https://prek.j178.dev/) and run
 `prek install` once per checkout. Hooks run clang-format on C++ sources, headers,
 and module files, plus Ruff lint fixes, Ruff formatting, and ty for Python.
 Run `prek run --all-files` to check the whole repository.
 
-For the Python scene utilities, install `requirements-dev.txt`. They use
-`build/release/bin` by default; set `YOCTO_BUILD_DIR` to use another pcons build.
+Run scene utilities in an isolated environment with
+`uv run --group dev python scripts/scenes.py --help`.
+They use `build/release/bin` by default; set `YOCTO_BUILD_DIR` for another build.
 
 Executables and component archives are written to `build/release/bin`.
 OpenGL viewers are enabled by default; use `YOCTO_OPENGL=OFF` for a CPU-only
@@ -128,9 +139,9 @@ On Linux, `CONAN_INSTALL_SYSTEM_DEPS=ON` lets Conan install missing native GUI
 development packages through sudo; otherwise it checks and reports them.
 
 ```sh
-pcons -B build/cpu -j 8 YOCTO_OPENGL=OFF ytonemap
-pcons -B build/debug --variant debug -j 8 YOCTO_OPENGL=OFF
-pcons -B build/gcc -j 8 TOOLCHAIN=gcc YOCTO_OPENGL=OFF
+uv run pcons -B build/cpu YOCTO_OPENGL=OFF ytonemap
+uv run pcons -B build/debug --variant debug YOCTO_OPENGL=OFF
+uv run pcons -B build/gcc TOOLCHAIN=gcc YOCTO_OPENGL=OFF
 ```
 
 The library exports focused modules for math, images, shapes, scenes,
@@ -149,5 +160,5 @@ and JSON conversions.
 To measure current build times:
 
 ```sh
-python3 scripts/benchmark-builds.py --jobs 8 --runs 3 --target ytonemap
+uv run python scripts/benchmark-builds.py --runs 3 --target ytonemap
 ```

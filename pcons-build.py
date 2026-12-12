@@ -1,7 +1,9 @@
 """Yocto/GL C++26 module build."""
 
 import shutil
+import subprocess
 
+import click
 from pcons import Project, get_platform, get_var, get_variant
 from pcons.core.errors import ConfigureError
 
@@ -70,6 +72,7 @@ host.cxx.defines.extend(
 )
 if platform.is_linux:
     host.link.libs.extend(["pthread", "m"])
+    host.link.flags.append("-Wl,--as-needed")
 if platform.is_macos:
     host.cxx.flags.extend(
         [
@@ -174,14 +177,33 @@ app_dependencies = {
     "yconverts": ("shapeio", "cli"),
     "ysamples": ("shapeio", "cli"),
 }
-apps = []
+apps = {}
 if features["CUDA"]:
     app_dependencies["ycutrace"] = ("sceneio", "cutrace", "cli", "gui")
 if get_var("YOCTO_APPS", True):
     for name, required_components in app_dependencies.items():
         app = project.Program(name, host, sources=[f"apps/{name}.cpp"])
         app.link(*(components[dependency] for dependency in required_components))
-        apps.append(app)
+        apps[name] = app
+
+if "ytrace" in apps:
+
+    @project.cli_command("yocto", context_settings={"ignore_unknown_options": True})
+    @click.argument("args", nargs=-1, type=click.UNPROCESSED)
+    def run_yocto(args):
+        """Build and launch ytrace; extra arguments are passed to the renderer."""
+        arguments = list(args) or [
+            "--interactive",
+            "--scene",
+            "tests/features1/features1.json",
+        ]
+        subprocess.run(
+            [str(apps["ytrace"].output_nodes[0].path), *arguments],
+            cwd=project.root_dir,
+            check=True,
+        )
+
+    run_yocto.depends(apps["ytrace"])
 
 tests = []
 if get_var("YOCTO_TESTING", True):
@@ -204,4 +226,4 @@ if get_var("YOCTO_TESTING", True):
         project.Test(name, program)
         tests.append(program)
 
-project.Default(*components.values(), umbrella, *apps, *tests)
+project.Default(*components.values(), umbrella, *apps.values(), *tests)

@@ -33,11 +33,15 @@ def copy_source(original, destination):
     destination.mkdir()
     for name in (
         "pcons-build.py",
+        "pyproject.toml",
+        "uv.lock",
         "requirements-build.txt",
+        "requirements-dev.txt",
         "conanfile.py",
         "conan.lock",
     ):
-        shutil.copy2(original / name, destination / name)
+        if (original / name).is_file():
+            shutil.copy2(original / name, destination / name)
     for name in ("libs", "apps", "scripts"):
         shutil.copytree(
             original / name,
@@ -70,7 +74,7 @@ def main():
     parser.add_argument(
         "--variant", choices=("release", "debug", "relwithdebinfo"), default="release"
     )
-    parser.add_argument("--jobs", type=int, default=8)
+    parser.add_argument("--jobs", type=int, default=os.process_cpu_count() or 1)
     parser.add_argument("--runs", type=int, default=3)
     parser.add_argument(
         "--target", help="A CPU app; omit to build all components and apps"

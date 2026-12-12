@@ -7,19 +7,18 @@ jobs:
     runs-on: macos-latest
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: astral-sh/setup-uv@v10.4.2
         with:
           python-version: '3.14'
       - name: dependencies
         run: |
           brew install llvm@21 ninja
-          python -m pip install -r requirements-build.txt
       - name: build
         run: |
           yocto_llvm_prefix="$(brew --prefix llvm@21)"
-          pcons -B build/ci -j 8 TOOLCHAIN=llvm \
+          uv run --locked pcons -B build/ci TOOLCHAIN=llvm \
             CC="${yocto_llvm_prefix}/bin/clang" CXX="${yocto_llvm_prefix}/bin/clang++" \
             CXXFLAGS="-nostdinc++ -isystem ${yocto_llvm_prefix}/include/c++/v1" \
             LDFLAGS="-L${yocto_llvm_prefix}/lib/c++ -L${yocto_llvm_prefix}/lib/unwind -lunwind -Wl,-rpath,${yocto_llvm_prefix}/lib/c++ -Wl,-rpath,${yocto_llvm_prefix}/lib/unwind"
       - name: test
-        run: pcons test -B build/ci --no-build -V
+        run: uv run --locked pcons test -B build/ci --no-build -V
