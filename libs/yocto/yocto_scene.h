@@ -33,15 +33,7 @@
 #ifndef _YOCTO_SCENE_H_
 #define _YOCTO_SCENE_H_
 
-// -----------------------------------------------------------------------------
-// INCLUDES
-// -----------------------------------------------------------------------------
-
-#include "yocto_geometry.h"
-#include "yocto_image.h"
-#include "yocto_math.h"
-#include "yocto_modeling.h"
-#include "yocto_shape.h"
+// Dependencies are supplied by the owning module interface.
 
 // -----------------------------------------------------------------------------
 // USING DIRECTIVES

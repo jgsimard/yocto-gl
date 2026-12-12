@@ -31,10 +31,12 @@
 #include <stb_image/stb_image_write.h>
 #include <tinyexr/tinyexr.h>
 
-#include "yocto_sceneio_internal.h"
+#include "yocto_fileio_internal.h"
+
+import yocto.imageio;
 
 namespace yocto {
-using namespace sceneio_detail;
+using namespace fileio_detail;
 using std::unique_ptr;
 using namespace std::string_literals;
 }  // namespace yocto
@@ -58,14 +60,11 @@ bool is_ldr_filename(const string& filename) {
 
 // Check if an image is linear/sRGB based on filename.
 bool is_linear_filename(const string& filename) {
-  auto ext = path_extension(filename);
-  return ext == ".hdr" || ext == ".exr" || ext == ".pfm";
+  return is_hdr_filename(filename);
 }
 
 bool is_srgb_filename(const string& filename) {
-  auto ext = path_extension(filename);
-  return ext == ".png" || ext == ".jpg" || ext == ".jpeg" || ext == ".bmp" ||
-         ext == ".tga";
+  return is_ldr_filename(filename);
 }
 
 // Shared stb loading and ownership for byte and float pixels.
@@ -146,6 +145,23 @@ bool is_srgb_preset(const string& type_) {
   auto type = path_basename(type_);
   return type.find("sky") == string::npos;
 }
+
+// Assemble preset images in a horizontal row.
+static image<vec4f> make_image_montage(const vector<image<vec4f>>& images) {
+  auto montage_size = vec2i{0, 0};
+  for (auto& image : images) {
+    montage_size = {montage_size.x + image.size().x,
+        max(montage_size.y, image.size().y)};
+  }
+  auto composite = image<vec4f>(montage_size);
+  auto pos       = 0;
+  for (auto& image : images) {
+    set_region(composite, image, {pos, 0});
+    pos += image.size().x;
+  }
+  return composite;
+}
+
 image<vec4f> make_image_preset(const string& type_) {
   auto type    = path_basename(type_);
   auto extents = vec2i{1024, 1024};
@@ -181,35 +197,13 @@ image<vec4f> make_image_preset(const string& type_) {
     auto sub_images = vector<image<vec4f>>();
     for (auto& sub_type : sub_types)
       sub_images.push_back(make_image_preset(sub_type));
-    auto montage_size = vec2i{0, 0};
-    for (auto& sub_image : sub_images) {
-      montage_size = {montage_size.x + sub_image.size().x,
-          max(montage_size.y, sub_image.size().y)};
-    }
-    auto composite = image<vec4f>(montage_size);
-    auto pos       = 0;
-    for (auto& sub_image : sub_images) {
-      set_region(composite, sub_image, {pos, 0});
-      pos += sub_image.size().x;
-    }
-    return composite;
+    return make_image_montage(sub_images);
   } else if (type == "images2") {
     auto sub_types  = vector<string>{"sky", "sunsky"};
     auto sub_images = vector<image<vec4f>>();
     for (auto& sub_type : sub_types)
       sub_images.push_back(make_image_preset(sub_type));
-    auto montage_size = vec2i{0, 0};
-    for (auto& sub_image : sub_images) {
-      montage_size = {montage_size.x + sub_image.size().x,
-          max(montage_size.y, sub_image.size().y)};
-    }
-    auto composite = image<vec4f>(montage_size);
-    auto pos       = 0;
-    for (auto& sub_image : sub_images) {
-      set_region(composite, sub_image, {pos, 0});
-      pos += sub_image.size().x;
-    }
-    return composite;
+    return make_image_montage(sub_images);
   } else if (type == "test-floor") {
     return add_border(make_grid(extents), 0.0025f);
   } else if (type == "test-grid") {
@@ -301,42 +295,6 @@ void save_imageb(const string& filename, const image<vec4b>& image) {
   } else {
     throw io_error{"unsupported format " + filename};
   }
-}
-
-}  // namespace yocto
-
-// -----------------------------------------------------------------------------
-// TEXTURE IO
-// -----------------------------------------------------------------------------
-namespace yocto {
-
-// Loads/saves an image. Chooses hdr or ldr based on file name.
-texture_data load_texture(const string& filename) {
-  auto ext = path_extension(filename);
-  if (ext == ".exr" || ext == ".EXR" || ext == ".hdr" || ext == ".HDR") {
-    return {.pixelsf = load_image(filename)};
-  } else if (ext == ".png" || ext == ".PNG" || ext == ".jpg" || ext == ".JPG" ||
-             ext == ".jpeg" || ext == ".JPEG" || ext == ".tga" ||
-             ext == ".TGA" || ext == ".bmp" || ext == ".BMP") {
-    return {.pixelsb = load_imageb(filename)};
-  } else if (ext == ".ypreset" || ext == ".YPRESET") {
-    return make_texture_preset(filename);
-  } else {
-    throw io_error("unsupported format " + filename);
-  }
-}
-
-// Saves an hdr image.
-void save_texture(const string& filename, const texture_data& texture) {
-  if (!texture.pixelsf.empty()) {
-    save_image(filename, texture.pixelsf);
-  } else {
-    save_imageb(filename, texture.pixelsb);
-  }
-}
-
-texture_data make_texture_preset(const string& type) {
-  return image_to_texture(make_image_preset(type), !is_srgb_preset(type));
 }
 
 }  // namespace yocto

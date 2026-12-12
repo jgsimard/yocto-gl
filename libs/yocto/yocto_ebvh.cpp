@@ -35,7 +35,7 @@
 #endif
 
 import std.compat;
-import yocto;
+import yocto.ebvh;
 
 // -----------------------------------------------------------------------------
 // USING DIRECTIVES

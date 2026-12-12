@@ -35,11 +35,7 @@
 #ifndef _YOCTO_SCENEIO_H_
 #define _YOCTO_SCENEIO_H_
 
-// -----------------------------------------------------------------------------
-// INCLUDES
-// -----------------------------------------------------------------------------
-
-#include "yocto_scene.h"
+// Dependencies are supplied by the owning module interface.
 
 // -----------------------------------------------------------------------------
 // USING DIRECTIVES
@@ -49,81 +45,6 @@ namespace yocto {
 // using directives
 using std::string;
 using std::vector;
-
-}  // namespace yocto
-
-// -----------------------------------------------------------------------------
-// IO ERROR
-// -----------------------------------------------------------------------------
-namespace yocto {
-
-// Result object modeled on std::expected
-struct io_error : std::runtime_error {
-  using std::runtime_error::runtime_error;
-};
-
-}  // namespace yocto
-
-// -----------------------------------------------------------------------------
-// IMAGE IO
-// -----------------------------------------------------------------------------
-namespace yocto {
-
-// Check if an image is HDR or LDR based on filename.
-bool is_linear_filename(const string& filename);
-bool is_srgb_filename(const string& filename);
-
-// Loads/saves a 4 channels float/byte image in linear/srgb color space.
-image<vec4f> load_image(const string& filename);
-void         save_image(const string& filename, const image<vec4f>& image);
-
-// Loads/saves a byte image.
-image<vec4b> load_imageb(const string& filename);
-void         save_imageb(const string& filename, const image<vec4b>& image);
-
-// Make presets. Supported mostly in IO.
-bool         is_linear_preset(const string& type_);
-bool         is_srgb_preset(const string& type_);
-image<vec4f> make_image_preset(const string& type);
-
-}  // namespace yocto
-
-// -----------------------------------------------------------------------------
-// TEXTURE IO
-// -----------------------------------------------------------------------------
-namespace yocto {
-
-// Load/save a texture in the supported formats.
-texture_data load_texture(const string& filename);
-void         save_texture(const string& filename, const texture_data& texture);
-
-// Make presets. Supported mostly in IO.
-texture_data make_texture_preset(const string& type);
-
-// Make presets. Supported mostly in IO.
-bool make_texture_preset(
-    const string& filname, texture_data& texture, string& error);
-
-}  // namespace yocto
-
-// -----------------------------------------------------------------------------
-// SHAPE IO
-// -----------------------------------------------------------------------------
-namespace yocto {
-
-// Load/save a shape
-shape_data load_shape(const string& filename, bool flip_texcoords = true);
-void       save_shape(const string& filename, const shape_data& shape,
-          bool flip_texcoords = true, bool ascii = false);
-
-// Load/save a subdiv
-fvshape_data load_fvshape(const string& filename, bool flip_texcoords = true);
-void         save_fvshape(const string& filename, const fvshape_data& shape,
-            bool flip_texcoords = true, bool ascii = false);
-
-// Make presets. Supported mostly in IO.
-shape_data   make_shape_preset(const string& type);
-fvshape_data make_fvshape_preset(const string& type);
 
 }  // namespace yocto
 
@@ -157,52 +78,6 @@ void make_scene_directories(const string& filename, const scene_data& scene);
 
 // Scene presets used for testing.
 scene_data make_scene_preset(const string& type);
-
-}  // namespace yocto
-
-// -----------------------------------------------------------------------------
-// FILE IO
-// -----------------------------------------------------------------------------
-namespace yocto {
-
-// Using directive
-using byte = unsigned char;
-
-// Load/save a text file
-string load_text(const string& filename);
-void   save_text(const string& filename, const string& str);
-
-// Load/save a binary file
-vector<byte> load_binary(const string& filename);
-void         save_binary(const string& filename, const vector<byte>& data);
-
-}  // namespace yocto
-
-// -----------------------------------------------------------------------------
-// PATH HELPERS
-// -----------------------------------------------------------------------------
-namespace yocto {
-
-// Get directory name (not including /)
-string path_dirname(const string& path);
-
-// Get filename without directory and extension.
-string path_basename(const string& path);
-
-// Get extension
-string path_extension(const string& path);
-
-// Get path normalized
-string path_normalized(const string& path);
-
-// Check if a path exists.
-bool path_exists(const string& path);
-
-// Replace the extension of a file
-string replace_extension(const string& path, const string& extension);
-
-// Create a directory and all missing parent directories if needed
-void make_directory(const string& path);
 
 }  // namespace yocto
 

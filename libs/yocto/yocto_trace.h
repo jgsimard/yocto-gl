@@ -33,16 +33,7 @@
 #ifndef _YOCTO_TRACE_H_
 #define _YOCTO_TRACE_H_
 
-// -----------------------------------------------------------------------------
-// INCLUDES
-// -----------------------------------------------------------------------------
-
-#include "yocto_bvh.h"
-#include "yocto_ebvh.h"
-#include "yocto_image.h"
-#include "yocto_math.h"
-#include "yocto_sampling.h"
-#include "yocto_scene.h"
+// Dependencies are supplied by the owning module interface.
 
 // -----------------------------------------------------------------------------
 // USING DIRECTIVES

@@ -27,7 +27,9 @@
 //
 
 import std;
-import yocto;
+import yocto.shapeio;
+import yocto.modeling;
+import yocto.cli;
 
 using namespace yocto;
 using namespace std::string_literals;

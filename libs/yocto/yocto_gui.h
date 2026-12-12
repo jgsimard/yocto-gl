@@ -32,13 +32,7 @@
 
 #ifdef YOCTO_OPENGL
 
-// -----------------------------------------------------------------------------
-// INCLUDES
-// -----------------------------------------------------------------------------
-
-#include "yocto_image.h"
-#include "yocto_scene.h"
-#include "yocto_trace.h"
+// Dependencies are supplied by the owning module interface.
 
 // -----------------------------------------------------------------------------
 // USING DIRECTIVES

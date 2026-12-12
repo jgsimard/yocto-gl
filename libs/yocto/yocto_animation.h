@@ -272,7 +272,7 @@ inline quat4f normalize(const quat4f& a) {
   auto n = norm(a);
   return (n != 0) ? a / n : a;
 }
-inline float  length(const quat4f& a) { return sqrt(dot(a, a)); }
+inline float  length(const quat4f& a) { return norm(a); }
 inline quat4f conjugate(const quat4f& a) { return {-a.v, a.w}; }
 inline quat4f inverse(const quat4f& a) { return conjugate(a) / dot(a, a); }
 inline float  uangle(const quat4f& a, const quat4f& b) {
@@ -415,12 +415,8 @@ inline axis_angle3f log_map(const mat3f& rotation) {
               (2 * sin(angle)),
       angle};
 }
-inline quat4f exp_map(const quat4f& q) {
-  return quat4f{normalize(q.v) * sin(length(q.v)), cos(length(q.v))} * exp(q.w);
-}
-inline quat4f log_map(const quat4f& q) {
-  return quat4f{normalize(q.v) * acos(q.w / length(q)), log(length(q))};
-}
+inline quat4f exp_map(const quat4f& q) { return exp(q); }
+inline quat4f log_map(const quat4f& q) { return log(q); }
 
 // Linear interpolation of translation, scaling and rotations.
 // Rotations are interpolated using the exponential map.

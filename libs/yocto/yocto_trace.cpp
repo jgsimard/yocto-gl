@@ -31,7 +31,7 @@
 #endif
 
 import std.compat;
-import yocto;
+import yocto.trace;
 
 // -----------------------------------------------------------------------------
 // PARALLEL HELPERS

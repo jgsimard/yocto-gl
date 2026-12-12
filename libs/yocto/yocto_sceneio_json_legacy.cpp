@@ -28,6 +28,8 @@
 
 #include "yocto_sceneio_json.h"
 
+import yocto.modelio;
+
 namespace yocto {
 
 // Material type

@@ -58,6 +58,7 @@ def main():
     parser.add_argument("--build-type", choices=["Release", "Debug", "RelWithDebInfo"],
                         default="Release")
     parser.add_argument("--opengl", action="store_true")
+    parser.add_argument("--target", help="Measure one bundled app instead of all targets")
     parser.add_argument("--work-dir", type=Path)
     parser.add_argument("--baseline-source", type=Path,
                         help="Compare a previous source tree against the working tree, both as C++26 modules")
@@ -71,6 +72,8 @@ def main():
         parser.error("--baseline-source must contain CMakeLists.txt, libs, apps and exts")
 
     repo = Path(__file__).resolve().parents[1]
+    if args.target and not (repo / "apps" / f"{args.target}.cpp").is_file():
+        parser.error("--target must name a bundled app")
     stamp = datetime.datetime.now(datetime.timezone.utc).strftime("%Y%m%dT%H%M%SZ")
     work = (args.work_dir or repo / "build" / f"benchmark-{stamp}").resolve()
     # Refuse reuse; in particular, never remove an existing user build directory.
@@ -99,6 +102,7 @@ def main():
         "runs": args.runs,
         "build_type": args.build_type,
         "opengl": args.opengl,
+        "target": args.target,
         "cxx_standard": 26,
         "source_commit": subprocess.check_output(
             ["git", "-C", str(repo), "rev-parse", "HEAD"], text=True).strip(),
@@ -139,7 +143,11 @@ def main():
         order = order[repeat % len(order):] + order[:repeat % len(order)]
         for mode in order:
             build = [args.cmake, "--build", str(work / mode), "--parallel", str(args.jobs)]
+            if args.target:
+                build += ["--target", args.target]
             edits = dict(EDITS)
+            if args.target:
+                edits["app-edit"] = f"apps/{args.target}.cpp"
             json_path = "libs/yocto/yocto_sceneio_json.cpp"
             edits["json-edit"] = json_path if (mode_sources[mode] / json_path).exists() else "libs/yocto/yocto_sceneio.cpp"
             for scenario in samples[mode]:

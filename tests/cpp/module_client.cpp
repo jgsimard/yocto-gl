@@ -1,7 +1,7 @@
 // Share imported types and inline constants across translation units.
 
 import std;
-import yocto;
+import yocto.scene;
 
 const yocto::frame3f* module_client_identity() {
   return &yocto::identity3x4f;

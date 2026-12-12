@@ -31,7 +31,11 @@
 // -----------------------------------------------------------------------------
 
 import std.compat;
-import yocto;
+import yocto.diagram;
+import yocto.bvh;
+import yocto.modeling;
+import yocto.shapeio;
+import yocto.textureio;
 
 // -----------------------------------------------------------------------------
 // USING DIRECTIVES

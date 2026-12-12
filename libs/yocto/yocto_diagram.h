@@ -33,11 +33,7 @@
 #ifndef _YOCTO_DIAGRAM_H_
 #define _YOCTO_DIAGRAM_H_
 
-// -----------------------------------------------------------------------------
-// INCLUDES
-// -----------------------------------------------------------------------------
-
-#include <yocto/yocto_scene.h>
+// Dependencies are supplied by the owning module interface.
 
 // -----------------------------------------------------------------------------
 // USING DIRECTIVES

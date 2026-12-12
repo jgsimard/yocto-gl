@@ -48,7 +48,9 @@
 #endif
 
 import std.compat;
-import yocto;
+import yocto.gui;
+import yocto.cutrace;
+import yocto.cli;
 
 // -----------------------------------------------------------------------------
 // PARALLEL HELPERS

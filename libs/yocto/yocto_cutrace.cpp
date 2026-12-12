@@ -40,7 +40,7 @@
 #endif
 
 import std.compat;
-import yocto;
+import yocto.cutrace;
 
 // -----------------------------------------------------------------------------
 // CUDA HELPERS

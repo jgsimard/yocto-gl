@@ -27,7 +27,9 @@
 //
 
 import std;
-import yocto;
+import yocto.sceneio;
+import yocto.gui;
+import yocto.cli;
 
 using namespace yocto;
 using namespace std::string_literals;

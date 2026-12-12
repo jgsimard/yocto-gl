@@ -27,7 +27,10 @@
 //
 
 import std;
-import yocto;
+import yocto.sceneio;
+import yocto.cutrace;
+import yocto.cli;
+import yocto.gui;
 
 using namespace yocto;
 using namespace std::string_literals;

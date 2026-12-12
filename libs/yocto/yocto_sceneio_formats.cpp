@@ -28,6 +28,9 @@
 
 #include "yocto_sceneio_internal.h"
 
+import yocto.modelio;
+import yocto.pbrtio;
+
 namespace yocto {
 using namespace sceneio_detail;
 using std::unique_ptr;

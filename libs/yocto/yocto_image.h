@@ -36,12 +36,7 @@
 #ifndef _YOCTO_IMAGE_H_
 #define _YOCTO_IMAGE_H_
 
-// -----------------------------------------------------------------------------
-// INCLUDES
-// -----------------------------------------------------------------------------
-
-#include "yocto_color.h"
-#include "yocto_math.h"
+// Dependencies are supplied by the owning module interface.
 
 // -----------------------------------------------------------------------------
 // USING DIRECTIVES

@@ -1299,8 +1299,8 @@ inline vec2f normalize(vec2f a) {
   auto l = norm(a);
   return (l != 0) ? a / l : a;
 }
-inline float length(vec2f a) { return sqrt(dot(a, a)); }
-inline float length_squared(vec2f a) { return dot(a, a); }
+inline float length(vec2f a) { return norm(a); }
+inline float length_squared(vec2f a) { return norm_squared(a); }
 inline float distance(vec2f a, vec2f b) { return length(a - b); }
 inline float distance_squared(vec2f a, vec2f b) { return dot(a - b, a - b); }
 inline float angle(vec2f a, vec2f b) {
@@ -1409,8 +1409,8 @@ inline vec3f normalize(vec3f a) {
   auto l = norm(a);
   return (l != 0) ? a / l : a;
 }
-inline float length(vec3f a) { return sqrt(dot(a, a)); }
-inline float length_squared(vec3f a) { return dot(a, a); }
+inline float length(vec3f a) { return norm(a); }
+inline float length_squared(vec3f a) { return norm_squared(a); }
 inline float distance(vec3f a, vec3f b) { return length(a - b); }
 inline float distance_squared(vec3f a, vec3f b) { return dot(a - b, a - b); }
 inline float angle(vec3f a, vec3f b) {
@@ -1575,8 +1575,8 @@ inline vec4f normalize(vec4f a) {
   auto l = norm(a);
   return (l != 0) ? a / l : a;
 }
-inline float length(vec4f a) { return sqrt(dot(a, a)); }
-inline float length_squared(vec4f a) { return dot(a, a); }
+inline float length(vec4f a) { return norm(a); }
+inline float length_squared(vec4f a) { return norm_squared(a); }
 inline float distance(vec4f a, vec4f b) { return length(a - b); }
 inline float distance_squared(vec4f a, vec4f b) { return dot(a - b, a - b); }
 inline float angle(vec4f a, vec4f b) {

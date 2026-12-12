@@ -27,7 +27,7 @@
 //
 
 import std;
-import yocto;
+import yocto.cli;
 
 namespace yocto {
 

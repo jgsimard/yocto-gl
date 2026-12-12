@@ -30,8 +30,9 @@
 #ifndef YOCTO_SCENEIO_INTERNAL_H
 #define YOCTO_SCENEIO_INTERNAL_H
 
-import std.compat;
-import yocto;
+#include "yocto_fileio_internal.h"
+
+import yocto.sceneio;
 
 namespace yocto {
 void add_missing_camera(scene_data& scene);
@@ -41,7 +42,10 @@ void add_missing_lights(scene_data& scene);
 
 namespace yocto::sceneio_detail {
 
+using namespace fileio_detail;
+
 using std::unique_ptr;
+using std::unordered_map;
 using namespace std::string_literals;
 
 // Load/save a scene in the builtin JSON format.
@@ -107,7 +111,7 @@ inline void parallel_for(T num, bool noparallel, Func&& func) {
               if (idx >= num) break;
               try {
                 func(idx);
-              } catch (std::exception& error) {
+              } catch (...) {
                 has_error = true;
                 throw;
               }
@@ -118,43 +122,16 @@ inline void parallel_for(T num, bool noparallel, Func&& func) {
   }
 }
 
-// Simple parallel for used since our target platforms do not yet support
-// parallel algorithms. `Func` takes the integer index.
+// Apply a function to matching elements using the shared parallel loop.
 template <typename Sequence1, typename Sequence2, typename Func>
 inline void parallel_zip(Sequence1&& sequence1, Sequence2&& sequence2,
     bool noparallel, Func&& func) {
   if (std::size(sequence1) != std::size(sequence2))
     throw std::out_of_range{"invalid sequence lengths"};
-  if (noparallel) {
-    for (auto idx : range(sequence1.size())) {
-      func(std::forward<Sequence1>(sequence1)[idx],
-          std::forward<Sequence2>(sequence2)[idx]);
-    }
-  } else {
-    auto                num      = std::size(sequence1);
-    auto                futures  = vector<std::future<void>>{};
-    auto                nthreads = std::thread::hardware_concurrency();
-    std::atomic<size_t> next_idx(0);
-    std::atomic<bool>   has_error(false);
-    for (auto thread_id = 0; thread_id < (int)nthreads; thread_id++) {
-      futures.emplace_back(std::async(std::launch::async,
-          [&func, &next_idx, &has_error, num, &sequence1, &sequence2]() {
-            try {
-              while (true) {
-                auto idx = next_idx.fetch_add(1);
-                if (idx >= num) break;
-                if (has_error) break;
-                func(std::forward<Sequence1>(sequence1)[idx],
-                    std::forward<Sequence2>(sequence2)[idx]);
-              }
-            } catch (...) {
-              has_error = true;
-              throw;
-            }
-          }));
-    }
-    for (auto& f : futures) f.get();
-  }
+  parallel_for(std::size(sequence1), noparallel, [&](size_t idx) {
+    func(std::forward<Sequence1>(sequence1)[idx],
+        std::forward<Sequence2>(sequence2)[idx]);
+  });
 }
 
 // Simple parallel for used since our target platforms do not yet support
@@ -169,27 +146,6 @@ inline void parallel_foreach(
     const vector<T>& values, bool noparallel, Func&& func) {
   return parallel_for(values.size(), noparallel,
       [&func, &values](size_t idx) { return func(values[idx]); });
-}
-
-// Make a path from a utf8 string
-inline std::filesystem::path to_path(const string& filename) {
-  auto filename8 = std::u8string((char8_t*)filename.data(), filename.size());
-  return std::filesystem::path(filename8);
-}
-
-// Make a utf8 string from a path
-inline string to_string(const std::filesystem::path& path) {
-  auto string8 = path.u8string();
-  return string((char*)string8.data(), string8.size());
-}
-
-// Joins paths
-inline string path_join(const string& patha, const string& pathb) {
-  return to_string(to_path(patha) / to_path(pathb));
-}
-inline string path_join(
-    const string& patha, const string& pathb, const string& pathc) {
-  return to_string(to_path(patha) / to_path(pathb) / to_path(pathc));
 }
 
 inline vec3f   to_math(const array<float, 3>& value) { return (vec3f&)value; }

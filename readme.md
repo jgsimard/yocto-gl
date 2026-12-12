@@ -122,23 +122,38 @@ ctest --preset modules
 Executables and static libraries are written to `build/modules/bin`. Each build
 directory has its own outputs, so different configurations can coexist.
 
-The library exports `yocto`, `yocto.modelio`, and `yocto.pbrtio`. The umbrella
-module exports the entire public API, including the two I/O modules. Both the
-library implementations, apps, and tests use imports unconditionally:
+The library exports focused modules for math, images, shapes, scenes, rendering,
+file/format I/O, CLI utilities, and viewers. `import yocto;` and the CMake
+`yocto` target remain available as a compatibility umbrella for the full API.
+
+Image-only clients can use:
 
 ```cpp
 import std;
-import yocto;
+import yocto.imageio;
 
 int main() {
-  auto scene = yocto::scene_data{};
-  auto shape = yocto::make_rect();
+  auto pixels = yocto::load_image("image.png");
+  yocto::save_image("copy.png", pixels);
 }
 ```
 
-Link consumers to the CMake `yocto` target; it supplies the module interfaces,
-feature definitions, C++ language requirement, and libraries. Set consumer
-targets' `CXX_SCAN_FOR_MODULES` to `ON` and `CXX_EXTENSIONS` to `OFF`.
+Link this client to `yocto_imageio`. Add `yocto_cli` when using the CLI helpers.
+Set consumer targets' `CXX_SCAN_FOR_MODULES` to `ON` and `CXX_EXTENSIONS` to
+`OFF`; the component supplies the C++26 language requirement and dependencies.
+To build only the tonemapping app with the dependency-free module preset:
+
+```sh
+cmake --build --preset modules --target ytonemap --parallel 8
+```
+
+This builds file/image I/O, image processing, CLI utilities, the inline math
+module, and the disabled-GUI interface. Scene loaders, JSON, model formats,
+modeling, and tracing are outside that target's dependency graph. Building the
+default `all` target still builds the entire project. OpenGL viewers have
+additional rendering dependencies. See the [component guide](docs/components.md)
+for the module/target map, compatibility details, and build measurements.
+
 Apps and tests use `import std;`. Implementations that use global C names import
 `std.compat`, which also exports C names such as `FILE`, `fopen`, and
 `sqrt` in the global namespace. This replaces the repeated includes for
@@ -162,9 +177,11 @@ For the libc++ 21 package on this Linux machine, the working path is
 `/usr/lib/llvm-21/lib/libc++.modules.json`. After upgrading CMake, reconfigure
 with `--fresh` to refresh cached toolchain metadata.
 
-Module interfaces reuse the existing headers in exported C++ language-linkage
-blocks. The internal headers remain the source of declarations and inline
-definitions, preserving type identity and the existing ABI. Public constants
+Each declaration fragment is included by its owning module in an exported
+C++ language-linkage block. Dependencies are expressed as module imports,
+so other components consume the existing types without parsing their headers
+again. The fragments remain the source of declarations and inline definitions,
+preserving type identity and the existing ABI. Public constants
 and subdivision templates have external inline linkage so importers can use
 them. All C++ targets build as C++26 modules. Ninja or Ninja Multi-Config is
 required for the standard-library modules.
@@ -179,6 +196,7 @@ This records clean and incremental C++26 module build times. It runs builds
 sequentially, disables compiler caches,
 and saves raw samples, commands, and machine information under `build/`.
 Use `--cmake /path/to/cmake` if CMake 4.5 is not the default executable.
+Add `--target ytonemap` to measure a selected app and its dependencies.
 The [initial build-time comparison](docs/build-times.md) preserves measurements
 of the earlier header and module configurations. Add `--opengl` to include the
 OpenGL dependencies and implementation.

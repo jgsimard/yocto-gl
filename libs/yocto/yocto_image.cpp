@@ -33,7 +33,7 @@
 #include <stb_image/stb_image_resize2.h>
 
 import std.compat;
-import yocto;
+import yocto.image;
 
 // -----------------------------------------------------------------------------
 // USING DIRECTIVES

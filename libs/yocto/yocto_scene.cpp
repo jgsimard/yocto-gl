@@ -27,7 +27,8 @@
 //
 
 import std.compat;
-import yocto;
+import yocto.scene;
+import yocto.modeling;
 
 // -----------------------------------------------------------------------------
 // USING DIRECTIVES

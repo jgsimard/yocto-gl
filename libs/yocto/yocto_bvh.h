@@ -34,13 +34,7 @@
 #ifndef _YOCTO_BVH_H_
 #define _YOCTO_BVH_H_
 
-// -----------------------------------------------------------------------------
-// INCLUDES
-// -----------------------------------------------------------------------------
-
-#include "yocto_geometry.h"
-#include "yocto_math.h"
-#include "yocto_scene.h"
+// Dependencies are supplied by the owning module interface.
 
 // -----------------------------------------------------------------------------
 // USING DIRECTIVES
