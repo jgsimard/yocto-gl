@@ -467,8 +467,8 @@ void save_gltf_scene(
     alloc_array(cgltf.samplers_count, cgltf.samplers, 1);
     auto& gsampler  = cgltf.samplers[0];
     gsampler.name   = copy_string("sampler");
-    gsampler.wrap_s = 10497;
-    gsampler.wrap_t = 10497;
+    gsampler.wrap_s = cgltf_wrap_mode_repeat;
+    gsampler.wrap_t = cgltf_wrap_mode_repeat;
     for (auto idx : range(scene.textures.size())) {
       auto& texture    = scene.textures[idx];
       auto& gtexture   = cgltf.textures[idx];

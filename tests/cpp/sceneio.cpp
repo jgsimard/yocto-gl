@@ -115,6 +115,26 @@ endsolid numeric
       }
     }
 
+    // Exercise cgltf's sampler enums and referenced PNG textures together.
+    auto textured = scene;
+    textured.textures.emplace_back();
+    textured.textures.back().pixelsb = image<vec4b>{
+        {2, 2}, vec4b{64, 128, 192, 255}};
+    textured.texture_names.push_back("constant");
+    textured.materials.front().type      = material_type::gltfpbr;
+    textured.materials.front().color_tex = 0;
+    auto textured_name = (directory / "textured.gltf").string();
+    make_scene_directories(textured_name, textured);
+    save_scene(textured_name, textured, true);
+    auto textured_loaded   = load_scene(textured_name, true);
+    auto textured_material = textured_loaded.instances.at(0).material;
+    auto color_texture =
+        textured_loaded.materials.at(textured_material).color_tex;
+    require(color_texture >= 0 &&
+                textured_loaded.textures.at(color_texture).pixelsb ==
+                    textured.textures.front().pixelsb,
+        "textured glTF round trip changed");
+
     // Exercise PBRT import independently of the existing exporter's partial
     // geometry conversion. It is not a lossless round-trip format here.
     auto pbrt = (directory / "fixture.pbrt").string();

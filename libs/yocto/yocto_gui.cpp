@@ -29,7 +29,7 @@
 
 #ifdef YOCTO_OPENGL
 
-#include <glad/glad.h>
+#include <glad/gl.h>
 
 #include <cassert>
 
@@ -2101,7 +2101,7 @@ void show_gui_window(vec2i size, const string& title,
       });
 
   // init gl extensions
-  if (!gladLoadGL())
+  if (!gladLoadGL(glfwGetProcAddress))
     throw std::runtime_error{"cannot initialize OpenGL extensions"};
 
   // widgets

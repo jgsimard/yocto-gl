@@ -24,15 +24,16 @@ class YoctoDependencies(ConanFile):
     }
 
     def requirements(self):
-        self.requires("stb/cci.20240213")
-        self.requires("nlohmann_json/3.10.5")
+        self.requires("stb/cci.20261021")
+        self.requires("nlohmann_json/3.12.0")
         self.requires("fast_float/8.4.0")
-        self.requires("cgltf/1.13")
+        self.requires("cgltf/1.15")
         self.requires("tinyexr/1.0.7")
+        self.requires("miniz/3.1.1", override=True)
         if self.conf.get("user.yocto:opengl", default=True, check_type=bool):
-            self.requires("glfw/3.3.8")
-            self.requires("glad/0.1.36")
-            self.requires("imgui/1.88")
+            self.requires("glfw/3.4")
+            self.requires("glad/2.0.8")
+            self.requires("imgui/1.93.1")
 
     def generate(self):
         # ImGui backend sources are shipped with the package, not its core library.
