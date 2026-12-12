@@ -15,7 +15,8 @@ int main() {
     scene.cameras.back().frame.o = {0, 0, 2};
     scene.camera_names.push_back("camera");
     scene.shapes.push_back(make_rect());
-    scene.shapes.back().triangles = quads_to_triangles(scene.shapes.back().quads);
+    scene.shapes.back().triangles = quads_to_triangles(
+        scene.shapes.back().quads);
     scene.shapes.back().quads.clear();
     scene.shape_names.push_back("rectangle");
     scene.materials.emplace_back();
@@ -27,7 +28,8 @@ int main() {
     // These entry points now live in different implementation units. Test
     // scene dispatch, referenced data files and the cross-file helper calls.
     for (auto extension : {"json", "obj", "ply", "stl", "gltf"}) {
-      auto filename = (directory / (std::string{"scene."} + extension)).string();
+      auto filename =
+          (directory / (std::string{"scene."} + extension)).string();
       make_scene_directories(filename, scene);
       save_scene(filename, scene, true);
       auto loaded = load_scene(filename, true);
@@ -39,14 +41,15 @@ int main() {
       require(count >= scene.shapes.front().positions.size(),
           "scene vertices were lost");
       auto before = compute_bounds(scene);
-      auto after = compute_bounds(loaded);
+      auto after  = compute_bounds(loaded);
       require(length(before.min - after.min) < 0.0001f &&
                   length(before.max - after.max) < 0.0001f,
           "scene geometry bounds changed");
       for (const auto& shape : loaded.shapes) {
         for (auto position : shape.positions) {
           require(std::isfinite(position.x) && std::isfinite(position.y) &&
-                      std::isfinite(position.z), "invalid loaded position");
+                      std::isfinite(position.z),
+              "invalid loaded position");
         }
       }
       if (std::string{extension} == "json") {
@@ -58,7 +61,8 @@ int main() {
     // Exercise PBRT import independently of the existing exporter's partial
     // geometry conversion. It is not a lossless round-trip format here.
     auto pbrt = (directory / "fixture.pbrt").string();
-    save_text(pbrt, R"(Film "image" "integer xresolution" 8 "integer yresolution" 8
+    save_text(
+        pbrt, R"(Film "image" "integer xresolution" 8 "integer yresolution" 8
 LookAt 0 0 2 0 0 0 0 1 0
 Camera "perspective" "float fov" 45
 WorldBegin
@@ -80,13 +84,15 @@ WorldEnd
     // Legacy JSON readers are compiled separately from the current reader.
     for (auto version : {"4.0", "4.1"}) {
       auto legacy = std::string{"4.1"} == version;
-      auto text = std::string{"{"} +
-                  (legacy ? "\"asset\":{\"version\":\"4.1\"}," : "") +
-                  R"("cameras":{"camera":{"frame":[1,0,0,0,1,0,0,0,1,0,0,2]}},)" +
-                  R"("materials":{"metal":{"type":")" +
-                  (legacy ? "reflective" : "metallic") +
-                  R"(","color":[0.25,0.5,0.75]}}})";
-      auto filename = (directory / (std::string{"legacy-"} + version + ".json")).string();
+      auto text =
+          std::string{"{"} +
+          (legacy ? "\"asset\":{\"version\":\"4.1\"}," : "") +
+          R"("cameras":{"camera":{"frame":[1,0,0,0,1,0,0,0,1,0,0,2]}},)" +
+          R"("materials":{"metal":{"type":")" +
+          (legacy ? "reflective" : "metallic") +
+          R"(","color":[0.25,0.5,0.75]}}})";
+      auto filename =
+          (directory / (std::string{"legacy-"} + version + ".json")).string();
       save_text(filename, text);
       auto loaded = load_scene(filename, true);
       require(loaded.cameras.size() == 1 &&
@@ -104,12 +110,13 @@ WorldEnd
         "Mitsuba scene export failed");
 
     // Image encoders share buffer handling but retain their format arguments.
-    auto bytes = image<vec4b>{{3, 2}};
+    auto bytes     = image<vec4b>{{3, 2}};
     bytes.pixels() = {{0, 32, 64, 255}, {96, 128, 160, 255},
         {192, 224, 255, 255}, {255, 128, 0, 255}, {32, 96, 192, 255},
         {160, 64, 224, 255}};
     for (auto extension : {"png", "bmp", "tga"}) {
-      auto filename = (directory / (std::string{"image."} + extension)).string();
+      auto filename =
+          (directory / (std::string{"image."} + extension)).string();
       save_imageb(filename, bytes);
       require(load_imageb(filename) == bytes, "byte image pixels changed");
       require(load_image(filename) == byte_to_float(bytes),
@@ -119,7 +126,8 @@ WorldEnd
     // flat HDR path has a pre-existing GCC 15 Release issue.
     auto floats = image<vec4f>{{9, 2}, vec4f{0.25f, 0.5f, 0.75f, 1}};
     for (auto extension : {"hdr", "png", "jpg", "jpeg", "exr"}) {
-      auto filename = (directory / (std::string{"float-image."} + extension)).string();
+      auto filename =
+          (directory / (std::string{"float-image."} + extension)).string();
       save_image(filename, floats);
       auto loaded = load_image(filename);
       require(loaded.size() == floats.size(), "float image dimensions changed");
@@ -128,17 +136,18 @@ WorldEnd
             "float image pixels changed");
       }
       auto loadedb = load_imageb(filename);
-      require(loadedb == float_to_byte(loaded),
-          "float image conversion changed");
+      require(
+          loadedb == float_to_byte(loaded), "float image conversion changed");
     }
-    auto exr = image<vec4f>{{17, 17}, vec4f{1.5f, -0.25f, 0.125f, 0.5f}};
+    auto exr      = image<vec4f>{{17, 17}, vec4f{1.5f, -0.25f, 0.125f, 0.5f}};
     exr[{16, 16}] = {4, 2, 1, 0.25f};
     auto exr_filename = (directory / "compressed-image.exr").string();
     save_image(exr_filename, exr);
     require(load_image(exr_filename) == exr,
         "compressed EXR channels or HDR pixels changed");
     for (auto extension : {"png", "hdr", "exr"}) {
-      auto filename = (directory / (std::string{"invalid."} + extension)).string();
+      auto filename =
+          (directory / (std::string{"invalid."} + extension)).string();
       save_text(filename, "invalid image");
       auto failed = false;
       try {

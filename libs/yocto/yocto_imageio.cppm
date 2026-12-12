@@ -35,38 +35,38 @@ export import yocto.image;
 export import yocto.fileio;
 
 export extern "C++" {
-// -----------------------------------------------------------------------------
-// USING DIRECTIVES
-// -----------------------------------------------------------------------------
-namespace yocto {
+  // -----------------------------------------------------------------------------
+  // USING DIRECTIVES
+  // -----------------------------------------------------------------------------
+  namespace yocto {
 
-// using directives
-using std::string;
-using std::vector;
+  // using directives
+  using std::string;
+  using std::vector;
 
-}  // namespace yocto
+  }  // namespace yocto
 
-// -----------------------------------------------------------------------------
-// IMAGE IO
-// -----------------------------------------------------------------------------
-namespace yocto {
+  // -----------------------------------------------------------------------------
+  // IMAGE IO
+  // -----------------------------------------------------------------------------
+  namespace yocto {
 
-// Check if an image is HDR or LDR based on filename.
-bool is_linear_filename(const string& filename);
-bool is_srgb_filename(const string& filename);
+  // Check if an image is HDR or LDR based on filename.
+  bool is_linear_filename(const string& filename);
+  bool is_srgb_filename(const string& filename);
 
-// Loads/saves a 4 channels float/byte image in linear/srgb color space.
-image<vec4f> load_image(const string& filename);
-void         save_image(const string& filename, const image<vec4f>& image);
+  // Loads/saves a 4 channels float/byte image in linear/srgb color space.
+  image<vec4f> load_image(const string& filename);
+  void         save_image(const string& filename, const image<vec4f>& image);
 
-// Loads/saves a byte image.
-image<vec4b> load_imageb(const string& filename);
-void         save_imageb(const string& filename, const image<vec4b>& image);
+  // Loads/saves a byte image.
+  image<vec4b> load_imageb(const string& filename);
+  void         save_imageb(const string& filename, const image<vec4b>& image);
 
-// Make presets. Supported mostly in IO.
-bool         is_linear_preset(const string& type_);
-bool         is_srgb_preset(const string& type_);
-image<vec4f> make_image_preset(const string& type);
+  // Make presets. Supported mostly in IO.
+  bool         is_linear_preset(const string& type_);
+  bool         is_srgb_preset(const string& type_);
+  image<vec4f> make_image_preset(const string& type);
 
-}  // namespace yocto
+  }  // namespace yocto
 }

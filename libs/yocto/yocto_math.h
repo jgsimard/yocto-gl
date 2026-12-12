@@ -1229,13 +1229,13 @@ namespace yocto {
 
 // Vec2
 inline vec2f::vec2f(vec2i v) : x{(float)v.x}, y{(float)v.y} {}
-inline vec2f::operator vec2i() const { return {(int)x, (int)y}; }
+inline vec2f::      operator vec2i() const { return {(int)x, (int)y}; }
 inline float&       vec2f::operator[](int i) { return (&x)[i]; }
 inline const float& vec2f::operator[](int i) const { return (&x)[i]; }
 
 // Vec3
 inline vec3f::vec3f(vec3i v) : x{(float)v.x}, y{(float)v.y}, z{(float)v.z} {}
-inline vec3f::operator vec3i() const { return {(int)x, (int)y, (int)z}; }
+inline vec3f::      operator vec3i() const { return {(int)x, (int)y, (int)z}; }
 inline float&       vec3f::operator[](int i) { return (&x)[i]; }
 inline const float& vec3f::operator[](int i) const { return (&x)[i]; }
 
@@ -1692,7 +1692,7 @@ inline vec4f quat_inverse(vec4f a) { return quat_conjugate(a) / dot(a, a); }
 namespace yocto {
 
 // Vector data types
-inline vec2i::operator yocto::vec2f() const { return {(float)x, (float)y}; }
+inline vec2i::    operator yocto::vec2f() const { return {(float)x, (float)y}; }
 inline int&       vec2i::operator[](int i) { return (&x)[i]; }
 inline const int& vec2i::operator[](int i) const { return (&x)[i]; }
 

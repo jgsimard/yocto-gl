@@ -1,7 +1,9 @@
 BasedOnStyle: Google
 
 # Language:        Cpp
-Standard: Cpp11
+Standard: Latest
+# The math module's shared headers depend on their inclusion order.
+SortIncludes: Never
 
 AlignAfterOpenBracket: DontAlign
 AlignConsecutiveAssignments: true

@@ -1793,14 +1793,14 @@ static void make_sphere(vector<array<int, 3>>& triangles,
   make_shape(
       triangles, positions, normals, texcoords, steps,
       [radius](const array<float, 2>& uv) {
-        auto pt = array<float, 2>{
-            2 * (float)std::numbers::pi * uv[0], (float)std::numbers::pi * (1 - uv[1])};
+        auto pt = array<float, 2>{2 * (float)std::numbers::pi * uv[0],
+            (float)std::numbers::pi * (1 - uv[1])};
         return array<float, 3>{radius * cos(pt[0]) * sin(pt[1]),
             radius * sin(pt[0]) * sin(pt[1]), radius * cos(pt[1])};
       },
       [](const array<float, 2>& uv) {
-        auto pt = array<float, 2>{
-            2 * (float)std::numbers::pi * uv[0], (float)std::numbers::pi * (1 - uv[1])};
+        auto pt = array<float, 2>{2 * (float)std::numbers::pi * uv[0],
+            (float)std::numbers::pi * (1 - uv[1])};
         return array<float, 3>{
             cos(pt[0]) * sin(pt[1]), sin(pt[0]) * sin(pt[1]), cos(pt[1])};
       });
@@ -1816,9 +1816,7 @@ static void make_disk(vector<array<int, 3>>& triangles,
         return array<float, 3>{
             radius * (1 - uv[1]) * cos(a), radius * (1 - uv[1]) * sin(a), 0};
       },
-      [](const array<float, 2>& uv) {
-        return array<float, 3>{0, 0, 1};
-      });
+      [](const array<float, 2>& uv) { return array<float, 3>{0, 0, 1}; });
 }
 static void make_quad(vector<array<int, 3>>& triangles,
     vector<array<float, 3>>& positions, vector<array<float, 3>>& normals,
@@ -1830,9 +1828,7 @@ static void make_quad(vector<array<int, 3>>& triangles,
         return array<float, 3>{
             (uv[0] - 0.5f) * radius, (uv[1] - 0.5f) * radius, 0};
       },
-      [](const array<float, 2>& uv) {
-        return array<float, 3>{0, 0, 1};
-      });
+      [](const array<float, 2>& uv) { return array<float, 3>{0, 0, 1}; });
 }
 
 // Convert pbrt shapes
@@ -1933,10 +1929,10 @@ static void make_quad(vector<array<int, 3>>& triangles,
     plight.to       = array<float, 3>{0, 0, 1};
     get_pbrt_value(command.values, "from", plight.from);
     get_pbrt_value(command.values, "to", plight.to);
-    plight.distant       = true;
-    auto distant_dist    = 100.0f;
-    auto size            = distant_dist * std::sin(5 * (float)std::numbers::pi / 180);
-    auto dscale          = (distant_dist * distant_dist) / (size * size);
+    plight.distant    = true;
+    auto distant_dist = 100.0f;
+    auto size   = distant_dist * std::sin(5 * (float)std::numbers::pi / 180);
+    auto dscale = (distant_dist * distant_dist) / (size * size);
     plight.area_emission = {plight.emission[0] * dscale,
         plight.emission[1] * dscale, plight.emission[2] * dscale};
     plight.area_frame    = flatten(mul(unflatten(plight.frame),
@@ -2450,8 +2446,9 @@ bool save_pbrt(const string& filename, const pbrt_model& pbrt, string& error,
     command.type  = "perspective";
     auto cframe   = unflatten(camera.frame);
     command.frame = unflatten(camera.frame);
-    command.values.push_back(make_pbrt_value(
-        "fov", 2 * std::tan(0.036f / (2 * camera.lens)) * 180 / (float)std::numbers::pi));
+    command.values.push_back(
+        make_pbrt_value("fov", 2 * std::tan(0.036f / (2 * camera.lens)) * 180 /
+                                   (float)std::numbers::pi));
     format_values(buffer, "LookAt {} {} {}\n", cframe[3],
         sub(cframe[3], cframe[2]), cframe[1]);
     format_values(buffer, "Camera \"{}\" {}\n", command.type, command.values);

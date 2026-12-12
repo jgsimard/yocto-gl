@@ -549,8 +549,7 @@ static vec3f eval_normalmap(const scene_data& scene,
 
 // Eval shading position
 static vec3f eval_shading_position(const scene_data& scene,
-    const instance_data& instance, int element, vec2f uv,
-    vec3f outgoing) {
+    const instance_data& instance, int element, vec2f uv, vec3f outgoing) {
   auto& shape = scene.shapes[instance.shape];
   if (!shape.triangles.empty()) {
     return eval_position(scene, instance, element, uv);
@@ -561,8 +560,7 @@ static vec3f eval_shading_position(const scene_data& scene,
 
 // Eval shading normal
 static vec3f eval_shading_normal(const scene_data& scene,
-    const instance_data& instance, int element, vec2f uv,
-    vec3f outgoing) {
+    const instance_data& instance, int element, vec2f uv, vec3f outgoing) {
   auto& shape    = scene.shapes[instance.shape];
   auto& material = scene.materials[instance.material];
   if (!shape.triangles.empty()) {
@@ -731,7 +729,7 @@ optix_shader void __closesthit__intersect_scene() {
   intersection.instance = optixGetInstanceIndex();
   intersection.element  = optixGetPrimitiveIndex();
   intersection.uv       = {
-            optixGetTriangleBarycentrics().x, optixGetTriangleBarycentrics().y};
+      optixGetTriangleBarycentrics().x, optixGetTriangleBarycentrics().y};
   intersection.distance = optixGetRayTmax();
   intersection.hit      = true;
 }
@@ -840,8 +838,8 @@ namespace yocto {
 namespace yocto {
 
 // Evaluates/sample the BRDF scaled by the cosine of the incoming direction.
-static vec3f eval_emission(const material_point& material, vec3f normal,
-    vec3f outgoing) {
+static vec3f eval_emission(
+    const material_point& material, vec3f normal, vec3f outgoing) {
   return dot(normal, outgoing) >= 0 ? material.emission : vec3f{0, 0, 0};
 }
 
@@ -924,8 +922,8 @@ static vec3f sample_bsdfcos(const material_point& material, vec3f normal,
   }
 }
 
-static vec3f sample_delta(const material_point& material, vec3f normal,
-    vec3f outgoing, float rnl) {
+static vec3f sample_delta(
+    const material_point& material, vec3f normal, vec3f outgoing, float rnl) {
   if (material.roughness != 0) return {0, 0, 0};
 
   if (material.type == material_type::reflective) {
@@ -944,8 +942,8 @@ static vec3f sample_delta(const material_point& material, vec3f normal,
 }
 
 // Compute the weight for sampling the BRDF
-static float sample_bsdfcos_pdf(const material_point& material,
-    vec3f normal, vec3f outgoing, vec3f incoming) {
+static float sample_bsdfcos_pdf(const material_point& material, vec3f normal,
+    vec3f outgoing, vec3f incoming) {
   if (material.roughness == 0) return 0;
 
   if (material.type == material_type::matte) {
@@ -973,8 +971,8 @@ static float sample_bsdfcos_pdf(const material_point& material,
   }
 }
 
-static float sample_delta_pdf(const material_point& material,
-    vec3f normal, vec3f outgoing, vec3f incoming) {
+static float sample_delta_pdf(const material_point& material, vec3f normal,
+    vec3f outgoing, vec3f incoming) {
   if (material.roughness != 0) return 0;
 
   if (material.type == material_type::reflective) {
@@ -992,21 +990,21 @@ static float sample_delta_pdf(const material_point& material,
   }
 }
 
-static vec3f eval_scattering(const material_point& material,
-    vec3f outgoing, vec3f incoming) {
+static vec3f eval_scattering(
+    const material_point& material, vec3f outgoing, vec3f incoming) {
   if (material.density == vec3f{0, 0, 0}) return {0, 0, 0};
   return material.scattering * material.density *
          eval_phasefunction(material.scanisotropy, outgoing, incoming);
 }
 
-static vec3f sample_scattering(const material_point& material,
-    vec3f outgoing, float rnl, vec2f rn) {
+static vec3f sample_scattering(
+    const material_point& material, vec3f outgoing, float rnl, vec2f rn) {
   if (material.density == vec3f{0, 0, 0}) return {0, 0, 0};
   return sample_phasefunction(material.scanisotropy, outgoing, rn);
 }
 
-static float sample_scattering_pdf(const material_point& material,
-    vec3f outgoing, vec3f incoming) {
+static float sample_scattering_pdf(
+    const material_point& material, vec3f outgoing, vec3f incoming) {
   if (material.density == vec3f{0, 0, 0}) return 0;
   return sample_phasefunction_pdf(material.scanisotropy, outgoing, incoming);
 }
@@ -1156,7 +1154,7 @@ static trace_result trace_path(const scene_data& scene, const trace_bvh& bvh,
     if (!volume_stack.empty()) {
       auto& vsdf     = volume_stack.back();
       auto  distance = sample_transmittance(
-           vsdf.density, intersection.distance, rand1f(rng), rand1f(rng));
+          vsdf.density, intersection.distance, rand1f(rng), rand1f(rng));
       weight *= eval_transmittance(vsdf.density, distance) /
                 sample_transmittance_pdf(
                     vsdf.density, distance, intersection.distance);
@@ -1303,7 +1301,7 @@ static trace_result trace_pathdirect(const scene_data& scene,
     if (!volume_stack.empty()) {
       auto& vsdf     = volume_stack.back();
       auto  distance = sample_transmittance(
-           vsdf.density, intersection.distance, rand1f(rng), rand1f(rng));
+          vsdf.density, intersection.distance, rand1f(rng), rand1f(rng));
       weight *= eval_transmittance(vsdf.density, distance) /
                 sample_transmittance_pdf(
                     vsdf.density, distance, intersection.distance);
@@ -1482,7 +1480,7 @@ static trace_result trace_pathmis(const scene_data& scene, const trace_bvh& bvh,
     if (!volume_stack.empty()) {
       auto& vsdf     = volume_stack.back();
       auto  distance = sample_transmittance(
-           vsdf.density, intersection.distance, rand1f(rng), rand1f(rng));
+          vsdf.density, intersection.distance, rand1f(rng), rand1f(rng));
       weight *= eval_transmittance(vsdf.density, distance) /
                 sample_transmittance_pdf(
                     vsdf.density, distance, intersection.distance);

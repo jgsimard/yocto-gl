@@ -35,32 +35,32 @@ export import yocto.scene;
 export import yocto.imageio;
 
 export extern "C++" {
-// -----------------------------------------------------------------------------
-// USING DIRECTIVES
-// -----------------------------------------------------------------------------
-namespace yocto {
+  // -----------------------------------------------------------------------------
+  // USING DIRECTIVES
+  // -----------------------------------------------------------------------------
+  namespace yocto {
 
-// using directives
-using std::string;
-using std::vector;
+  // using directives
+  using std::string;
+  using std::vector;
 
-}  // namespace yocto
+  }  // namespace yocto
 
-// -----------------------------------------------------------------------------
-// TEXTURE IO
-// -----------------------------------------------------------------------------
-namespace yocto {
+  // -----------------------------------------------------------------------------
+  // TEXTURE IO
+  // -----------------------------------------------------------------------------
+  namespace yocto {
 
-// Load/save a texture in the supported formats.
-texture_data load_texture(const string& filename);
-void         save_texture(const string& filename, const texture_data& texture);
+  // Load/save a texture in the supported formats.
+  texture_data load_texture(const string& filename);
+  void save_texture(const string& filename, const texture_data& texture);
 
-// Make presets. Supported mostly in IO.
-texture_data make_texture_preset(const string& type);
+  // Make presets. Supported mostly in IO.
+  texture_data make_texture_preset(const string& type);
 
-// Make presets. Supported mostly in IO.
-bool make_texture_preset(
-    const string& filname, texture_data& texture, string& error);
+  // Make presets. Supported mostly in IO.
+  bool make_texture_preset(
+      const string& filname, texture_data& texture, string& error);
 
-}  // namespace yocto
+  }  // namespace yocto
 }

@@ -167,4 +167,3 @@ void save_binary(const string& filename, const vector<byte>& data) {
 }
 
 }  // namespace yocto
-

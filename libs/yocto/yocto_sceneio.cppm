@@ -41,47 +41,47 @@ export import yocto.shapeio;
 export import yocto.textureio;
 
 export extern "C++" {
-// -----------------------------------------------------------------------------
-// USING DIRECTIVES
-// -----------------------------------------------------------------------------
-namespace yocto {
+  // -----------------------------------------------------------------------------
+  // USING DIRECTIVES
+  // -----------------------------------------------------------------------------
+  namespace yocto {
 
-// using directives
-using std::string;
-using std::vector;
+  // using directives
+  using std::string;
+  using std::vector;
 
-}  // namespace yocto
+  }  // namespace yocto
 
-// -----------------------------------------------------------------------------
-// SUBDIV IO
-// -----------------------------------------------------------------------------
-namespace yocto {
+  // -----------------------------------------------------------------------------
+  // SUBDIV IO
+  // -----------------------------------------------------------------------------
+  namespace yocto {
 
-// Load/save a subdiv in the supported formats.
-subdiv_data load_subdiv(const string& filename);
-void        save_subdiv(const string& filename, const subdiv_data& subdiv);
+  // Load/save a subdiv in the supported formats.
+  subdiv_data load_subdiv(const string& filename);
+  void        save_subdiv(const string& filename, const subdiv_data& subdiv);
 
-}  // namespace yocto
+  }  // namespace yocto
 
-// -----------------------------------------------------------------------------
-// SCENE IO
-// -----------------------------------------------------------------------------
-namespace yocto {
+  // -----------------------------------------------------------------------------
+  // SCENE IO
+  // -----------------------------------------------------------------------------
+  namespace yocto {
 
-// Load/save a scene in the supported formats.
-scene_data load_scene(const string& filename, bool noparallel = false);
-void       save_scene(
-          const string& filename, const scene_data& scene, bool noparallel = false);
+  // Load/save a scene in the supported formats.
+  scene_data load_scene(const string& filename, bool noparallel = false);
+  void       save_scene(
+            const string& filename, const scene_data& scene, bool noparallel = false);
 
-// Add environment
-void add_environment(
-    scene_data& scene, const string& name, const string& filename);
+  // Add environment
+  void add_environment(
+      scene_data& scene, const string& name, const string& filename);
 
-// Make missing scene directories
-void make_scene_directories(const string& filename, const scene_data& scene);
+  // Make missing scene directories
+  void make_scene_directories(const string& filename, const scene_data& scene);
 
-// Scene presets used for testing.
-scene_data make_scene_preset(const string& type);
+  // Scene presets used for testing.
+  scene_data make_scene_preset(const string& type);
 
-}  // namespace yocto
+  }  // namespace yocto
 }

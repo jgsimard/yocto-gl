@@ -150,8 +150,8 @@ bool is_srgb_preset(const string& type_) {
 static image<vec4f> make_image_montage(const vector<image<vec4f>>& images) {
   auto montage_size = vec2i{0, 0};
   for (auto& image : images) {
-    montage_size = {montage_size.x + image.size().x,
-        max(montage_size.y, image.size().y)};
+    montage_size = {
+        montage_size.x + image.size().x, max(montage_size.y, image.size().y)};
   }
   auto composite = image<vec4f>(montage_size);
   auto pos       = 0;
@@ -257,8 +257,7 @@ void save_image(const string& filename, const image<vec4f>& image) {
     auto data  = (const byte*)nullptr;
     auto count = SaveEXRToMemory((const float*)image.data(), width, height,
         num_channels, 1, &data, nullptr);
-    if (count <= 0)
-      throw io_error{"cannot write " + filename};
+    if (count <= 0) throw io_error{"cannot write " + filename};
     auto buffer = vector<byte>{data, data + count};
     free((void*)data);
     return save_binary(filename, buffer);

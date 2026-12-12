@@ -39,8 +39,7 @@ static json_value load_json(const string& filename) {
     throw io_error("cannot parse " + filename);
   }
 }
-static void save_json(
-    const string& filename, const json_value& json) {
+static void save_json(const string& filename, const json_value& json) {
   return save_text(filename, json.dump(2));
 }
 

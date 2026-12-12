@@ -538,4 +538,3 @@ fvshape_data make_fvshape_preset(const string& type) {
 }
 
 }  // namespace yocto
-

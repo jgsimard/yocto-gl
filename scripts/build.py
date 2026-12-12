@@ -36,11 +36,7 @@ def main():
         subprocess.run(command, cwd=root, check=True)
 
     if args.command == "format":
-        for path in sorted((root / "libs/yocto").glob("yocto*")):
-            if path.suffix in (".h", ".cpp", ".cppm") and "shapedata" not in path.name:
-                run(["clang-format", "-i", "-style=file", str(path)])
-        for path in sorted((root / "apps").glob("*.cpp")):
-            run(["clang-format", "-i", "-style=file", str(path)])
+        run(["prek", "run", "clang-format", "--all-files"])
         return
     if args.command == "docs":
         run(["mkdocs", "gh-deploy" if args.deploy else "serve"])

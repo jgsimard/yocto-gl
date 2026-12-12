@@ -2002,7 +2002,7 @@ void add_texcoords(
       shape.texcoords.end(), texcoords.begin(), texcoords.end());
   if (flipv) {
     for (auto idx = shape.texcoords.size() - texcoords.size();
-         idx < shape.texcoords.size(); idx++)
+        idx < shape.texcoords.size(); idx++)
       shape.texcoords[idx] = {
           shape.texcoords[idx][0], 1 - shape.texcoords[idx][1]};
   }
@@ -2336,7 +2336,7 @@ bool save_stl(
       auto ntriangles = (uint32_t)shape.triangles.size();
       write_value(buffer, ntriangles);
       for (auto triangle_idx = 0; triangle_idx < (int)shape.triangles.size();
-           triangle_idx++) {
+          triangle_idx++) {
         auto& triangle = shape.triangles[triangle_idx];
         auto  fnormal  = !shape.fnormals.empty()
                              ? shape.fnormals[triangle_idx]
@@ -2361,7 +2361,7 @@ bool save_stl(
     for (auto& shape : stl.shapes) {
       format_values(buffer, "solid \n");
       for (auto triangle_idx = 0; triangle_idx < (int)shape.triangles.size();
-           triangle_idx++) {
+          triangle_idx++) {
         auto& triangle = shape.triangles[triangle_idx];
         auto  fnormal  = !shape.fnormals.empty()
                              ? shape.fnormals[triangle_idx]

@@ -35,35 +35,35 @@ export import yocto.shape;
 export import yocto.fileio;
 
 export extern "C++" {
-// -----------------------------------------------------------------------------
-// USING DIRECTIVES
-// -----------------------------------------------------------------------------
-namespace yocto {
+  // -----------------------------------------------------------------------------
+  // USING DIRECTIVES
+  // -----------------------------------------------------------------------------
+  namespace yocto {
 
-// using directives
-using std::string;
-using std::vector;
+  // using directives
+  using std::string;
+  using std::vector;
 
-}  // namespace yocto
+  }  // namespace yocto
 
-// -----------------------------------------------------------------------------
-// SHAPE IO
-// -----------------------------------------------------------------------------
-namespace yocto {
+  // -----------------------------------------------------------------------------
+  // SHAPE IO
+  // -----------------------------------------------------------------------------
+  namespace yocto {
 
-// Load/save a shape
-shape_data load_shape(const string& filename, bool flip_texcoords = true);
-void       save_shape(const string& filename, const shape_data& shape,
-          bool flip_texcoords = true, bool ascii = false);
-
-// Load/save a subdiv
-fvshape_data load_fvshape(const string& filename, bool flip_texcoords = true);
-void         save_fvshape(const string& filename, const fvshape_data& shape,
+  // Load/save a shape
+  shape_data load_shape(const string& filename, bool flip_texcoords = true);
+  void       save_shape(const string& filename, const shape_data& shape,
             bool flip_texcoords = true, bool ascii = false);
 
-// Make presets. Supported mostly in IO.
-shape_data   make_shape_preset(const string& type);
-fvshape_data make_fvshape_preset(const string& type);
+  // Load/save a subdiv
+  fvshape_data load_fvshape(const string& filename, bool flip_texcoords = true);
+  void         save_fvshape(const string& filename, const fvshape_data& shape,
+              bool flip_texcoords = true, bool ascii = false);
 
-}  // namespace yocto
+  // Make presets. Supported mostly in IO.
+  shape_data   make_shape_preset(const string& type);
+  fvshape_data make_fvshape_preset(const string& type);
+
+  }  // namespace yocto
 }

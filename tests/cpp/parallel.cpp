@@ -8,18 +8,16 @@ static void check_parallel_helpers(bool serial) {
   using namespace yocto::sceneio_detail;
 
   auto counts = std::array<std::atomic<int>, 32>{};
-  parallel_for(counts.size(), serial, [&](std::size_t index) {
-    counts[index].fetch_add(1);
-  });
+  parallel_for(counts.size(), serial,
+      [&](std::size_t index) { counts[index].fetch_add(1); });
   for (auto& count : counts) {
     require(count == 1, "parallel_for must visit each element exactly once");
   }
 
-  const auto inputs = std::vector<int>{1, 2, 3, 4};
-  auto outputs = std::vector<int>(inputs.size());
-  parallel_zip(inputs, outputs, serial, [](int input, int& output) {
-    output = input * 2;
-  });
+  const auto inputs  = std::vector<int>{1, 2, 3, 4};
+  auto       outputs = std::vector<int>(inputs.size());
+  parallel_zip(inputs, outputs, serial,
+      [](int input, int& output) { output = input * 2; });
   require(outputs == std::vector<int>{2, 4, 6, 8},
       "parallel_zip lost element pairing or mutable references");
 
@@ -38,9 +36,8 @@ static void check_parallel_helpers(bool serial) {
 
   auto standard_error = false;
   try {
-    parallel_zip(inputs, outputs, serial, [](int, int&) {
-      throw std::runtime_error("callback failure");
-    });
+    parallel_zip(inputs, outputs, serial,
+        [](int, int&) { throw std::runtime_error("callback failure"); });
   } catch (const std::runtime_error& error) {
     standard_error = std::string{error.what()} == "callback failure";
   }

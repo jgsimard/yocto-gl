@@ -111,9 +111,10 @@ pcons -B build/release -j 8
 pcons test -B build/release --no-build -V
 ```
 
-For Python commit checks, install [prek](https://prek.j178.dev/) and run
-`prek install` once per checkout. Hooks run Ruff lint fixes, Ruff formatting,
-and ty type checking. Run `prek run --all-files` to check all Python files.
+For commit checks, install [prek](https://prek.j178.dev/) and run
+`prek install` once per checkout. Hooks run clang-format on C++ sources, headers,
+and module files, plus Ruff lint fixes, Ruff formatting, and ty for Python.
+Run `prek run --all-files` to check the whole repository.
 
 Executables and component archives are written to `build/release/bin`.
 OpenGL viewers are enabled by default; use `YOCTO_OPENGL=OFF` for a CPU-only

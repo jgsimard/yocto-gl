@@ -33,72 +33,72 @@ export module yocto.fileio;
 import std.compat;
 
 export extern "C++" {
-// -----------------------------------------------------------------------------
-// USING DIRECTIVES
-// -----------------------------------------------------------------------------
-namespace yocto {
+  // -----------------------------------------------------------------------------
+  // USING DIRECTIVES
+  // -----------------------------------------------------------------------------
+  namespace yocto {
 
-// using directives
-using std::string;
-using std::vector;
+  // using directives
+  using std::string;
+  using std::vector;
 
-}  // namespace yocto
+  }  // namespace yocto
 
-// -----------------------------------------------------------------------------
-// IO ERROR
-// -----------------------------------------------------------------------------
-namespace yocto {
+  // -----------------------------------------------------------------------------
+  // IO ERROR
+  // -----------------------------------------------------------------------------
+  namespace yocto {
 
-// Error reported by the I/O components.
-struct io_error : std::runtime_error {
-  using std::runtime_error::runtime_error;
-};
+  // Error reported by the I/O components.
+  struct io_error : std::runtime_error {
+    using std::runtime_error::runtime_error;
+  };
 
-}  // namespace yocto
+  }  // namespace yocto
 
-// -----------------------------------------------------------------------------
-// FILE IO
-// -----------------------------------------------------------------------------
-namespace yocto {
+  // -----------------------------------------------------------------------------
+  // FILE IO
+  // -----------------------------------------------------------------------------
+  namespace yocto {
 
-// Using directive
-using byte = unsigned char;
+  // Using directive
+  using byte = unsigned char;
 
-// Load/save a text file
-string load_text(const string& filename);
-void   save_text(const string& filename, const string& str);
+  // Load/save a text file
+  string load_text(const string& filename);
+  void   save_text(const string& filename, const string& str);
 
-// Load/save a binary file
-vector<byte> load_binary(const string& filename);
-void         save_binary(const string& filename, const vector<byte>& data);
+  // Load/save a binary file
+  vector<byte> load_binary(const string& filename);
+  void         save_binary(const string& filename, const vector<byte>& data);
 
-}  // namespace yocto
+  }  // namespace yocto
 
-// -----------------------------------------------------------------------------
-// PATH HELPERS
-// -----------------------------------------------------------------------------
-namespace yocto {
+  // -----------------------------------------------------------------------------
+  // PATH HELPERS
+  // -----------------------------------------------------------------------------
+  namespace yocto {
 
-// Get directory name (not including /)
-string path_dirname(const string& path);
+  // Get directory name (not including /)
+  string path_dirname(const string& path);
 
-// Get filename without directory and extension.
-string path_basename(const string& path);
+  // Get filename without directory and extension.
+  string path_basename(const string& path);
 
-// Get extension
-string path_extension(const string& path);
+  // Get extension
+  string path_extension(const string& path);
 
-// Get path normalized
-string path_normalized(const string& path);
+  // Get path normalized
+  string path_normalized(const string& path);
 
-// Check if a path exists.
-bool path_exists(const string& path);
+  // Check if a path exists.
+  bool path_exists(const string& path);
 
-// Replace the extension of a file
-string replace_extension(const string& path, const string& extension);
+  // Replace the extension of a file
+  string replace_extension(const string& path, const string& extension);
 
-// Create a directory and all missing parent directories if needed
-void make_directory(const string& path);
+  // Create a directory and all missing parent directories if needed
+  void make_directory(const string& path);
 
-}  // namespace yocto
+  }  // namespace yocto
 }

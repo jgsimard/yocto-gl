@@ -258,7 +258,7 @@ scene_ebvh make_scene_ebvh(
     rtcSetSceneFlags(escene, RTC_SCENE_FLAG_COMPACT);
   }
   for (auto instance_id = 0; instance_id < (int)scene.instances.size();
-       instance_id++) {
+      instance_id++) {
     auto& instance  = scene.instances[instance_id];
     auto  egeometry = rtcNewGeometry(edevice, RTC_GEOMETRY_TYPE_INSTANCE);
     rtcSetGeometryInstancedScene(

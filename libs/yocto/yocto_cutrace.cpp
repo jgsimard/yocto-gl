@@ -806,7 +806,7 @@ cutrace_bvh make_cutrace_bvh(cutrace_context& context,
     // upload data
     auto opinstances = vector<OptixInstance>(scene.instances.size());
     for (auto instance_id = 0; instance_id < scene.instances.size();
-         instance_id++) {
+        instance_id++) {
       auto& instance   = instances_data[instance_id];
       auto& opinstance = opinstances[instance_id];
       auto  transform  = transpose(frame_to_mat(instance.frame));
