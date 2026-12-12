@@ -30,19 +30,8 @@
 // INCLUDES
 // -----------------------------------------------------------------------------
 
-#include "yocto_bvh.h"
-
-#include <algorithm>
-#include <array>
-#include <climits>
-#include <cstring>
-#include <future>
-#include <memory>
-#include <stdexcept>
-#include <string>
-#include <utility>
-
-#include "yocto_geometry.h"
+import std.compat;
+import yocto;
 
 // -----------------------------------------------------------------------------
 // USING DIRECTIVES

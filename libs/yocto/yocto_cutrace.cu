@@ -42,6 +42,18 @@
 // Licensed under Apache License 2.0 (NO WARRANTY, etc. see website)
 //
 
+// The device compiler uses C++17 headers; host translation units import std.
+#include <algorithm>
+#include <array>
+#include <cmath>
+#include <cstdint>
+#include <limits>
+#include <stdexcept>
+#include <string>
+#include <tuple>
+#include <utility>
+#include <vector>
+
 #include <optix_device.h>
 
 #include "yocto_color.h"

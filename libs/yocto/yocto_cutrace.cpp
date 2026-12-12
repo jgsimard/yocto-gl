@@ -26,11 +26,7 @@
 // SOFTWARE.
 //
 
-#include "yocto_cutrace.h"
-
 #if YOCTO_CUDA
-
-#include "yocto_sampling.h"
 
 // do not reorder
 #include <cuda.h>
@@ -42,6 +38,9 @@
 #ifdef YOCTO_DENOISE
 #include <OpenImageDenoise/oidn.hpp>
 #endif
+
+import std.compat;
+import yocto;
 
 // -----------------------------------------------------------------------------
 // CUDA HELPERS

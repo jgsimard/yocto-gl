@@ -26,26 +26,12 @@
 // SOFTWARE.
 //
 
-#include "yocto_modelio.h"
-
 #include <fast_float/fast_float.h>
 
-#define _USE_MATH_DEFINES
-#include <charconv>
-#include <cmath>
 #include <cstdio>
-#include <cstring>
-#include <filesystem>
-#include <memory>
-#include <stdexcept>
-#include <string_view>
-#include <unordered_map>
-#include <unordered_set>
-#include <utility>
 
-#ifndef M_PI
-#define M_PI 3.14159265358979323846
-#endif
+import std.compat;
+import yocto.modelio;
 
 // -----------------------------------------------------------------------------
 // USING DIRECTIVES

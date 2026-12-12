@@ -37,13 +37,6 @@
 // INCLUDES
 // -----------------------------------------------------------------------------
 
-#include <atomic>
-#include <future>
-#include <memory>
-#include <string>
-#include <utility>
-#include <vector>
-
 #include "yocto_bvh.h"
 #include "yocto_ebvh.h"
 #include "yocto_image.h"
@@ -90,7 +83,7 @@ enum struct trace_falsecolor_type {
 };
 
 // Default trace seed
-const auto trace_default_seed = 961748941ull;
+inline constexpr auto trace_default_seed = 961748941ull;
 
 // Options for trace functions
 struct trace_params {

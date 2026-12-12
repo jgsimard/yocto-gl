@@ -38,12 +38,6 @@
 // INCLUDES
 // -----------------------------------------------------------------------------
 
-#include <array>
-#include <cstdint>
-#include <memory>
-#include <string>
-#include <vector>
-
 #include "yocto_geometry.h"
 #include "yocto_math.h"
 #include "yocto_scene.h"

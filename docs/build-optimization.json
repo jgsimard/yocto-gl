@@ -1,0 +1,160 @@
+{
+  "metadata": {
+    "date_utc": "20261212T172558Z",
+    "platform": "Linux-7.0.0-48-generic-x86_64-with-glibc2.43",
+    "cpu": "AMD Ryzen 7 9700X 8-Core Processor",
+    "logical_cpus": 16,
+    "compiler": "Ubuntu clang version 21.1.8 (6ubuntu1)",
+    "c_compiler": "Ubuntu clang version 21.1.8 (6ubuntu1)",
+    "cmake": "cmake version 4.2.3",
+    "ninja": "1.13.2.git.kitware.jobserver-pipe-1",
+    "jobs": 8,
+    "runs": 3,
+    "build_type": "Release",
+    "opengl": false,
+    "source_commit": "be2ff2e8fde1c93e5cf947585b4cb13088a0d93c",
+    "source_is_working_tree": true,
+    "source_sha256": "f5f4388da8170c1f19ec4744ad9647781fedade3efc260f7885e74818666a587",
+    "baseline_source": "/home/jgs/dev/cpp/yocto-gl/build/build-time-before",
+    "baseline_source_sha256": "7063a09b026a522b75aa4508d5ef50e8a21dbccfbbe98dc3d83d5863927483f7",
+    "environment": {},
+    "configure_commands": {
+      "before-modules": [
+        "cmake",
+        "-S",
+        "/home/jgs/dev/cpp/yocto-gl/build/benchmark-build-optimization/baseline-source",
+        "-B",
+        "/home/jgs/dev/cpp/yocto-gl/build/benchmark-build-optimization/before-modules",
+        "-G",
+        "Ninja",
+        "-DCMAKE_MAKE_PROGRAM=/tmp/yocto-build-tools/bin/ninja",
+        "-DCMAKE_C_COMPILER=/usr/bin/clang-21",
+        "-DCMAKE_CXX_COMPILER=/usr/bin/clang++-21",
+        "-DCMAKE_BUILD_TYPE=Release",
+        "-DCMAKE_C_COMPILER_LAUNCHER=",
+        "-DCMAKE_CXX_COMPILER_LAUNCHER=",
+        "-DYOCTO_CXX_STANDARD=26",
+        "-DYOCTO_MODULES=ON",
+        "-DYOCTO_OPENGL=OFF",
+        "-DYOCTO_APPS=ON",
+        "-DYOCTO_TESTING=OFF",
+        "-DYOCTO_EMBREE=OFF",
+        "-DYOCTO_DENOISE=OFF",
+        "-DYOCTO_CUDA=OFF"
+      ],
+      "after-modules": [
+        "cmake",
+        "-S",
+        "/home/jgs/dev/cpp/yocto-gl/build/benchmark-build-optimization/source",
+        "-B",
+        "/home/jgs/dev/cpp/yocto-gl/build/benchmark-build-optimization/after-modules",
+        "-G",
+        "Ninja",
+        "-DCMAKE_MAKE_PROGRAM=/tmp/yocto-build-tools/bin/ninja",
+        "-DCMAKE_C_COMPILER=/usr/bin/clang-21",
+        "-DCMAKE_CXX_COMPILER=/usr/bin/clang++-21",
+        "-DCMAKE_BUILD_TYPE=Release",
+        "-DCMAKE_C_COMPILER_LAUNCHER=",
+        "-DCMAKE_CXX_COMPILER_LAUNCHER=",
+        "-DYOCTO_CXX_STANDARD=26",
+        "-DYOCTO_MODULES=ON",
+        "-DYOCTO_OPENGL=OFF",
+        "-DYOCTO_APPS=ON",
+        "-DYOCTO_TESTING=OFF",
+        "-DYOCTO_EMBREE=OFF",
+        "-DYOCTO_DENOISE=OFF",
+        "-DYOCTO_CUDA=OFF"
+      ]
+    },
+    "baseline_sceneio_profile_seconds": {
+      "ExecuteCompiler": 11.070292,
+      "Backend": 7.05081,
+      "Optimizer": 4.9115,
+      "Frontend": 3.989566
+    }
+  },
+  "seconds": {
+    "before-modules": {
+      "clean": [
+        14.614853708999362,
+        14.966922810000142,
+        14.849641916999644
+      ],
+      "no-op": [
+        0.008301970000502479,
+        0.008516143000633747,
+        0.008569169000111287
+      ],
+      "app-edit": [
+        0.8619230690001132,
+        0.8593111119998866,
+        0.856243639999775
+      ],
+      "library-edit": [
+        1.8298992220006767,
+        1.7798780800003442,
+        1.7646314849998816
+      ],
+      "header-edit": [
+        13.176363841999773,
+        12.822959283999808,
+        13.063409037000383
+      ],
+      "json-edit": [
+        10.73154004800017,
+        10.60541594499955,
+        10.565900461000638
+      ]
+    },
+    "after-modules": {
+      "clean": [
+        9.253752960000384,
+        9.163075368999671,
+        9.355642950999936
+      ],
+      "no-op": [
+        0.008756870000070194,
+        0.009243740999409056,
+        0.009147560000201338
+      ],
+      "app-edit": [
+        0.866556132000369,
+        0.8591219670006467,
+        0.8359344869995766
+      ],
+      "library-edit": [
+        1.813748635000593,
+        1.7972871669999222,
+        1.8119147070001418
+      ],
+      "header-edit": [
+        7.815521945,
+        7.847383770999841,
+        7.6576376200000595
+      ],
+      "json-edit": [
+        4.4019614260005255,
+        4.4306741520003925,
+        4.291680192000058
+      ]
+    }
+  },
+  "medians": {
+    "before-modules": {
+      "clean": 14.849641916999644,
+      "no-op": 0.008516143000633747,
+      "app-edit": 0.8593111119998866,
+      "library-edit": 1.7798780800003442,
+      "header-edit": 13.063409037000383,
+      "json-edit": 10.60541594499955
+    },
+    "after-modules": {
+      "clean": 9.253752960000384,
+      "no-op": 0.009147560000201338,
+      "app-edit": 0.8591219670006467,
+      "library-edit": 1.8119147070001418,
+      "header-edit": 7.815521945,
+      "json-edit": 4.4019614260005255
+    }
+  }
+}

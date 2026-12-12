@@ -36,10 +36,6 @@
 // INCLUDES
 // -----------------------------------------------------------------------------
 
-#include <array>
-#include <utility>
-#include <vector>
-
 #include "yocto_math.h"
 
 // -----------------------------------------------------------------------------
@@ -69,7 +65,7 @@ struct quat4f {
 };
 
 // Constants
-constexpr auto identity_quat4f = quat4f{{0, 0, 0}, 1};
+inline constexpr auto identity_quat4f = quat4f{{0, 0, 0}, 1};
 
 // Conversion to/from quaternions
 inline quat4f             axisangle_to_quat(vec3f axis, float angle);
@@ -117,7 +113,7 @@ struct dualquat4f {
 };
 
 // Constants
-constexpr auto identitydq4f = dualquat4f{{{0, 0, 0}, 1}, {{0, 0, 0}, 0}};
+inline constexpr auto identitydq4f = dualquat4f{{{0, 0, 0}, 1}, {{0, 0, 0}, 0}};
 
 // Quaternion operations
 inline dualquat4f operator+(const dualquat4f& a, const dualquat4f& b);

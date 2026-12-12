@@ -26,24 +26,12 @@
 // SOFTWARE.
 //
 
-#include "yocto_trace.h"
-
-#include <algorithm>
-#include <cstring>
-#include <future>
-#include <memory>
-#include <stdexcept>
-#include <utility>
-
-#include "yocto_color.h"
-#include "yocto_geometry.h"
-#include "yocto_sampling.h"
-#include "yocto_shading.h"
-#include "yocto_shape.h"
-
 #ifdef YOCTO_DENOISE
 #include <OpenImageDenoise/oidn.hpp>
 #endif
+
+import std.compat;
+import yocto;
 
 // -----------------------------------------------------------------------------
 // PARALLEL HELPERS

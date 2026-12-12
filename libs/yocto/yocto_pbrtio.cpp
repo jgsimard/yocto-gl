@@ -26,27 +26,12 @@
 // SOFTWARE.
 //
 
-#include "yocto_pbrtio.h"
-
 #include <fast_float/fast_float.h>
 
-#include "yocto_modelio.h"
-
-#define _USE_MATH_DEFINES
-#include <charconv>
-#include <cmath>
 #include <cstdio>
-#include <cstring>
-#include <filesystem>
-#include <memory>
-#include <stdexcept>
-#include <string_view>
-#include <unordered_map>
-#include <utility>
 
-#ifndef M_PI
-#define M_PI 3.14159265358979323846
-#endif
+import std.compat;
+import yocto.pbrtio;
 
 // -----------------------------------------------------------------------------
 // USING DIRECTIVES
@@ -1313,10 +1298,10 @@ struct pbrt_medium {
     pcamera.aspect = film_aspect;
     if (pcamera.aspect >= 1) {
       pcamera.lens = (0.036f / pcamera.aspect) /
-                     (2 * std::tan((fov * (float)M_PI / 180) / 2));
+                     (2 * std::tan((fov * (float)std::numbers::pi / 180) / 2));
     } else {
       pcamera.lens = (0.036f * pcamera.aspect) /
-                     (2 * std::tan((fov * (float)M_PI / 180) / 2));
+                     (2 * std::tan((fov * (float)std::numbers::pi / 180) / 2));
     }
     get_pbrt_value(command.values, "frameaspectratio", pcamera.aspect);
     pcamera.focus = 10.0f;
@@ -1809,13 +1794,13 @@ static void make_sphere(vector<array<int, 3>>& triangles,
       triangles, positions, normals, texcoords, steps,
       [radius](const array<float, 2>& uv) {
         auto pt = array<float, 2>{
-            2 * (float)M_PI * uv[0], (float)M_PI * (1 - uv[1])};
+            2 * (float)std::numbers::pi * uv[0], (float)std::numbers::pi * (1 - uv[1])};
         return array<float, 3>{radius * cos(pt[0]) * sin(pt[1]),
             radius * sin(pt[0]) * sin(pt[1]), radius * cos(pt[1])};
       },
       [](const array<float, 2>& uv) {
         auto pt = array<float, 2>{
-            2 * (float)M_PI * uv[0], (float)M_PI * (1 - uv[1])};
+            2 * (float)std::numbers::pi * uv[0], (float)std::numbers::pi * (1 - uv[1])};
         return array<float, 3>{
             cos(pt[0]) * sin(pt[1]), sin(pt[0]) * sin(pt[1]), cos(pt[1])};
       });
@@ -1827,7 +1812,7 @@ static void make_disk(vector<array<int, 3>>& triangles,
   make_shape(
       triangles, positions, normals, texcoords, steps,
       [radius](const array<float, 2>& uv) {
-        auto a = 2 * (float)M_PI * uv[0];
+        auto a = 2 * (float)std::numbers::pi * uv[0];
         return array<float, 3>{
             radius * (1 - uv[1]) * cos(a), radius * (1 - uv[1]) * sin(a), 0};
       },
@@ -1950,7 +1935,7 @@ static void make_quad(vector<array<int, 3>>& triangles,
     get_pbrt_value(command.values, "to", plight.to);
     plight.distant       = true;
     auto distant_dist    = 100.0f;
-    auto size            = distant_dist * std::sin(5 * (float)M_PI / 180);
+    auto size            = distant_dist * std::sin(5 * (float)std::numbers::pi / 180);
     auto dscale          = (distant_dist * distant_dist) / (size * size);
     plight.area_emission = {plight.emission[0] * dscale,
         plight.emission[1] * dscale, plight.emission[2] * dscale};
@@ -2161,7 +2146,7 @@ static bool load_pbrt(const string& filename, pbrt_model& pbrt, string& error,
       if (!parse_param(str, v)) return parse_error();
       concat_transform(
           ctx.stack.back(), rotation_frame(array<float, 3>{v[1], v[2], v[3]},
-                                v[0] * (float)M_PI / 180));
+                                v[0] * (float)std::numbers::pi / 180));
     } else if (cmd == "LookAt") {
       auto from = array<float, 3>{0, 0, 0}, to = array<float, 3>{0, 0, 0},
            up = array<float, 3>{0, 0, 0};
@@ -2466,7 +2451,7 @@ bool save_pbrt(const string& filename, const pbrt_model& pbrt, string& error,
     auto cframe   = unflatten(camera.frame);
     command.frame = unflatten(camera.frame);
     command.values.push_back(make_pbrt_value(
-        "fov", 2 * std::tan(0.036f / (2 * camera.lens)) * 180 / (float)M_PI));
+        "fov", 2 * std::tan(0.036f / (2 * camera.lens)) * 180 / (float)std::numbers::pi));
     format_values(buffer, "LookAt {} {} {}\n", cframe[3],
         sub(cframe[3], cframe[2]), cframe[1]);
     format_values(buffer, "Camera \"{}\" {}\n", command.type, command.values);

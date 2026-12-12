@@ -1,3 +1,6 @@
+# The bundled dependencies predate CMake 4's removal of old policy versions.
+set(CMAKE_POLICY_VERSION_MINIMUM 3.12)
+
 add_subdirectory(fast_float)
 add_subdirectory(nlohmann_json)
 add_subdirectory(stb_image)

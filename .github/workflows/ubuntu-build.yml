@@ -4,22 +4,25 @@ on: [push]
 
 jobs:
   build:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-26.04
+    strategy:
+      matrix:
+        opengl: ['OFF', 'ON']
     steps:
-      - uses: actions/checkout@v2
+      - uses: actions/checkout@v4
       - name: dependencies
         run: |
-          sudo apt update
-          sudo apt-get install -y mesa-utils xvfb libgl1 freeglut3-dev libxrandr-dev libxinerama-dev libxcursor-dev libxi-dev libxext-dev
+          sudo apt-get update
+          sudo apt-get install -y clang-21 clang-tools-21 g++-15 mesa-utils xvfb libgl1 freeglut3-dev libxrandr-dev libxinerama-dev libxcursor-dev libxi-dev libxext-dev
+          python3 -m pip install --upgrade 'cmake>=4.5' ninja
       - name: configure
         env:
-          CC: gcc-9
-          CXX: g++-9
+          CC: clang-21
+          CXX: clang++-21
         run: |
-          mkdir build
-          cd build
-          cmake .. -G"Unix Makefiles" -DYOCTO_OPENGL=ON -DYOCTO_EMBREE=OFF -DYOCTO_DENOISE=OFF -DYOCTO_CUDA=OFF
+          cmake -S . -B build/ci -G Ninja -DCMAKE_BUILD_TYPE=Release -DYOCTO_TESTING=ON -DYOCTO_OPENGL=${{ matrix.opengl }} -DYOCTO_EMBREE=OFF -DYOCTO_DENOISE=OFF -DYOCTO_CUDA=OFF
       - name: build
         run: |
-          cd build
-          cmake --build . --parallel 8
+          cmake --build build/ci --parallel 8
+      - name: test
+        run: ctest --test-dir build/ci --output-on-failure

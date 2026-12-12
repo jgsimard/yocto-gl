@@ -40,11 +40,6 @@
 // INCLUDES
 // -----------------------------------------------------------------------------
 
-#include <string>
-#include <tuple>
-#include <utility>
-#include <vector>
-
 #include "yocto_color.h"
 #include "yocto_math.h"
 

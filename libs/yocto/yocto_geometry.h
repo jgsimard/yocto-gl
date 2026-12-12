@@ -38,10 +38,6 @@
 // INCLUDES
 // -----------------------------------------------------------------------------
 
-#include <array>
-#include <utility>
-#include <vector>
-
 #include "yocto_math.h"
 
 // -----------------------------------------------------------------------------
@@ -61,6 +57,9 @@ using std::vector;
 // -----------------------------------------------------------------------------
 #ifdef __CUDACC__
 #define inline inline __device__ __forceinline__
+#define YOCTO_GEOMETRY_CONSTEXPR constexpr
+#else
+#define YOCTO_GEOMETRY_CONSTEXPR inline constexpr
 #endif
 
 // -----------------------------------------------------------------------------
@@ -94,8 +93,8 @@ struct bbox3f {
 };
 
 // Empty bbox constant.
-constexpr auto invalidb2f = bbox2f{};
-constexpr auto invalidb3f = bbox3f{};
+YOCTO_GEOMETRY_CONSTEXPR auto invalidb2f = bbox2f{};
+YOCTO_GEOMETRY_CONSTEXPR auto invalidb3f = bbox3f{};
 
 // Bounding box properties
 inline vec2f center(const bbox2f& a);
@@ -141,7 +140,7 @@ inline void   expand(bbox3f& a, const bbox3f& b);
 namespace yocto {
 
 // Ray epsilon
-constexpr auto ray_eps = 1e-4f;
+YOCTO_GEOMETRY_CONSTEXPR auto ray_eps = 1e-4f;
 
 struct ray2f {
   vec2f o    = {0, 0};
@@ -1416,5 +1415,7 @@ inline vector<vec2i> bezier_to_lines(const vector<vec4i>& beziers) {
 #ifdef __CUDACC__
 #undef inline
 #endif
+
+#undef YOCTO_GEOMETRY_CONSTEXPR
 
 #endif

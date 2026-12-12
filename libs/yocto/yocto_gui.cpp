@@ -27,19 +27,11 @@
 //
 //
 
-#include "yocto_gui.h"
-
 #ifdef YOCTO_OPENGL
 
 #include <glad/glad.h>
 
 #include <cassert>
-#include <cstdlib>
-#include <future>
-#include <stdexcept>
-
-#include "yocto_cutrace.h"
-#include "yocto_geometry.h"
 
 #ifdef __APPLE__
 #define GL_SILENCE_DEPRECATION
@@ -54,6 +46,9 @@
 #undef near
 #undef far
 #endif
+
+import std.compat;
+import yocto;
 
 // -----------------------------------------------------------------------------
 // PARALLEL HELPERS

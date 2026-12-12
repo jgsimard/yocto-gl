@@ -30,14 +30,8 @@
 // INCLUDES
 // -----------------------------------------------------------------------------
 
-#include "yocto_diagram.h"
-
-#include <future>
-#include <unordered_set>
-
-#include "yocto_bvh.h"
-#include "yocto_sampling.h"
-#include "yocto_sceneio.h"
+import std.compat;
+import yocto;
 
 // -----------------------------------------------------------------------------
 // USING DIRECTIVES
@@ -1713,21 +1707,21 @@ static texture_data make_text_texture(const string& text) {
   auto latex_name   = text_location + "/" + text_name + ".tex";
   if (!path_exists(texture_name)) {
     // save latex
-    printf("missing text: %s\n", text.c_str());
+    std::puts(("missing text: " + text).c_str());
     auto latex = latex_template_header + text + latex_template_footer;
     save_text(latex_name, latex);
     // render latex
     auto command = "cd " + text_location + " && pdflatex " + text_name + ".tex";
-    printf("%s\n", command.c_str());
+    std::puts(command.c_str());
     system(command.c_str());
     command = "cd " + text_location + " && pdfcrop " + text_name + ".pdf " +
               text_name + "-cropped.pdf";
-    printf("%s\n", command.c_str());
+    std::puts(command.c_str());
     system(command.c_str());
     command = "cd " + text_location +
               " && gs -sDEVICE=pnggray -sBATCH -sOutputFile=" + text_name +
               ".png" + " -dNOPAUSE -r1200 " + text_name + "-cropped.pdf";
-    printf("%s\n", command.c_str());
+    std::puts(command.c_str());
     system(command.c_str());
     system(("rm " + text_location + "/*.aux").c_str());
     system(("rm " + text_location + "/*.fls").c_str());

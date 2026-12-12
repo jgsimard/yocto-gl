@@ -36,11 +36,6 @@
 // INCLUDES
 // -----------------------------------------------------------------------------
 
-#include <stdexcept>
-#include <string>
-#include <utility>
-#include <vector>
-
 #include "yocto_math.h"
 #include "yocto_sampling.h"
 

@@ -39,11 +39,6 @@
 
 #include <yocto/yocto_scene.h>
 
-#include <array>
-#include <functional>
-#include <string>
-#include <vector>
-
 // -----------------------------------------------------------------------------
 // USING DIRECTIVES
 // -----------------------------------------------------------------------------

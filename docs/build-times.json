@@ -1,0 +1,198 @@
+{
+  "metadata": {
+    "date_utc": "20261212T160109Z",
+    "platform": "Linux-7.0.0-48-generic-x86_64-with-glibc2.43",
+    "cpu": "AMD Ryzen 7 9700X 8-Core Processor",
+    "logical_cpus": 16,
+    "compiler": "Ubuntu clang version 21.1.8 (6ubuntu1)",
+    "c_compiler": "Ubuntu clang version 21.1.8 (6ubuntu1)",
+    "cmake": "cmake version 4.2.3",
+    "ninja": "1.13.2.git.kitware.jobserver-pipe-1",
+    "jobs": 8,
+    "runs": 3,
+    "build_type": "Release",
+    "opengl": false,
+    "source_commit": "be2ff2e8fde1c93e5cf947585b4cb13088a0d93c",
+    "source_is_working_tree": true,
+    "environment": {},
+    "configure_commands": {
+      "cpp20-headers": [
+        "cmake",
+        "-S",
+        "/home/jgs/dev/cpp/yocto-gl/build/benchmark-cpp26/source",
+        "-B",
+        "/home/jgs/dev/cpp/yocto-gl/build/benchmark-cpp26/cpp20-headers",
+        "-G",
+        "Ninja",
+        "-DCMAKE_MAKE_PROGRAM=/tmp/yocto-build-tools/bin/ninja",
+        "-DCMAKE_C_COMPILER=/usr/bin/clang-21",
+        "-DCMAKE_CXX_COMPILER=/usr/bin/clang++-21",
+        "-DCMAKE_BUILD_TYPE=Release",
+        "-DCMAKE_C_COMPILER_LAUNCHER=",
+        "-DCMAKE_CXX_COMPILER_LAUNCHER=",
+        "-DYOCTO_CXX_STANDARD=20",
+        "-DYOCTO_MODULES=OFF",
+        "-DYOCTO_OPENGL=OFF",
+        "-DYOCTO_APPS=ON",
+        "-DYOCTO_TESTING=OFF",
+        "-DYOCTO_EMBREE=OFF",
+        "-DYOCTO_DENOISE=OFF",
+        "-DYOCTO_CUDA=OFF"
+      ],
+      "cpp26-headers": [
+        "cmake",
+        "-S",
+        "/home/jgs/dev/cpp/yocto-gl/build/benchmark-cpp26/source",
+        "-B",
+        "/home/jgs/dev/cpp/yocto-gl/build/benchmark-cpp26/cpp26-headers",
+        "-G",
+        "Ninja",
+        "-DCMAKE_MAKE_PROGRAM=/tmp/yocto-build-tools/bin/ninja",
+        "-DCMAKE_C_COMPILER=/usr/bin/clang-21",
+        "-DCMAKE_CXX_COMPILER=/usr/bin/clang++-21",
+        "-DCMAKE_BUILD_TYPE=Release",
+        "-DCMAKE_C_COMPILER_LAUNCHER=",
+        "-DCMAKE_CXX_COMPILER_LAUNCHER=",
+        "-DYOCTO_CXX_STANDARD=26",
+        "-DYOCTO_MODULES=OFF",
+        "-DYOCTO_OPENGL=OFF",
+        "-DYOCTO_APPS=ON",
+        "-DYOCTO_TESTING=OFF",
+        "-DYOCTO_EMBREE=OFF",
+        "-DYOCTO_DENOISE=OFF",
+        "-DYOCTO_CUDA=OFF"
+      ],
+      "cpp26-modules": [
+        "cmake",
+        "-S",
+        "/home/jgs/dev/cpp/yocto-gl/build/benchmark-cpp26/source",
+        "-B",
+        "/home/jgs/dev/cpp/yocto-gl/build/benchmark-cpp26/cpp26-modules",
+        "-G",
+        "Ninja",
+        "-DCMAKE_MAKE_PROGRAM=/tmp/yocto-build-tools/bin/ninja",
+        "-DCMAKE_C_COMPILER=/usr/bin/clang-21",
+        "-DCMAKE_CXX_COMPILER=/usr/bin/clang++-21",
+        "-DCMAKE_BUILD_TYPE=Release",
+        "-DCMAKE_C_COMPILER_LAUNCHER=",
+        "-DCMAKE_CXX_COMPILER_LAUNCHER=",
+        "-DYOCTO_CXX_STANDARD=26",
+        "-DYOCTO_MODULES=ON",
+        "-DYOCTO_OPENGL=OFF",
+        "-DYOCTO_APPS=ON",
+        "-DYOCTO_TESTING=OFF",
+        "-DYOCTO_EMBREE=OFF",
+        "-DYOCTO_DENOISE=OFF",
+        "-DYOCTO_CUDA=OFF"
+      ]
+    },
+    "source_sha256": "f498894459b5c3f64fb1bcec78ae7fe09acd696601f610949b718e8a84688224",
+    "standard_library": "libstdc++ 16, /usr/lib/gcc/x86_64-linux-gnu/16/libstdc++.so"
+  },
+  "seconds": {
+    "cpp20-headers": {
+      "clean": [
+        12.382508219999863,
+        12.603618578999885,
+        12.304359879999993
+      ],
+      "no-op": [
+        0.00678731399989374,
+        0.006928261999973984,
+        0.006972851999989871
+      ],
+      "app-edit": [
+        1.6363442790000136,
+        1.6737860060000003,
+        1.730565333999948
+      ],
+      "library-edit": [
+        1.8375056689999383,
+        1.9180872260001252,
+        1.9129551220000849
+      ],
+      "header-edit": [
+        10.426866712999981,
+        10.769038923999915,
+        10.570056363000049
+      ]
+    },
+    "cpp26-headers": {
+      "clean": [
+        12.790290510999967,
+        13.176830561000088,
+        13.62469542000008
+      ],
+      "no-op": [
+        0.00695174199995563,
+        0.0071295369998551905,
+        0.007035174000066036
+      ],
+      "app-edit": [
+        1.7633460670001568,
+        1.801203138999881,
+        1.7824407539999356
+      ],
+      "library-edit": [
+        1.9432778499999586,
+        1.9950065339999128,
+        1.979133334999915
+      ],
+      "header-edit": [
+        11.14962211299985,
+        11.471713233999935,
+        11.57406191899986
+      ]
+    },
+    "cpp26-modules": {
+      "clean": [
+        14.248398999000074,
+        14.56736937100004,
+        14.749823104999905
+      ],
+      "no-op": [
+        0.008248047000051884,
+        0.008663375999958589,
+        0.008373925000114468
+      ],
+      "app-edit": [
+        0.8132985669999471,
+        0.8242802770000708,
+        0.8460707610001919
+      ],
+      "library-edit": [
+        1.7113067309999224,
+        1.729230269000027,
+        1.7934959590002109
+      ],
+      "header-edit": [
+        12.582376479000004,
+        13.180140042999938,
+        12.833775368000033
+      ]
+    }
+  },
+  "medians": {
+    "cpp20-headers": {
+      "clean": 12.382508219999863,
+      "no-op": 0.006928261999973984,
+      "app-edit": 1.6737860060000003,
+      "library-edit": 1.9129551220000849,
+      "header-edit": 10.570056363000049
+    },
+    "cpp26-headers": {
+      "clean": 13.176830561000088,
+      "no-op": 0.007035174000066036,
+      "app-edit": 1.7824407539999356,
+      "library-edit": 1.979133334999915,
+      "header-edit": 11.471713233999935
+    },
+    "cpp26-modules": {
+      "clean": 14.56736937100004,
+      "no-op": 0.008373925000114468,
+      "app-edit": 0.8242802770000708,
+      "library-edit": 1.729230269000027,
+      "header-edit": 12.833775368000033
+    }
+  }
+}

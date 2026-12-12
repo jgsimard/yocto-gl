@@ -1,4 +1,9 @@
 add_library(yocto STATIC
+  # Start the heaviest independent compiler jobs early in parallel builds.
+  yocto_sceneio_json.cpp yocto_sceneio_json_legacy.cpp
+  yocto_sceneio_formats.cpp yocto_sceneio_gltf.cpp
+  yocto_sceneio_image.cpp yocto_sceneio_shape.cpp
+  yocto_sceneio_internal.h yocto_sceneio_json.h
   yocto_math.h yocto_color.h yocto_geometry.h
   yocto_sampling.h yocto_shading.h
   yocto_modeling.h yocto_animation.h
@@ -17,7 +22,12 @@ add_library(yocto STATIC
   yocto_diagram.h yocto_diagram.cpp
 )
 
-set_target_properties(yocto PROPERTIES CXX_STANDARD 20 CXX_STANDARD_REQUIRED YES)
+target_compile_features(yocto PUBLIC cxx_std_26)
+set_target_properties(yocto PROPERTIES
+  CXX_STANDARD 26 CXX_STANDARD_REQUIRED YES CXX_EXTENSIONS NO
+  CXX_SCAN_FOR_MODULES ON)
+target_sources(yocto PUBLIC FILE_SET CXX_MODULES FILES
+  yocto.cppm yocto_modelio.cppm yocto_pbrtio.cppm)
 target_include_directories(yocto PRIVATE ext/)
 target_include_directories(yocto PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}/..")
 

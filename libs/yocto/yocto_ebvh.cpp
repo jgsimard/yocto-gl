@@ -30,21 +30,12 @@
 // INCLUDES
 // -----------------------------------------------------------------------------
 
-#include "yocto_ebvh.h"
-
-#include <algorithm>
-#include <array>
-#include <climits>
-#include <cstring>
-#include <future>
-#include <memory>
-#include <stdexcept>
-#include <string>
-#include <utility>
-
 #ifdef YOCTO_EMBREE
 #include <embree4/rtcore.h>
 #endif
+
+import std.compat;
+import yocto;
 
 // -----------------------------------------------------------------------------
 // USING DIRECTIVES

@@ -1,8 +1,8 @@
 {
   "version": 2,
   "cmakeMinimumRequired": {
-    "major": 3,
-    "minor": 22,
+    "major": 4,
+    "minor": 5,
     "patch": 0
   },
   "configurePresets": [
@@ -149,6 +149,21 @@
         "value": "x64",
         "strategy": "external"
       }
+    },
+    {
+      "name": "modules",
+      "description": "C++26 release build using modules, without optional dependencies",
+      "generator": "Ninja",
+      "binaryDir": "${sourceDir}/build/${presetName}",
+      "cacheVariables": {
+        "CMAKE_BUILD_TYPE": "Release",
+        "YOCTO_APPS": "ON",
+        "YOCTO_TESTING": "ON",
+        "YOCTO_OPENGL": "OFF",
+        "YOCTO_EMBREE": "OFF",
+        "YOCTO_DENOISE": "OFF",
+        "YOCTO_CUDA": "OFF"
+      }
     }
   ],
   "buildPresets": [
@@ -175,6 +190,19 @@
     {
       "name": "debug-cuda",
       "configurePreset": "debug-cuda"
+    },
+    {
+      "name": "modules",
+      "configurePreset": "modules"
+    }
+  ],
+  "testPresets": [
+    {
+      "name": "modules",
+      "configurePreset": "modules",
+      "output": {
+        "outputOnFailure": true
+      }
     }
   ]
 }

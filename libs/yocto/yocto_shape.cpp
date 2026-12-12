@@ -30,18 +30,8 @@
 // INCLUDES
 // -----------------------------------------------------------------------------
 
-#include "yocto_shape.h"
-
-#include <algorithm>
-#include <deque>
-#include <memory>
-#include <stdexcept>
-#include <string>
-
-#include "yocto_geometry.h"
-#include "yocto_modeling.h"
-#include "yocto_modelio.h"
-#include "yocto_sampling.h"
+import std.compat;
+import yocto;
 
 // -----------------------------------------------------------------------------
 // USING DIRECTIVES

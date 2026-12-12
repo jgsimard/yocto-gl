@@ -1,6 +1,12 @@
-cmake_minimum_required (VERSION 3.22)
+cmake_minimum_required (VERSION 4.5)
 
 project (yocto_gl VERSION 4.0 LANGUAGES C CXX)
+
+# Scan only our module providers and consumers, not vendored dependencies.
+set(CMAKE_CXX_SCAN_FOR_MODULES OFF)
+if(NOT CMAKE_GENERATOR MATCHES "^(Ninja|Ninja Multi-Config)$")
+  message(FATAL_ERROR "Yocto requires Ninja or Ninja Multi-Config for standard-library modules")
+endif()
 
 option(YOCTO_APPS "Build apps" ON)
 option(YOCTO_OPENGL "Enable OpenGL" ON)
@@ -15,21 +21,21 @@ if(NOT CMAKE_BUILD_TYPE AND NOT CMAKE_CONFIGURATION_TYPES)
   set(CMAKE_BUILD_TYPE "RelWithDebInfo")
 endif()
 
-set(CMAKE_BINARY_DIR ${CMAKE_SOURCE_DIR}/bin)
-if(NOT GENERATOR_IS_MULTI_CONFIG AND CMAKE_BUILD_TYPE MATCHES Debug)
-  set(CMAKE_BINARY_DIR ${CMAKE_SOURCE_DIR}/bin/debug)
-endif(NOT GENERATOR_IS_MULTI_CONFIG AND CMAKE_BUILD_TYPE MATCHES Debug)
-set(CMAKE_ARCHIVE_OUTPUT_DIRECTORY ${CMAKE_BINARY_DIR})
-set(CMAKE_LIBRARY_OUTPUT_DIRECTORY ${CMAKE_BINARY_DIR})
-set(CMAKE_RUNTIME_OUTPUT_DIRECTORY ${CMAKE_BINARY_DIR})
-if(GENERATOR_IS_MULTI_CONFIG)
-  set(CMAKE_ARCHIVE_OUTPUT_DIRECTORY_RELEASE ${CMAKE_BINARY_DIR})
-  set(CMAKE_LIBRARY_OUTPUT_DIRECTORY_RELEASE ${CMAKE_BINARY_DIR})
-  set(CMAKE_RUNTIME_OUTPUT_DIRECTORY_RELEASE ${CMAKE_BINARY_DIR})
-endif(GENERATOR_IS_MULTI_CONFIG)
+# Keep independent build configurations from overwriting each other's outputs.
+set(CMAKE_ARCHIVE_OUTPUT_DIRECTORY ${PROJECT_BINARY_DIR}/bin)
+set(CMAKE_LIBRARY_OUTPUT_DIRECTORY ${PROJECT_BINARY_DIR}/bin)
+set(CMAKE_RUNTIME_OUTPUT_DIRECTORY ${PROJECT_BINARY_DIR}/bin)
+
+if(YOCTO_TESTING)
+  enable_testing()
+endif()
 
 add_subdirectory(exts)
 add_subdirectory(libs)
 if(YOCTO_APPS)
   add_subdirectory(apps)
 endif(YOCTO_APPS)
+
+if(YOCTO_TESTING)
+  add_subdirectory(tests/cpp)
+endif()

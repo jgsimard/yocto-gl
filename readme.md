@@ -1,6 +1,6 @@
 # Yocto/GL: Tiny C++ Libraries for Data-Oriented Physically-based Graphics
 
-Yocto/GL is a collection of small C++17 libraries for building
+Yocto/GL is a collection of small C++26 libraries for building
 physically-based graphics algorithms released under the MIT license.
 Yocto/GL is written in a deliberately data-oriented style for ease of
 development and use.
@@ -32,7 +32,7 @@ See each header file for documentation.
 - `yocto/yocto_trace.{h,cpp}`: path tracing of surfaces and hairs supporting
   area and environment illumination, microfacet GGX and subsurface scattering,
   multiple importance sampling
-- `yocto/yocto_sceneio.{h,cpp}`: image, shape and scene serialization
+- `yocto/yocto_sceneio.h`, `yocto/yocto_sceneio*.cpp`: image, shape and scene serialization
 - `yocto/yocto_modelio.{h,cpp}`: low-level parsing and writing for 
   Ply, Obj, Stl formats
 - `yocto/yocto_pbrtio.{h,cpp}`: low-level parsing and writing for 
@@ -102,11 +102,98 @@ with the chosen one.
 
 ## Compilation
 
-This library requires a C++17 compiler and is know to compiled on
-OsX (Xcode >= 11), Windows (MSVC >= 2019) and Linux (gcc >= 9, clang >= 9).
+The project requires C++26 language mode and named C++ modules. It requires
+CMake 4.5 or newer, Ninja 1.11 or newer, and a compiler with C++26 mode,
+module dependency scanning, and installed `std` / `std.compat` module sources.
+Linux builds have been checked with Clang 21.1.8 using libstdc++ 16 (including
+OpenGL), Clang 21.1.8 using libc++ 21, and GCC 15.2. These compilers implement part of C++26;
+this port does not require unfinished features such as reflection or contracts.
+See the [Clang implementation status](https://clang.llvm.org/cxx_status.html)
+and [CMake module support guide](https://cmake.org/cmake/help/v4.5/manual/cmake-cxxmodules.7.html).
 
-You can build the example applications using CMake with
-`mkdir build; cd build; cmake ..; cmake --build .`
+Build and test the library and command-line apps without optional dependencies:
+
+```sh
+cmake --preset modules -DCMAKE_C_COMPILER=clang-21 -DCMAKE_CXX_COMPILER=clang++-21
+cmake --build --preset modules --parallel 8
+ctest --preset modules
+```
+
+Executables and static libraries are written to `build/modules/bin`. Each build
+directory has its own outputs, so different configurations can coexist.
+
+The library exports `yocto`, `yocto.modelio`, and `yocto.pbrtio`. The umbrella
+module exports the entire public API, including the two I/O modules. Both the
+library implementations, apps, and tests use imports unconditionally:
+
+```cpp
+import std;
+import yocto;
+
+int main() {
+  auto scene = yocto::scene_data{};
+  auto shape = yocto::make_rect();
+}
+```
+
+Link consumers to the CMake `yocto` target; it supplies the module interfaces,
+feature definitions, C++ language requirement, and libraries. Set consumer
+targets' `CXX_SCAN_FOR_MODULES` to `ON` and `CXX_EXTENSIONS` to `OFF`.
+Apps and tests use `import std;`. Library implementations use
+`import std.compat;`, which also exports C names such as `FILE`, `fopen`, and
+`sqrt` in the global namespace. This replaces the repeated includes for
+containers, algorithms, strings, filesystem, concurrency, and other standard
+facilities. CMake builds the standard-library modules once per configuration
+and tracks their dependencies automatically, without experimental flags.
+
+Modules do not export macros. Headers remain for `assert`, `UINT_MAX`, `stdout`,
+`SEEK_SET`, and `SEEK_END`, and for third-party C APIs. The glTF implementation
+also includes `<string.h>` to work around GCC's handling of imported fortified
+C wrappers. CLI output uses non-variadic standard functions and timer formatting
+uses `std::format`, preserving GCC 15 support at the existing Release settings.
+Configuration macros such as `YOCTO_OPENGL` are supplied by CMake.
+
+The compiler's standard-library development package must include module sources
+and its metadata manifest. If the compiler discovers a misplaced manifest, pass
+`-DCMAKE_CXX_STDLIB_MODULES_JSON=/path/to/correct/manifest.json` when configuring.
+For the libc++ 21 package on this Linux machine, the working path is
+`/usr/lib/llvm-21/lib/libc++.modules.json`. After upgrading CMake, reconfigure
+with `--fresh` to refresh cached toolchain metadata.
+
+Module interfaces reuse the existing headers in exported C++ language-linkage
+blocks. The internal headers remain the source of declarations and inline
+definitions, preserving type identity and the existing ABI. Public constants
+and subdivision templates have external inline linkage so importers can use
+them. All C++ targets build as C++26 modules. Ninja or Ninja Multi-Config is
+required for the standard-library modules.
+
+To compare compile times on your machine, run:
+
+```sh
+python3 scripts/benchmark-builds.py --cxx clang++-21 --cc clang-21 --jobs 8 --runs 3
+```
+
+This records clean and incremental C++26 module build times. It runs builds
+sequentially, disables compiler caches,
+and saves raw samples, commands, and machine information under `build/`.
+Use `--cmake /path/to/cmake` if CMake 4.5 is not the default executable.
+The [initial build-time comparison](docs/build-times.md) preserves measurements
+of the earlier header and module configurations. Add `--opengl` to include the
+OpenGL dependencies and implementation.
+
+Scene I/O is split into independent image, mesh, scene-format, current JSON,
+and legacy JSON implementation files. This lets Ninja compile the expensive
+work in parallel and confines the JSON dependency to the JSON implementation.
+Release optimization settings remain unchanged. See the
+[build optimization comparison](docs/build-optimization.md) for before/after
+measurements. To benchmark a saved source tree against the current tree, use
+`--baseline-source /path/to/previous/source` with the benchmark script; both
+trees are then built as C++26 modules with identical settings. The script also
+measures a JSON implementation edit separately from common-header changes.
+
+CUDA device code continues to use headers and CUDA C++17, separately from the
+C++26 host build. CUDA/OptiX, Embree, OIDN, macOS, and Windows configurations
+have not been validated as part of this port.
 
 Yocto/GL required dependencies are included in the distribution and do not
 need to be installed separately.

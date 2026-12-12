@@ -1,6 +1,8 @@
 function(add_yapp name)
   add_executable(${name} ${name}.cpp)
-  set_target_properties(${name} PROPERTIES CXX_STANDARD 20 CXX_STANDARD_REQUIRED YES)
+  set_target_properties(${name} PROPERTIES
+    CXX_STANDARD 26 CXX_STANDARD_REQUIRED YES CXX_EXTENSIONS NO
+    CXX_SCAN_FOR_MODULES ON)
   target_include_directories(${name} PRIVATE ${CMAKE_SOURCE_DIR}/libs)
   target_link_libraries(${name} PRIVATE yocto)
 endfunction()

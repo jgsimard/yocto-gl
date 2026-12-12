@@ -39,15 +39,6 @@
 // INCLUDES
 // -----------------------------------------------------------------------------
 
-#include <array>
-#include <chrono>
-#include <functional>
-#include <sstream>
-#include <string>
-#include <type_traits>
-#include <utility>
-#include <vector>
-
 // -----------------------------------------------------------------------------
 // USING DIRECTIVES
 // -----------------------------------------------------------------------------
@@ -599,10 +590,7 @@ inline string _format_duration(int64_t duration) {
   elapsed %= 60000;
   auto secs  = (int)(elapsed / 1000);
   auto msecs = (int)(elapsed % 1000);
-  char buffer[256];
-  snprintf(
-      buffer, sizeof(buffer), "%02d:%02d:%02d.%03d", hours, mins, secs, msecs);
-  return buffer;
+  return std::format("{:02}:{:02}:{:02}.{:03}", hours, mins, secs, msecs);
 }
 
 // Simple timer
@@ -659,13 +647,13 @@ template <typename... Args>
 inline void print(const string& format, const Args&... values) {
   auto stream = std::stringstream{};
   format_to(stream, format, values...);
-  printf("%s", stream.str().c_str());
+  std::fputs(stream.str().c_str(), stdout);
 }
 template <typename... Args>
 inline void println(const string& format, const Args&... values) {
   auto stream = std::stringstream{};
   format_to(stream, format, values...);
-  printf("%s\n", stream.str().c_str());
+  std::puts(stream.str().c_str());
 }
 
 // Prints a message line.
@@ -673,16 +661,16 @@ template <typename... Args>
 inline void print_info(const string& format, const Args&... values) {
   auto stream = std::stringstream{};
   format_to(stream, format, values...);
-  printf("%s\n", stream.str().c_str());
-  fflush(stdout);
+  std::puts(stream.str().c_str());
+  std::fflush(stdout);
 }
 // Prints an error.
 template <typename... Args>
 inline void print_error(const string& format, const Args&... values) {
   auto stream = std::stringstream{};
   format_to(stream, format, values...);
-  printf("error: %s\n", stream.str().c_str());
-  fflush(stdout);
+  std::puts(("error: " + stream.str()).c_str());
+  std::fflush(stdout);
 }
 
 }  // namespace yocto

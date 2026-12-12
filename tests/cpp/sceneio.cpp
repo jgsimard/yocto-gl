@@ -1,0 +1,120 @@
+import std;
+import yocto;
+
+static void require(bool condition, const char* message) {
+  if (!condition) throw std::runtime_error(message);
+}
+
+int main() {
+  using namespace yocto;
+  try {
+    auto directory = std::filesystem::path{"sceneio-test-data"};
+    std::filesystem::create_directories(directory);
+    auto scene = scene_data{};
+    scene.cameras.emplace_back();
+    scene.cameras.back().frame.o = {0, 0, 2};
+    scene.camera_names.push_back("camera");
+    scene.shapes.push_back(make_rect());
+    scene.shapes.back().triangles = quads_to_triangles(scene.shapes.back().quads);
+    scene.shapes.back().quads.clear();
+    scene.shape_names.push_back("rectangle");
+    scene.materials.emplace_back();
+    scene.materials.back().color = {0.8f, 0.5f, 0.2f};
+    scene.material_names.push_back("matte");
+    scene.instances.push_back({identity3x4f, 0, 0});
+    scene.instance_names.push_back("instance");
+
+    // These entry points now live in different implementation units. Test
+    // scene dispatch, referenced data files and the cross-file helper calls.
+    for (auto extension : {"json", "obj", "ply", "stl", "gltf"}) {
+      auto filename = (directory / (std::string{"scene."} + extension)).string();
+      make_scene_directories(filename, scene);
+      save_scene(filename, scene, true);
+      auto loaded = load_scene(filename, true);
+      require(!loaded.cameras.empty(), "scene camera was lost");
+      require(!loaded.instances.empty(), "scene instances were lost");
+      require(!loaded.shapes.empty(), "scene geometry was lost");
+      auto count = std::size_t{0};
+      for (const auto& shape : loaded.shapes) count += shape.positions.size();
+      require(count >= scene.shapes.front().positions.size(),
+          "scene vertices were lost");
+      auto before = compute_bounds(scene);
+      auto after = compute_bounds(loaded);
+      require(length(before.min - after.min) < 0.0001f &&
+                  length(before.max - after.max) < 0.0001f,
+          "scene geometry bounds changed");
+      for (const auto& shape : loaded.shapes) {
+        for (auto position : shape.positions) {
+          require(std::isfinite(position.x) && std::isfinite(position.y) &&
+                      std::isfinite(position.z), "invalid loaded position");
+        }
+      }
+      if (std::string{extension} == "json") {
+        require(loaded.materials.front().color == scene.materials.front().color,
+            "JSON material conversion changed");
+      }
+    }
+
+    // Exercise PBRT import independently of the existing exporter's partial
+    // geometry conversion. It is not a lossless round-trip format here.
+    auto pbrt = (directory / "fixture.pbrt").string();
+    save_text(pbrt, R"(Film "image" "integer xresolution" 8 "integer yresolution" 8
+LookAt 0 0 2 0 0 0 0 1 0
+Camera "perspective" "float fov" 45
+WorldBegin
+MakeNamedMaterial "matte" "string type" "matte" "rgb Kd" [0.8 0.5 0.2]
+NamedMaterial "matte"
+Shape "trianglemesh" "integer indices" [0 1 2] "point P" [-1 -1 0 1 -1 0 0 1 0]
+WorldEnd
+)");
+    auto imported = load_scene(pbrt, true);
+    require(imported.shapes.size() == 1 &&
+                imported.shapes[0].positions.size() == 3 &&
+                imported.shapes[0].triangles.size() == 1,
+        "PBRT import changed");
+    auto exported = (directory / "export.pbrt").string();
+    save_scene(exported, scene, true);
+    require(load_text(exported).find("WorldEnd") != std::string::npos,
+        "PBRT scene export failed");
+
+    // Legacy JSON readers are compiled separately from the current reader.
+    for (auto version : {"4.0", "4.1"}) {
+      auto legacy = std::string{"4.1"} == version;
+      auto text = std::string{"{"} +
+                  (legacy ? "\"asset\":{\"version\":\"4.1\"}," : "") +
+                  R"("cameras":{"camera":{"frame":[1,0,0,0,1,0,0,0,1,0,0,2]}},)" +
+                  R"("materials":{"metal":{"type":")" +
+                  (legacy ? "reflective" : "metallic") +
+                  R"(","color":[0.25,0.5,0.75]}}})";
+      auto filename = (directory / (std::string{"legacy-"} + version + ".json")).string();
+      save_text(filename, text);
+      auto loaded = load_scene(filename, true);
+      require(loaded.cameras.size() == 1 &&
+                  loaded.cameras.front().frame.o == vec3f{0, 0, 2},
+          "legacy camera conversion changed");
+      require(loaded.materials.size() == 1 &&
+                  loaded.materials.front().type == material_type::reflective &&
+                  loaded.materials.front().color == vec3f{0.25f, 0.5f, 0.75f},
+          "legacy material conversion changed");
+    }
+
+    auto xml = (directory / "scene.xml").string();
+    save_scene(xml, scene, true);
+    require(load_text(xml).find("<scene") != std::string::npos,
+        "Mitsuba scene export failed");
+    auto malformed = (directory / "malformed.json").string();
+    save_text(malformed, "{invalid");
+    auto failed = false;
+    try {
+      (void)load_scene(malformed, true);
+    } catch (const io_error&) {
+      failed = true;
+    }
+    require(failed, "malformed JSON did not produce an I/O error");
+    std::filesystem::remove_all(directory);
+    return 0;
+  } catch (const std::exception& error) {
+    std::cerr << error.what() << '\n';
+    return 1;
+  }
+}

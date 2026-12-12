@@ -6,17 +6,23 @@ jobs:
   build:
     runs-on: macos-latest
     steps:
-      - uses: actions/checkout@v2
-      # - name: install macos dependencies
-      #   run: |
-      #     brew update
-      #     brew install ninja embree
+      - uses: actions/checkout@v4
+      - name: dependencies
+        run: |
+          brew install llvm@21 ninja cmake
       - name: configure
         run: |
-          mkdir build
-          cd build
-          cmake .. -G"Unix Makefiles" -DYOCTO_OPENGL=ON -DYOCTO_EMBREE=OFF -DYOCTO_DENOISE=OFF -DYOCTO_CUDA=OFF
+          yocto_llvm_prefix="$(brew --prefix llvm@21)"
+          cmake -S . -B build/ci -G Ninja \
+            -DCMAKE_C_COMPILER="${yocto_llvm_prefix}/bin/clang" \
+            -DCMAKE_CXX_COMPILER="${yocto_llvm_prefix}/bin/clang++" \
+            -DCMAKE_CXX_FLAGS="-nostdinc++ -isystem ${yocto_llvm_prefix}/include/c++/v1" \
+            -DCMAKE_EXE_LINKER_FLAGS="-L${yocto_llvm_prefix}/lib/c++ -L${yocto_llvm_prefix}/lib/unwind -lunwind -Wl,-rpath,${yocto_llvm_prefix}/lib/c++ -Wl,-rpath,${yocto_llvm_prefix}/lib/unwind" \
+            -DCMAKE_CXX_STDLIB_MODULES_JSON="${yocto_llvm_prefix}/lib/c++/libc++.modules.json" \
+            -DCMAKE_BUILD_TYPE=Release -DYOCTO_TESTING=ON -DYOCTO_OPENGL=ON \
+            -DYOCTO_EMBREE=OFF -DYOCTO_DENOISE=OFF -DYOCTO_CUDA=OFF
       - name: build
         run: |
-          cd build
-          cmake --build . --parallel 8
+          cmake --build build/ci --parallel 8
+      - name: test
+        run: ctest --test-dir build/ci --output-on-failure

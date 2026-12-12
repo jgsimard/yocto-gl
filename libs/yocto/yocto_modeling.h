@@ -36,12 +36,7 @@
 // -----------------------------------------------------------------------------
 // INCLUDES
 // -----------------------------------------------------------------------------
-#include <algorithm>
-#include <array>
-#include <tuple>
-#include <unordered_map>
-#include <utility>
-#include <vector>
+#include <climits>
 
 #include "yocto_image.h"
 #include "yocto_math.h"
@@ -230,7 +225,7 @@ namespace yocto {
 
 // Subdivide lines.
 template <typename T>
-static pair<vector<vec2i>, vector<T>> subdivide_lines(
+inline pair<vector<vec2i>, vector<T>> subdivide_lines(
     const vector<vec2i>& lines, const vector<T>& vertices,
     int subdivisions = 1);
 
@@ -249,7 +244,7 @@ inline pair<vector<vec2i>, vector<T>> subdivide_bspline(
 
 // Subdivide beziers.
 template <typename T>
-static pair<vector<vec4i>, vector<T>> subdivide_beziers(
+inline pair<vector<vec4i>, vector<T>> subdivide_beziers(
     const vector<vec4i>& beziers, const vector<T>& vertices,
     int subdivisions = 1);
 
@@ -309,25 +304,25 @@ namespace yocto {
 
 // Subdivide triangles.
 template <typename T>
-static pair<vector<vec3i>, vector<T>> subdivide_triangles(
+inline pair<vector<vec3i>, vector<T>> subdivide_triangles(
     const vector<vec3i>& triangles, const vector<T>& vertices,
     int subdivisions = 1);
 
 // Subdivide quads.
 template <typename T>
-static pair<vector<vec4i>, vector<T>> subdivide_quads(
+inline pair<vector<vec4i>, vector<T>> subdivide_quads(
     const vector<vec4i>& quads, const vector<T>& vertices,
     int subdivisions = 1);
 
 // Subdivide Catmull-Clark.
 template <typename T>
-static pair<vector<vec4i>, vector<T>> subdivide_catmullclark(
+inline pair<vector<vec4i>, vector<T>> subdivide_catmullclark(
     const vector<vec4i>& quads, const vector<T>& vertices, int subdivisions = 1,
     bool lock_boundary = false);
 
 // Subdivide Catmull-Clark.
 template <typename T>
-static pair<vector<vec4i>, vector<T>> subdivide_catmullclark_creased(
+inline pair<vector<vec4i>, vector<T>> subdivide_catmullclark_creased(
     const vector<vec4i>& quads, const vector<T>& vertices,
     const vector<vec2i>& creases, const vector<int>& corners,
     int subdivisions = 1, bool lock_boundary = false);
@@ -1186,7 +1181,7 @@ namespace yocto {
 
 // Subdivide lines.
 template <typename T>
-static pair<vector<vec2i>, vector<T>> subdivide_lines(
+inline pair<vector<vec2i>, vector<T>> subdivide_lines(
     const vector<vec2i>& lines_, const vector<T>& vertices_, int subdivisions) {
   // early exit
   if (lines_.empty() || vertices_.empty() || subdivisions < 1)
@@ -1310,7 +1305,7 @@ inline pair<vector<vec2i>, vector<T>> subdivide_bspline(
 
 // Subdivide beziers.
 template <typename T>
-static pair<vector<vec4i>, vector<T>> subdivide_beziers(
+inline pair<vector<vec4i>, vector<T>> subdivide_beziers(
     const vector<vec4i>& beziers_, const vector<T>& vertices_,
     int subdivisions) {
   // early exit
@@ -1691,7 +1686,7 @@ namespace yocto {
 
 // Subdivide triangle.
 template <typename T>
-static pair<vector<vec3i>, vector<T>> subdivide_triangles(
+inline pair<vector<vec3i>, vector<T>> subdivide_triangles(
     const vector<vec3i>& triangles_, const vector<T>& vertices_,
     int subdivisions) {
   // early exit
@@ -1749,7 +1744,7 @@ static pair<vector<vec3i>, vector<T>> subdivide_triangles(
 
 // Subdivide quads.
 template <typename T>
-static pair<vector<vec4i>, vector<T>> subdivide_quads(
+inline pair<vector<vec4i>, vector<T>> subdivide_quads(
     const vector<vec4i>& quads_, const vector<T>& vertices_, int subdivisions) {
   // early exit
   if (quads_.empty() || vertices_.empty() || subdivisions < 1)
@@ -1827,7 +1822,7 @@ static pair<vector<vec4i>, vector<T>> subdivide_quads(
 
 // Subdivide Catmull-Clark.
 template <typename T>
-static pair<vector<vec4i>, vector<T>> subdivide_catmullclark(
+inline pair<vector<vec4i>, vector<T>> subdivide_catmullclark(
     const vector<vec4i>& quads_, const vector<T>& vertices_, int subdivisions,
     bool lock_boundary) {
   // early exit
@@ -1971,7 +1966,7 @@ static pair<vector<vec4i>, vector<T>> subdivide_catmullclark(
 
 // Subdivide Catmull-Clark.
 template <typename T>
-static pair<vector<vec4i>, vector<T>> subdivide_catmullclark_creased(
+inline pair<vector<vec4i>, vector<T>> subdivide_catmullclark_creased(
     const vector<vec4i>& quads_, const vector<T>& vertices_,
     const vector<vec2i>& creases_, const vector<int>& corners, int subdivisions,
     bool lock_boundary) {
@@ -2135,7 +2130,7 @@ static pair<vector<vec4i>, vector<T>> subdivide_catmullclark_creased(
 // Subdivide quads using Carmull-Clark subdivision rules.
 // VERSION USED FOR ILLUSTRATION PURPOSES
 template <typename T>
-static pair<vector<vec4i>, vector<T>> subdivide_catmullclark_illustration(
+inline pair<vector<vec4i>, vector<T>> subdivide_catmullclark_illustration(
     const vector<vec4i>& quads_, const vector<T>& vertices_, bool uncorrected,
     int subdivisions) {
   // early exit

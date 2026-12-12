@@ -30,14 +30,10 @@
 // INCLUDES
 // -----------------------------------------------------------------------------
 
-#include "yocto_image.h"
-
 #include <stb_image/stb_image_resize2.h>
 
-#include <memory>
-#include <stdexcept>
-
-#include "yocto_color.h"
+import std.compat;
+import yocto;
 
 // -----------------------------------------------------------------------------
 // USING DIRECTIVES

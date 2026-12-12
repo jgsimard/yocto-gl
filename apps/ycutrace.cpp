@@ -26,14 +26,8 @@
 // POSSIBILITY OF SUCH DAMAGE.
 //
 
-#include <yocto/yocto_cli.h>
-#include <yocto/yocto_cutrace.h>
-#include <yocto/yocto_gui.h>
-#include <yocto/yocto_math.h>
-#include <yocto/yocto_scene.h>
-#include <yocto/yocto_sceneio.h>
-#include <yocto/yocto_shape.h>
-#include <yocto/yocto_trace.h>
+import std;
+import yocto;
 
 using namespace yocto;
 using namespace std::string_literals;

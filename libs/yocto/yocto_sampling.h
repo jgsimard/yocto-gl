@@ -47,11 +47,6 @@
 // INCLUDES
 // -----------------------------------------------------------------------------
 
-#include <algorithm>  // std::upper_bound
-#include <array>
-#include <utility>
-#include <vector>
-
 #include "yocto_math.h"
 
 // -----------------------------------------------------------------------------
