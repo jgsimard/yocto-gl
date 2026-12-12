@@ -26,7 +26,7 @@ class YoctoDependencies(ConanFile):
     def requirements(self):
         self.requires("stb/cci.20240213")
         self.requires("nlohmann_json/3.10.5")
-        self.requires("fast_float/3.4.0")
+        self.requires("fast_float/8.4.0")
         self.requires("cgltf/1.13")
         self.requires("tinyexr/1.0.7")
         if self.conf.get("user.yocto:opengl", default=True, check_type=bool):

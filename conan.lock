@@ -10,7 +10,7 @@
         "imgui/1.88#f069a7394685ef9bde9e0f9bccc71924%1773049077.756",
         "glfw/3.3.8#56dd8fa2a72771171337cd05fded7862%1732635894.763",
         "glad/0.1.36#b11dc9bf4fe532a8a4454508d76cdcce%1746796748.907",
-        "fast_float/3.4.0#c3708c23bcaea62759cecb05bbc470fd%1730007500.199",
+        "fast_float/8.4.0#bee757447e9922e731e8935be17fbd0b%1795451324.463",
         "cgltf/1.13#3c46392797fa9c7ddddd6dd5e3650bb9%1741800186.204"
     ],
     "build_requires": [],

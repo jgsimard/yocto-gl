@@ -10,6 +10,38 @@ int main() {
   try {
     auto directory = std::filesystem::path{"sceneio-test-data"};
     std::filesystem::create_directories(directory);
+
+    // Force the text parsers through fast_float rather than binary I/O.
+    auto numeric_fixtures = std::vector<std::pair<std::string, std::string>>{
+        {"obj", R"(v -1.25e+1 .5 -0
+v 1.25e+1 -5e-1 1e-3
+v 0 1E+0 -2.5E-2
+f 1 2 3
+)"},
+        {"ply", R"(ply
+format ascii 1.0
+element vertex 3
+property float x
+property float y
+property float z
+element face 1
+property list uchar int vertex_indices
+end_header
+-1.25e+1 .5 -0
+1.25e+1 -5e-1 1e-3
+0 1E+0 -2.5E-2
+3 0 1 2
+)"}};
+    for (const auto& [extension, text] : numeric_fixtures) {
+      auto filename = (directory / ("numeric." + extension)).string();
+      save_text(filename, text);
+      auto shape = load_shape(filename);
+      require(shape.positions == std::vector<vec3f>{{-12.5f, 0.5f, -0.0f},
+                                     {12.5f, -0.5f, 0.001f}, {0, 1, -0.025f}},
+          "text float parsing changed");
+      require(std::signbit(shape.positions[0].z), "negative zero was lost");
+    }
+
     auto scene = scene_data{};
     scene.cameras.emplace_back();
     scene.cameras.back().frame.o = {0, 0, 2};
@@ -66,9 +98,9 @@ int main() {
 LookAt 0 0 2 0 0 0 0 1 0
 Camera "perspective" "float fov" 45
 WorldBegin
-MakeNamedMaterial "matte" "string type" "matte" "rgb Kd" [0.8 0.5 0.2]
+MakeNamedMaterial "matte" "string type" "matte" "rgb Kd" [8e-1 .5 2E-1]
 NamedMaterial "matte"
-Shape "trianglemesh" "integer indices" [0 1 2] "point P" [-1 -1 0 1 -1 0 0 1 0]
+Shape "trianglemesh" "integer indices" [0 1 2] "point P" [-1e+0 -1E0 -0 1e0 -1e0 0 0 1E+0 0]
 WorldEnd
 )");
     auto imported = load_scene(pbrt, true);
@@ -76,6 +108,10 @@ WorldEnd
                 imported.shapes[0].positions.size() == 3 &&
                 imported.shapes[0].triangles.size() == 1,
         "PBRT import changed");
+    require(imported.materials[imported.instances.front().material].color ==
+                    vec3f{0.8f, 0.5f, 0.2f} &&
+                imported.shapes.front().positions.front() == vec3f{-1, -1, 0},
+        "PBRT scientific notation changed");
     auto exported = (directory / "export.pbrt").string();
     save_scene(exported, scene, true);
     require(load_text(exported).find("WorldEnd") != std::string::npos,
