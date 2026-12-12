@@ -17,6 +17,10 @@ tests/renderings/*.hdr
 tests1/
 tests2/
 .vs
+/compile_commands.json
+__pycache__/
+/docs/*build-times*.json
+/docs/build-optimization*.json
 testsr/
 site/
 tests/_version40/sculpting1

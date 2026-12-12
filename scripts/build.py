@@ -1,75 +1,60 @@
-#! /usr/bin/env python3 -B
+#!/usr/bin/env python3
+"""Build, test, format, and preview documentation for Yocto/GL."""
 
-import click
-import glob
-import os
-
-
-@click.group()
-def cli():
-    pass
-
-
-@cli.command()
-@click.option('--clear/--no-clear', default=False)
-def release(clear=False):
-    os.makedirs('build/terminal/Release', exist_ok=True)
-    os.chdir('build/terminal/Release')
-    os.system('cmake ../../.. -GNinja -DCMAKE_BUILD_TYPE=Release -DYOCTO_EMBREE=ON -DYOCTO_DENOISE=ON')
-    os.system('cmake --build . --parallel 8' +
-              (' --clean-first' if clear else ''))
+import argparse
+import importlib.util
+from pathlib import Path
+import shutil
+import subprocess
+import sys
 
 
-@cli.command()
-@click.option('--clear/--no-clear', default=False)
-def debug(clear=False):
-    os.makedirs('build/terminal/Debug', exist_ok=True)
-    os.chdir('build/terminal/Debug')
-    os.system('cmake ../../.. -GNinja -DCMAKE_BUILD_TYPE=Debug -DYOCTO_EMBREE=ON -DYOCTO_DENOISE=ON')
-    os.system('cmake --build . --parallel 8' +
-              (' --clean-first' if clear else ''))
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("command", choices=("release", "debug", "relwithdebinfo",
+                                            "test", "clean", "format", "docs"))
+    parser.add_argument("variables", nargs="*", help="pcons KEY=value options")
+    parser.add_argument("--build-dir", "-B", type=Path)
+    parser.add_argument("--jobs", "-j", type=int, default=8)
+    parser.add_argument("--ninja")
+    parser.add_argument("--clear", action="store_true")
+    parser.add_argument("--deploy", action="store_true")
+    args = parser.parse_intermixed_args()
+    root = Path(__file__).resolve().parents[1]
 
+    def run(command):
+        subprocess.run(command, cwd=root, check=True)
 
-@cli.command()
-def xcode():
-    os.makedirs('build/xcode', exist_ok=True)
-    os.chdir('build/xcode')
-    os.system('cmake ../.. -GXcode -DYOCTO_EMBREE=ON -DYOCTO_DENOISE=ON')
-    os.system('open yocto_gl.xcodeproj')
-
-
-@cli.command()
-def visualstudio():
-    os.makedirs('build/vs', exist_ok=True)
-    os.chdir('build/vs')
-    os.system('cmake ../.. -G  "Visual Studio 15 2017" -DYOCTO_EMBREE=ON -DYOCTO_DENOISE=ON')
-    os.system('yocto_gl.sln')
-
-
-@cli.command()
-def clean():
-    os.system('rm -rf bin && rm -rf build')
-
-
-@cli.command()
-def format():
-    filenames = sorted(glob.glob('libs/*/y*.h') +
-                       glob.glob('libs/*/y*.cppm') +
-                       glob.glob('libs/*/y*.cpp') + glob.glob('apps/*/y*.cpp'))
-    for filename in filenames:
-        if 'yshapedata' in filename or 'yshape_data' in filename or 'yscene_data' in filename or 'yocto_shapedata' in filename:
-            continue
-        print(f'formatting {filename}')
-        os.system(f'clang-format -i -style=file {filename}')
-
-
-@cli.command()
-@click.option('--deploy/--no-deploy', default=False)
-def docs(deploy=False):
-    if deploy:
-        os.system('mkdocs gh-deploy')
+    if args.command == "format":
+        for path in sorted((root / "libs/yocto").glob("yocto*")):
+            if path.suffix in (".h", ".cpp", ".cppm") and "shapedata" not in path.name:
+                run(["clang-format", "-i", "-style=file", str(path)])
+        for path in sorted((root / "apps").glob("*.cpp")):
+            run(["clang-format", "-i", "-style=file", str(path)])
+        return
+    if args.command == "docs":
+        run(["mkdocs", "gh-deploy" if args.deploy else "serve"])
+        return
+    if importlib.util.find_spec("pcons"):
+        pcons = [sys.executable, "-m", "pcons"]
+    elif shutil.which("pcons"):
+        pcons = ["pcons"]
     else:
-        os.system('mkdocs serve')
+        pcons = ["uvx", "pcons==0.34.0"]
+    build = args.build_dir or Path("build") / (
+        args.command if args.command in ("release", "debug", "relwithdebinfo") else "release")
+    command = [*pcons, "-B", str(build)]
+    if args.ninja:
+        command.extend(["--ninja", args.ninja])
+    if args.command == "clean":
+        run([*command, "clean"])
+    elif args.command == "test":
+        run([*command, "test", "-j", str(args.jobs)])
+    else:
+        if args.clear and (root / build / "build.ninja").is_file():
+            run([*command, "clean"])
+        run([*command, "--variant", args.command, "-j", str(args.jobs), *args.variables])
 
 
-cli()
+if __name__ == "__main__":
+    main()

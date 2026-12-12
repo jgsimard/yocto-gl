@@ -107,24 +107,16 @@ with the chosen one.
 
 ## Compilation
 
-This library requires a C++17 compiler and is know to compiled on
-OsX (Xcode >= 11), Windows (MSVC 2019) and Linux (gcc >= 9, clang >= 9).
+The project builds C++26 named modules with pcons 0.34.0 and Ninja. Install
+Clang 21 with libc++ module sources, GCC 15 with libstdc++ module sources, or a
+current MSVC toolchain on Windows.
 
-You can build the example applications using CMake with
-`mkdir build; cd build; cmake ..; cmake --build .`
+```sh
+python -m pip install -r requirements-build.txt
+pcons -B build/release -j 8
+pcons test -B build/release --no-build -V
+```
 
-Yocto/GL required dependencies are included in the distribution and do not
-need to be installed separately.
-
-Yocto/GL optionally supports building OpenGL demos. OpenGL support is enabled 
-by defining the cmake option `YOCTO_OPENGL` and contained in the `yocto_gui` 
-library. OpenGL dependencies are included in this repo.
-
-Yocto/GL optionally supports the use of Intel's Embree for ray casting.
-See the main CMake file for how to link to it. Embree support is enabled by
-defining the cmake option `YOCTO_EMBREE`. Embree needs to be installed separately.
-
-Yocto/GL optionally supports the use of Intel's Open Image Denoise for denoising.
-See the main CMake file for how to link to it. Open Image Denoise support
-is enabled by defining the cmake option `YOCTO_DENOISE`. 
-OIDN needs to be installed separately.
+Outputs are in `build/release/bin`. OpenGL viewers are enabled by default;
+set `YOCTO_OPENGL=OFF` for CPU-only builds. Embree, OIDN, and CUDA/OptiX are
+optional.

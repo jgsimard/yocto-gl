@@ -7,22 +7,19 @@ jobs:
     runs-on: macos-latest
     steps:
       - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
       - name: dependencies
         run: |
-          brew install llvm@21 ninja cmake
-      - name: configure
-        run: |
-          yocto_llvm_prefix="$(brew --prefix llvm@21)"
-          cmake -S . -B build/ci -G Ninja \
-            -DCMAKE_C_COMPILER="${yocto_llvm_prefix}/bin/clang" \
-            -DCMAKE_CXX_COMPILER="${yocto_llvm_prefix}/bin/clang++" \
-            -DCMAKE_CXX_FLAGS="-nostdinc++ -isystem ${yocto_llvm_prefix}/include/c++/v1" \
-            -DCMAKE_EXE_LINKER_FLAGS="-L${yocto_llvm_prefix}/lib/c++ -L${yocto_llvm_prefix}/lib/unwind -lunwind -Wl,-rpath,${yocto_llvm_prefix}/lib/c++ -Wl,-rpath,${yocto_llvm_prefix}/lib/unwind" \
-            -DCMAKE_CXX_STDLIB_MODULES_JSON="${yocto_llvm_prefix}/lib/c++/libc++.modules.json" \
-            -DCMAKE_BUILD_TYPE=Release -DYOCTO_TESTING=ON -DYOCTO_OPENGL=ON \
-            -DYOCTO_EMBREE=OFF -DYOCTO_DENOISE=OFF -DYOCTO_CUDA=OFF
+          brew install llvm@21 ninja
+          python -m pip install -r requirements-build.txt
       - name: build
         run: |
-          cmake --build build/ci --parallel 8
+          yocto_llvm_prefix="$(brew --prefix llvm@21)"
+          pcons -B build/ci -j 8 TOOLCHAIN=llvm \
+            CC="${yocto_llvm_prefix}/bin/clang" CXX="${yocto_llvm_prefix}/bin/clang++" \
+            CXXFLAGS="-nostdinc++ -isystem ${yocto_llvm_prefix}/include/c++/v1" \
+            LDFLAGS="-L${yocto_llvm_prefix}/lib/c++ -L${yocto_llvm_prefix}/lib/unwind -lunwind -Wl,-rpath,${yocto_llvm_prefix}/lib/c++ -Wl,-rpath,${yocto_llvm_prefix}/lib/unwind"
       - name: test
-        run: ctest --test-dir build/ci --output-on-failure
+        run: pcons test -B build/ci --no-build -V

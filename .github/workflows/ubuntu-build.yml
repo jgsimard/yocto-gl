@@ -7,22 +7,25 @@ jobs:
     runs-on: ubuntu-26.04
     strategy:
       matrix:
+        toolchain: [llvm, gcc]
         opengl: ['OFF', 'ON']
+        variant: [release]
+        include:
+          - toolchain: gcc
+            opengl: 'OFF'
+            variant: debug
     steps:
       - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
       - name: dependencies
         run: |
           sudo apt-get update
-          sudo apt-get install -y clang-21 clang-tools-21 g++-15 mesa-utils xvfb libgl1 freeglut3-dev libxrandr-dev libxinerama-dev libxcursor-dev libxi-dev libxext-dev
-          python3 -m pip install --upgrade 'cmake>=4.5' ninja
-      - name: configure
-        env:
-          CC: clang-21
-          CXX: clang++-21
-        run: |
-          cmake -S . -B build/ci -G Ninja -DCMAKE_BUILD_TYPE=Release -DYOCTO_TESTING=ON -DYOCTO_OPENGL=${{ matrix.opengl }} -DYOCTO_EMBREE=OFF -DYOCTO_DENOISE=OFF -DYOCTO_CUDA=OFF
+          sudo apt-get install -y clang-21 clang-tools-21 libc++-21-dev libc++abi-21-dev g++-15 libgl1-mesa-dev libxrandr-dev libxinerama-dev libxcursor-dev libxi-dev libxext-dev
+          python -m pip install -r requirements-build.txt
       - name: build
         run: |
-          cmake --build build/ci --parallel 8
+          pcons -B build/ci --variant ${{ matrix.variant }} -j 8 TOOLCHAIN=${{ matrix.toolchain }} YOCTO_OPENGL=${{ matrix.opengl }}
       - name: test
-        run: ctest --test-dir build/ci --output-on-failure
+        run: pcons test -B build/ci --no-build -V
