@@ -3,16 +3,26 @@
 
 import argparse
 import importlib.util
-from pathlib import Path
 import shutil
 import subprocess
 import sys
+from pathlib import Path
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("command", choices=("release", "debug", "relwithdebinfo",
-                                            "test", "clean", "format", "docs"))
+    parser.add_argument(
+        "command",
+        choices=(
+            "release",
+            "debug",
+            "relwithdebinfo",
+            "test",
+            "clean",
+            "format",
+            "docs",
+        ),
+    )
     parser.add_argument("variables", nargs="*", help="pcons KEY=value options")
     parser.add_argument("--build-dir", "-B", type=Path)
     parser.add_argument("--jobs", "-j", type=int, default=8)
@@ -40,10 +50,21 @@ def main():
     elif shutil.which("pcons"):
         pcons = ["pcons"]
     else:
-        pcons = ["uvx", "--with", "conan==2.35.0", "--with", "cmake>=3.24,<5",
-                 "--with", "ninja", "pcons==0.34.0"]
+        pcons = [
+            "uvx",
+            "--with",
+            "conan==2.35.0",
+            "--with",
+            "cmake>=3.24,<5",
+            "--with",
+            "ninja",
+            "pcons==0.34.0",
+        ]
     build = args.build_dir or Path("build") / (
-        args.command if args.command in ("release", "debug", "relwithdebinfo") else "release")
+        args.command
+        if args.command in ("release", "debug", "relwithdebinfo")
+        else "release"
+    )
     command = [*pcons, "-B", str(build)]
     if args.ninja:
         command.extend(["--ninja", args.ninja])
@@ -54,7 +75,9 @@ def main():
     else:
         if args.clear and (root / build / "build.ninja").is_file():
             run([*command, "clean"])
-        run([*command, "--variant", args.command, "-j", str(args.jobs), *args.variables])
+        run(
+            [*command, "--variant", args.command, "-j", str(args.jobs), *args.variables]
+        )
 
 
 if __name__ == "__main__":

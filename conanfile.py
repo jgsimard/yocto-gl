@@ -1,9 +1,20 @@
 """Pinned third-party dependencies consumed by the pcons build."""
 
+from typing import TYPE_CHECKING
+
 from conan import ConanFile
+
+if TYPE_CHECKING:
+    from conan.internal.model.conf import Conf
+    from conan.internal.model.requires import Requirements
 
 
 class YoctoDependencies(ConanFile):
+    if TYPE_CHECKING:
+        # Conan initializes these attributes before invoking recipe methods.
+        requires: Requirements
+        conf: Conf
+
     settings = "os", "arch", "compiler", "build_type"
     default_options = {
         "glfw/*:with_wayland": False,
@@ -28,6 +39,11 @@ class YoctoDependencies(ConanFile):
         import json
         from pathlib import Path
 
-        resources = {name: str(self.dependencies[name].package_folder)
-                     for name in ("imgui",) if name in self.dependencies}
-        Path(self.generators_folder, "yocto-resources.json").write_text(json.dumps(resources))
+        resources = {
+            name: str(self.dependencies[name].package_folder)
+            for name in ("imgui",)
+            if name in self.dependencies
+        }
+        Path(self.generators_folder, "yocto-resources.json").write_text(
+            json.dumps(resources)
+        )

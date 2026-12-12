@@ -4,9 +4,9 @@ import shutil
 
 from pcons import Project, get_platform, get_var, get_variant
 from pcons.core.errors import ConfigureError
+
 from scripts.pcons_backends import cuda_backend, gui_backend, sdk_library
 from scripts.pcons_dependencies import dependencies
-
 
 project = Project("yocto_gl")
 platform = get_platform()
@@ -40,8 +40,10 @@ env.cxx.flags.extend(get_var("CXXFLAGS", []))
 env.link.flags.extend(get_var("LDFLAGS", []))
 env.runtime_directory = "bin"
 env.archive_directory = "bin"
-features = {name: get_var(f"YOCTO_{name}", name == "OPENGL")
-            for name in ("OPENGL", "EMBREE", "DENOISE", "CUDA")}
+features = {
+    name: get_var(f"YOCTO_{name}", name == "OPENGL")
+    for name in ("OPENGL", "EMBREE", "DENOISE", "CUDA")
+}
 
 
 def codec_library(name, sources, dependency):
@@ -57,25 +59,39 @@ exr = codec_library("tinyexr_impl", ["libs/yocto/ext/tinyexr.cpp"], packages["ti
 gltf = packages["cgltf"]
 
 host = env.clone()
-host.cxx.flags = [flag for flag in host.cxx.flags
-                  if not flag.startswith(("-std=", "/std:"))]
+host.cxx.flags = [
+    flag for flag in host.cxx.flags if not flag.startswith(("-std=", "/std:"))
+]
 host.cxx.set_standard(26)
 host.cxx.modules = True
 host.cxx.includes.extend(["libs", "libs/yocto/ext"])
-host.cxx.defines.extend(f"YOCTO_{name}" for name, enabled in features.items() if enabled)
+host.cxx.defines.extend(
+    f"YOCTO_{name}" for name, enabled in features.items() if enabled
+)
 if platform.is_linux:
     host.link.libs.extend(["pthread", "m"])
 if platform.is_macos:
-    host.cxx.flags.extend(["-Wall", "-Wconversion", "-Wno-sign-conversion",
-                          "-Wno-implicit-float-conversion", "-Wno-unused-variable"])
+    host.cxx.flags.extend(
+        [
+            "-Wall",
+            "-Wconversion",
+            "-Wno-sign-conversion",
+            "-Wno-implicit-float-conversion",
+            "-Wno-unused-variable",
+        ]
+    )
 components = {}
 
 
 def component(name, sources=(), public=(), private=(), includes=()):
     library = project.StaticLibrary(
-        f"yocto_{name}", host,
-        sources=[f"libs/yocto/yocto_{name}.cppm",
-                 *(f"libs/yocto/{source}" for source in sources)])
+        f"yocto_{name}",
+        host,
+        sources=[
+            f"libs/yocto/yocto_{name}.cppm",
+            *(f"libs/yocto/{source}" for source in sources),
+        ],
+    )
     library.set_option("pic", False)
     library.link(*(components[dependency] for dependency in public))
     library.link_private(*private)
@@ -91,27 +107,43 @@ component("scene", ["yocto_scene.cpp"], ["shape"])
 component("bvh", ["yocto_bvh.cpp"], ["scene"])
 component("ebvh", ["yocto_ebvh.cpp"], ["bvh"])
 if features["EMBREE"]:
-    components["ebvh"].link_private(sdk_library(project, host, "EMBREE", "embree4/rtcore.h", "embree4"))
+    components["ebvh"].link_private(
+        sdk_library(project, host, "EMBREE", "embree4/rtcore.h", "embree4")
+    )
 component("trace", ["yocto_trace.cpp"], ["ebvh"])
 if features["DENOISE"]:
-    oidn = sdk_library(project, host, "OIDN", "OpenImageDenoise/oidn.hpp", "OpenImageDenoise")
+    oidn = sdk_library(
+        project, host, "OIDN", "OpenImageDenoise/oidn.hpp", "OpenImageDenoise"
+    )
     components["trace"].link_private(oidn)
 component("fileio", ["yocto_fileio.cpp"])
 component("modelio", ["yocto_modelio.cpp"], private=[packages["fast_float"]])
 component("pbrtio", ["yocto_pbrtio.cpp"], ["modelio"], [packages["fast_float"]])
 component("imageio", ["yocto_sceneio_image.cpp"], ["image", "fileio"], [stb, exr])
-component("shapeio", ["yocto_shapeio.cpp"], ["shape", "fileio"],
-          [components["modelio"]])
+component(
+    "shapeio", ["yocto_shapeio.cpp"], ["shape", "fileio"], [components["modelio"]]
+)
 component("textureio", ["yocto_sceneio_texture.cpp"], ["scene", "imageio"])
-component("sceneio", [
-    "yocto_sceneio_json.cpp", "yocto_sceneio_json_legacy.cpp",
-    "yocto_sceneio_formats.cpp", "yocto_sceneio_gltf.cpp",
-    "yocto_sceneio_shape.cpp", "yocto_sceneio.cpp"],
+component(
+    "sceneio",
+    [
+        "yocto_sceneio_json.cpp",
+        "yocto_sceneio_json_legacy.cpp",
+        "yocto_sceneio_formats.cpp",
+        "yocto_sceneio_gltf.cpp",
+        "yocto_sceneio_shape.cpp",
+        "yocto_sceneio.cpp",
+    ],
     ["scene", "imageio", "shapeio", "textureio"],
-    [components["modelio"], components["pbrtio"], gltf, packages["nlohmann_json"]])
+    [components["modelio"], components["pbrtio"], gltf, packages["nlohmann_json"]],
+)
 component("cli", ["yocto_cli.cpp"])
-component("diagram", ["yocto_diagram.cpp"], ["scene"],
-          [components[name] for name in ("bvh", "shapeio", "textureio")])
+component(
+    "diagram",
+    ["yocto_diagram.cpp"],
+    ["scene"],
+    [components[name] for name in ("bvh", "shapeio", "textureio")],
+)
 component("cutrace", ["yocto_cutrace.cpp"], ["trace"])
 if features["CUDA"]:
     cuda = cuda_backend(project, env)
@@ -121,8 +153,9 @@ if features["CUDA"]:
 component("gui", ["yocto_gui.cpp"], ["image"])
 if features["OPENGL"]:
     components["gui"].link(components["trace"])
-    components["gui"].link_private(components["cutrace"], components["cli"],
-                                   *gui_backend(project, env, packages))
+    components["gui"].link_private(
+        components["cutrace"], components["cli"], *gui_backend(project, env, packages)
+    )
 project.Alias("yocto_modeling", components["shape"])
 umbrella = project.StaticLibrary("yocto", host, sources=["libs/yocto/yocto.cppm"])
 umbrella.set_option("pic", False)
@@ -143,9 +176,9 @@ apps = []
 if features["CUDA"]:
     app_dependencies["ycutrace"] = ("sceneio", "cutrace", "cli", "gui")
 if get_var("YOCTO_APPS", True):
-    for name, dependencies in app_dependencies.items():
+    for name, required_components in app_dependencies.items():
         app = project.Program(name, host, sources=[f"apps/{name}.cpp"])
-        app.link(*(components[dependency] for dependency in dependencies))
+        app.link(*(components[dependency] for dependency in required_components))
         apps.append(app)
 
 tests = []
@@ -154,12 +187,16 @@ if get_var("YOCTO_TESTING", True):
         ("yocto_smoke", ["smoke.cpp", "module_client.cpp"], [umbrella]),
         ("yocto_sceneio", ["sceneio.cpp"], [components["sceneio"]]),
         ("yocto_parallel", ["parallel.cpp"], [components["sceneio"]]),
-        ("yocto_image_component", ["image_component.cpp"],
-         [components["imageio"], components["cli"]]),
+        (
+            "yocto_image_component",
+            ["image_component.cpp"],
+            [components["imageio"], components["cli"]],
+        ),
     ]
     for name, sources, libraries in test_cases:
-        program = project.Program(f"{name}_test", host,
-                                  sources=[f"tests/cpp/{source}" for source in sources])
+        program = project.Program(
+            f"{name}_test", host, sources=[f"tests/cpp/{source}" for source in sources]
+        )
         program.link(*libraries)
         project.Test(name, program)
         tests.append(program)

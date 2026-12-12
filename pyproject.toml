@@ -1,0 +1,12 @@
+[tool.ruff]
+target-version = "py314"
+extend-exclude = ["build", "out", "out1", "msvc", "site"]
+
+[tool.ruff.lint]
+select = ["E4", "E7", "E9", "F", "I"]
+
+[tool.ty.environment]
+python-version = "3.14"
+
+[tool.ty.src]
+exclude = ["build", "out", "out1", "msvc", "site"]
