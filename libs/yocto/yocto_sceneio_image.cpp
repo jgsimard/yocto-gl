@@ -68,6 +68,33 @@ bool is_srgb_filename(const string& filename) {
          ext == ".tga";
 }
 
+// Shared stb loading and ownership for byte and float pixels.
+template <typename Pixel, typename Loader>
+static image<Pixel> load_stbi_image(const string& filename, Loader loader) {
+  auto buffer = load_binary(filename);
+  auto width = 0, height = 0, ncomp = 0;
+  auto pixels = unique_ptr<void, decltype(&stbi_image_free)>{
+      loader(buffer.data(), (int)buffer.size(), &width, &height, &ncomp, 4),
+      stbi_image_free};
+  if (!pixels) throw io_error{"cannot read " + filename};
+  return image<Pixel>{{width, height}, (Pixel*)pixels.get()};
+}
+
+// Shared stb writing for encoders with optional trailing arguments.
+static void append_image_data(void* context, void* data, int size) {
+  auto& buffer = *(vector<byte>*)context;
+  buffer.insert(buffer.end(), (byte*)data, (byte*)data + size);
+}
+
+template <typename Writer, typename Scalar, typename... Args>
+static void save_stbi_image(const string& filename, Writer writer, int width,
+    int height, const Scalar* pixels, Args... args) {
+  auto buffer = vector<byte>{};
+  if (!writer(append_image_data, &buffer, width, height, 4, pixels, args...))
+    throw io_error{"cannot write " + filename};
+  save_binary(filename, buffer);
+}
+
 // Loads a float image.
 image<vec4f> load_image(const string& filename) {
   auto ext = path_extension(filename);
@@ -82,14 +109,7 @@ image<vec4f> load_image(const string& filename) {
     free(pixels);
     return ret;
   } else if (ext == ".hdr" || ext == ".HDR") {
-    auto buffer = load_binary(filename);
-    auto width = 0, height = 0, ncomp = 0;
-    auto pixels = stbi_loadf_from_memory(
-        buffer.data(), (int)buffer.size(), &width, &height, &ncomp, 4);
-    if (pixels == nullptr) throw io_error{"cannot read " + filename};
-    auto ret = image<vec4f>{{width, height}, (vec4f*)pixels};
-    free(pixels);
-    return ret;
+    return load_stbi_image<vec4f>(filename, stbi_loadf_from_memory);
   } else if (ext == ".png" || ext == ".PNG" || ext == ".jpg" || ext == ".JPG" ||
              ext == ".jpeg" || ext == ".JPEG" || ext == ".tga" ||
              ext == ".TGA" || ext == ".bmp" || ext == ".BMP") {
@@ -110,14 +130,7 @@ image<vec4b> load_imageb(const string& filename) {
   } else if (ext == ".png" || ext == ".PNG" || ext == ".jpg" || ext == ".JPG" ||
              ext == ".jpeg" || ext == ".JPEG" || ext == ".tga" ||
              ext == ".TGA" || ext == ".bmp" || ext == ".BMP") {
-    auto buffer = load_binary(filename);
-    auto width = 0, height = 0, ncomp = 0;
-    auto pixels = stbi_load_from_memory(
-        buffer.data(), (int)buffer.size(), &width, &height, &ncomp, 4);
-    if (pixels == nullptr) throw io_error{"cannot read " + filename};
-    auto ret = image<vec4b>{{width, height}, (vec4b*)pixels};
-    free(pixels);
-    return ret;
+    return load_stbi_image<vec4b>(filename, stbi_load_from_memory);
   } else if (ext == ".ypreset" || ext == ".YPRESET") {
     return float_to_byte(load_image(filename));
   } else {
@@ -238,23 +251,14 @@ image<vec4f> make_image_preset(const string& type_) {
 
 // Saves a float image.
 void save_image(const string& filename, const image<vec4f>& image) {
-  // write data
-  auto stbi_write_data = [](void* context, void* data, int size) {
-    auto& buffer = *(vector<byte>*)context;
-    buffer.insert(buffer.end(), (byte*)data, (byte*)data + size);
-  };
-
   // grab data for low level apis
   auto [width, height] = image.size();
   auto num_channels    = 4;
 
   auto ext = path_extension(filename);
   if (ext == ".hdr" || ext == ".HDR") {
-    auto buffer = vector<byte>{};
-    if (!(bool)stbi_write_hdr_to_func(stbi_write_data, &buffer, width, height,
-            num_channels, (const float*)image.data()))
-      throw io_error{"cannot write " + filename};
-    return save_binary(filename, buffer);
+    return save_stbi_image(filename, stbi_write_hdr_to_func, width, height,
+        (const float*)image.data());
   } else if (ext == ".exr" || ext == ".EXR") {
     auto data  = (byte*)nullptr;
     auto count = (size_t)0;
@@ -275,44 +279,25 @@ void save_image(const string& filename, const image<vec4f>& image) {
 
 // Saves a byte image.
 void save_imageb(const string& filename, const image<vec4b>& image) {
-  // write data
-  auto stbi_write_data = [](void* context, void* data, int size) {
-    auto& buffer = *(vector<byte>*)context;
-    buffer.insert(buffer.end(), (byte*)data, (byte*)data + size);
-  };
-
   // grab data for low level apis
   auto [width, height] = image.size();
-  auto num_channels    = 4;
 
   auto ext = path_extension(filename);
   if (ext == ".hdr" || ext == ".HDR" || ext == ".exr" || ext == ".EXR") {
     return save_image(filename, byte_to_float(image));
   } else if (ext == ".png" || ext == ".PNG") {
-    auto buffer = vector<byte>{};
-    if (!(bool)stbi_write_png_to_func(stbi_write_data, &buffer, width, height,
-            num_channels, (const byte*)image.data(), width * 4))
-      throw io_error{"cannot write " + filename};
-    return save_binary(filename, buffer);
+    return save_stbi_image(filename, stbi_write_png_to_func, width, height,
+        (const byte*)image.data(), width * 4);
   } else if (ext == ".jpg" || ext == ".JPG" || ext == ".jpeg" ||
              ext == ".JPEG") {
-    auto buffer = vector<byte>{};
-    if (!(bool)stbi_write_jpg_to_func(stbi_write_data, &buffer, width, height,
-            num_channels, (const byte*)image.data(), 75))
-      throw io_error{"cannot write " + filename};
-    return save_binary(filename, buffer);
+    return save_stbi_image(filename, stbi_write_jpg_to_func, width, height,
+        (const byte*)image.data(), 75);
   } else if (ext == ".tga" || ext == ".TGA") {
-    auto buffer = vector<byte>{};
-    if (!(bool)stbi_write_tga_to_func(stbi_write_data, &buffer, width, height,
-            num_channels, (const byte*)image.data()))
-      throw io_error{"cannot write " + filename};
-    return save_binary(filename, buffer);
+    return save_stbi_image(filename, stbi_write_tga_to_func, width, height,
+        (const byte*)image.data());
   } else if (ext == ".bmp" || ext == ".BMP") {
-    auto buffer = vector<byte>{};
-    if (!(bool)stbi_write_bmp_to_func(stbi_write_data, &buffer, width, height,
-            num_channels, (const byte*)image.data()))
-      throw io_error{"cannot write " + filename};
-    return save_binary(filename, buffer);
+    return save_stbi_image(filename, stbi_write_bmp_to_func, width, height,
+        (const byte*)image.data());
   } else {
     throw io_error{"unsupported format " + filename};
   }

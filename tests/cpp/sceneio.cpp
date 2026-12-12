@@ -102,6 +102,47 @@ WorldEnd
     save_scene(xml, scene, true);
     require(load_text(xml).find("<scene") != std::string::npos,
         "Mitsuba scene export failed");
+
+    // Image encoders share buffer handling but retain their format arguments.
+    auto bytes = image<vec4b>{{3, 2}};
+    bytes.pixels() = {{0, 32, 64, 255}, {96, 128, 160, 255},
+        {192, 224, 255, 255}, {255, 128, 0, 255}, {32, 96, 192, 255},
+        {160, 64, 224, 255}};
+    for (auto extension : {"png", "bmp", "tga"}) {
+      auto filename = (directory / (std::string{"image."} + extension)).string();
+      save_imageb(filename, bytes);
+      require(load_imageb(filename) == bytes, "byte image pixels changed");
+      require(load_image(filename) == byte_to_float(bytes),
+          "byte image conversion changed");
+    }
+    // Width >= 8 uses stb's normal RLE HDR path. The bundled decoder's
+    // flat HDR path has a pre-existing GCC 15 Release issue.
+    auto floats = image<vec4f>{{9, 2}, vec4f{0.25f, 0.5f, 0.75f, 1}};
+    for (auto extension : {"hdr", "png", "jpg", "jpeg"}) {
+      auto filename = (directory / (std::string{"float-image."} + extension)).string();
+      save_image(filename, floats);
+      auto loaded = load_image(filename);
+      require(loaded.size() == floats.size(), "float image dimensions changed");
+      for (auto pixel : loaded) {
+        require(length(pixel - floats[{0, 0}]) < 0.02f,
+            "float image pixels changed");
+      }
+      auto loadedb = load_imageb(filename);
+      require(loadedb == float_to_byte(loaded),
+          "float image conversion changed");
+    }
+    for (auto extension : {"png", "hdr"}) {
+      auto filename = (directory / (std::string{"invalid."} + extension)).string();
+      save_text(filename, "invalid image");
+      auto failed = false;
+      try {
+        (void)load_image(filename);
+      } catch (const io_error&) {
+        failed = true;
+      }
+      require(failed, "invalid image did not produce an I/O error");
+    }
+
     auto malformed = (directory / "malformed.json").string();
     save_text(malformed, "{invalid");
     auto failed = false;
