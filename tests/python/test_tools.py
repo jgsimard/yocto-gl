@@ -10,7 +10,9 @@ from pathlib import Path
 from unittest.mock import patch
 
 from click.testing import CliRunner
+from pcons.packages.finders import ConanFinder
 
+from scripts.pcons_dependencies import _fix_glfw_pkgconfig
 from scripts.yocto_apps import ROOT, app_command
 
 
@@ -79,6 +81,39 @@ class SvgTests(unittest.TestCase):
             )
             self.assertNotEqual(result.exit_code, 0)
             self.assertFalse((root / "bad.svg").exists())
+
+
+class DependencyTests(unittest.TestCase):
+    def test_glfw_runtime_dependencies_are_not_linked(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            path = root / "glfw3.pc"
+            path.write_text(
+                "Name: glfw3\nVersion: 3.4\n"
+                "Libs: -lglfw3 -lm -lpthread -ldl -lrt\nCflags: -I/glfw/include\n"
+                "Requires: xorg\nRequires.private: opengl\n"
+            )
+            (root / "xorg.pc").write_text("Name: xorg\nLibs: -lSM\n")
+            (root / "opengl.pc").write_text("Name: opengl\nLibs: -lGL\n")
+            original = ConanFinder(output_folder=root).find("glfw3")
+            self.assertIsNotNone(original)
+            assert original is not None
+            self.assertIn("SM", original.libraries)
+            self.assertTrue(_fix_glfw_pkgconfig(path))
+            corrected = ConanFinder(output_folder=root).find("glfw3")
+            self.assertIsNotNone(corrected)
+            assert corrected is not None
+            self.assertEqual(corrected.libraries, ["glfw3", "m", "pthread", "dl", "rt"])
+            self.assertEqual(corrected.include_dirs, ["/glfw/include"])
+            self.assertFalse(_fix_glfw_pkgconfig(path))
+
+    def test_older_glfw_keeps_its_link_dependencies(self):
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "glfw3.pc"
+            original = "Version: 3.3.8\nLibs: -lglfw3\nRequires: opengl xorg\n"
+            path.write_text(original)
+            _fix_glfw_pkgconfig(path)
+            self.assertEqual(path.read_text(), original)
 
 
 class ApplicationTests(unittest.TestCase):

@@ -9,6 +9,27 @@ from pcons.core.errors import ConfigureError
 from pcons.packages.finders import ConanFinder
 
 
+def _fix_glfw_pkgconfig(path: Path) -> bool:
+    """Keep GLFW 3.4's runtime-loaded platform libraries out of its link flags."""
+    if not path.is_file():
+        return False
+    original = path.read_text()
+    if "Version: 3.4" not in original.splitlines():
+        return False
+    # Conan 2.35 PkgConfigDeps treats GLFW's empty cpp_info.requires as a
+    # request to link every dependency, including the entire Xorg package.
+    # GLFW 3.4 loads those libraries dynamically; retain its own link flags.
+    corrected = "".join(
+        line
+        for line in original.splitlines(keepends=True)
+        if not line.startswith(("Requires:", "Requires.private:"))
+    )
+    if corrected == original:
+        return False
+    path.write_text(corrected)
+    return True
+
+
 def dependencies(project, env, opengl):
     root = project.root_dir
     lock = root / "conan.lock"
@@ -44,6 +65,10 @@ def dependencies(project, env, opengl):
         finder.set_profile_setting("compiler.libcxx", "libc++")
     finder.sync_profile(env=env)
     packages = finder.install()
+    if opengl and _fix_glfw_pkgconfig(finder.pkgconfig_dir / "glfw3.pc"):
+        # Reparse the corrected files through pcons's public API. This also
+        # repairs existing build directories without reinstalling packages.
+        packages = finder.install()
     project.add_package_finder(finder)
     project.add_configure_dependency(root / "conanfile.py")
     project.add_configure_dependency(lock)
