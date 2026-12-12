@@ -31,6 +31,16 @@ end_header
 1.25e+1 -5e-1 1e-3
 0 1E+0 -2.5E-2
 3 0 1 2
+)"},
+        {"stl", R"(solid numeric
+facet normal 0 0 1
+outer loop
+vertex -1.25e+1 .5 -0
+vertex 1.25e+1 -5e-1 1e-3
+vertex 0 1E+0 -2.5E-2
+endloop
+endfacet
+endsolid numeric
 )"}};
     for (const auto& [extension, text] : numeric_fixtures) {
       auto filename = (directory / ("numeric." + extension)).string();
@@ -40,7 +50,22 @@ end_header
                                      {12.5f, -0.5f, 0.001f}, {0, 1, -0.025f}},
           "text float parsing changed");
       require(std::signbit(shape.positions[0].z), "negative zero was lost");
+      require(shape.triangles == std::vector<vec3i>{{0, 1, 2}},
+          "text mesh connectivity changed");
     }
+
+    auto malformed_stl      = (directory / "malformed.stl").string();
+    auto malformed_stl_text = numeric_fixtures.back().second;
+    malformed_stl_text.replace(malformed_stl_text.find("outer loop"),
+        std::string{"outer loop"}.size(), "outer invalid");
+    save_text(malformed_stl, malformed_stl_text);
+    auto malformed_stl_failed = false;
+    try {
+      (void)load_shape(malformed_stl);
+    } catch (const std::runtime_error&) {
+      malformed_stl_failed = true;
+    }
+    require(malformed_stl_failed, "invalid STL loop syntax was accepted");
 
     auto scene = scene_data{};
     scene.cameras.emplace_back();

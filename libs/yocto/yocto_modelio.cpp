@@ -2278,7 +2278,6 @@ bool load_stl(const string& filename, stl_model& stl, string& error,
         // next command
         if (!parse_value(str, cmd)) return parse_error();
         if (cmd != "loop") return parse_error();
-        return parse_error();
       } else if (cmd == "endloop") {
         if (!in_solid || !in_facet || !in_loop) return parse_error();
         in_loop = false;
