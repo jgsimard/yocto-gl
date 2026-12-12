@@ -5,7 +5,7 @@ physically-based graphics algorithms released under the MIT license.
 Yocto/GL is written in a deliberately data-oriented style for ease of
 development and use.
 Yocto/GL is split into small libraries to make code navigation easier.
-See each header file for documentation.
+See each module interface for documentation.
 
 - `yocto/yocto_math.{h}`: fixed-size vectors, matrices, rigid frames,
   transforms
@@ -13,32 +13,31 @@ See each header file for documentation.
   tone mapping functions, color grading, color maps, color spaces
 - `yocto/yocto_geometry.{h}`: rays, bounding boxes,
   geometry functions, ray-primitive intersection, point-primitive overlap
-- `yocto/yocto_noise.{h}`: Perlin noise
+- `yocto/yocto_modeling.cppm`: procedural noise, splines and modeling utilities
 - `yocto/yocto_sampling.{h}`: random number generation, generation of points
   and directions, Monte Carlo utilities
 - `yocto/yocto_shading.{h}`: evaluation and sampling of fresnel
   functions, bsdf lobes, transmittance lobes, phase functions
-- `yocto/yocto_image.{h,cpp}`: simple image data type, image resizing,
+- `yocto/yocto_image.{cppm,cpp}`: simple image data type, image resizing,
   tonemapping, color correction, procedural images, procedural sun-sky
-- `yocto/yocto_shape.{h,cpp}`: simple shape data structure, utilities 
+- `yocto/yocto_shape.{cppm,cpp}`: simple shape data structure, utilities
   for manipulating triangle meshes, quads meshes and line sets, computation of 
   normals and tangents, linear and Catmull-Clark subdivision, 
   procedural shapes generation, ray intersection and closest point queries
-- `yocto/yocto_scene.{h,cpp}`: scene representation and properties
+- `yocto/yocto_scene.{cppm,cpp}`: scene representation and properties
   evaluation
-- `yocto/yocto_bvh.{h,cpp}`: ray intersection and closest point queries
+- `yocto/yocto_bvh.{cppm,cpp}`: ray intersection and closest point queries
   of triangle meshes, quads meshes, line sets and instances scenes using a
   two-level bounding volume hierarchy
-- `yocto/yocto_trace.{h,cpp}`: path tracing of surfaces and hairs supporting
+- `yocto/yocto_trace.{cppm,cpp}`: path tracing of surfaces and hairs supporting
   area and environment illumination, microfacet GGX and subsurface scattering,
   multiple importance sampling
-- `yocto/yocto_sceneio.h`, `yocto/yocto_sceneio*.cpp`: image, shape and scene serialization
-- `yocto/yocto_modelio.{h,cpp}`: low-level parsing and writing for 
+- `yocto/yocto_sceneio.cppm`, `yocto/yocto_sceneio*.cpp`: image, shape and scene serialization
+- `yocto/yocto_modelio.{cppm,cpp}`: low-level parsing and writing for
   Ply, Obj, Stl formats
-- `yocto/yocto_pbrtio.{h,cpp}`: low-level parsing and writing for 
+- `yocto/yocto_pbrtio.{cppm,cpp}`: low-level parsing and writing for
   Pbrt format
-- `yocto/yocto_cli.{h}`: printing utilities and command line parsing
-- `yocto/yocto_parallel.h`: concurrency utilities (deprecated)
+- `yocto/yocto_cli.{cppm,cpp}`: printing utilities and command line parsing
 
 You can see Yocto/GL in action in the following applications written to
 test the library:
@@ -177,13 +176,14 @@ For the libc++ 21 package on this Linux machine, the working path is
 `/usr/lib/llvm-21/lib/libc++.modules.json`. After upgrading CMake, reconfigure
 with `--fresh` to refresh cached toolchain metadata.
 
-Each declaration fragment is included by its owning module in an exported
-C++ language-linkage block. Dependencies are expressed as module imports,
-so other components consume the existing types without parsing their headers
-again. The fragments remain the source of declarations and inline definitions,
-preserving type identity and the existing ABI. Public constants
-and subdivision templates have external inline linkage so importers can use
-them. All C++ targets build as C++26 modules. Ninja or Ninja Multi-Config is
+Host API declarations, types, templates, and inline definitions live directly
+in their owning `.cppm` interfaces. Compiled implementations remain in `.cpp`
+files, so implementation edits do not invalidate interface consumers. Exported
+C++ language-linkage blocks preserve type identity and the existing ABI.
+The five math/color/geometry/sampling/shading headers are shared with CUDA;
+three private I/O headers hold implementation helpers and JSON conversions.
+Public constants and subdivision templates have external inline linkage so
+importers can use them. All C++ targets build as C++26 modules. Ninja or Ninja Multi-Config is
 required for the standard-library modules.
 
 To compare compile times on your machine, run:

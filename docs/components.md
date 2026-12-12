@@ -33,10 +33,10 @@ graph is acyclic: the modeling interface imports the shape interface, and
 the implementation imports both. `yocto_modeling` is a CMake link alias for
 `yocto_shape`; use `yocto_shape` when selecting a build target.
 
-The inline graphics headers remain together in `yocto.math`, preserving the
-explicit math implementations and their shared types. Standard-library modules
-are built once per configuration. The split does not change optimization flags
-or third-party sources.
+The CUDA-shared inline graphics headers and the host animation API belong to
+`yocto.math`, preserving the explicit math implementations and their shared
+types. Standard-library modules are built once per configuration. The split
+does not change optimization flags or third-party sources.
 
 ## Using a component
 
@@ -83,9 +83,20 @@ and `yimalpha` do not use that component. The default `all` target and the
 umbrella still build every component; this split principally helps selective
 builds and limits rebuilds after changes to unrelated interfaces.
 
-Each public declaration fragment is included by one provider. Host consumers
-and implementations use named imports. The inline math headers retain their
-existing includes for the separate CUDA C++17 device source.
+Host API declarations, types, templates, and inline definitions are written
+directly in their `.cppm` providers. Non-inline implementations remain in
+`.cpp` files. Host consumers and implementations use named imports.
+
+The remaining library headers have two specific roles:
+
+- `yocto_math.h`, `yocto_color.h`, `yocto_geometry.h`, `yocto_sampling.h`, and
+  `yocto_shading.h` share inline code with the CUDA C++17 device source.
+- `yocto_fileio_internal.h`, `yocto_sceneio_internal.h`, and
+  `yocto_sceneio_json.h` share private implementation helpers. The JSON
+  dependency remains outside public module interfaces.
+
+The 19 redundant host API headers have been removed. Optional backend guards
+still select OpenGL and CUDA APIs; the host build uses modules exclusively.
 
 ## Verification
 
@@ -100,12 +111,21 @@ These four tests pass with Clang/libstdc++, Clang/libc++, GCC 15, and Clang with
 OpenGL enabled. CUDA/OptiX, Embree, OIDN, macOS, and Windows configurations
 have not been run locally for this change.
 
+After moving declarations into `.cppm`, touching `yocto_cli.cpp` rebuilds only
+its implementation object and relinks `ytonemap`. Touching `yocto_cli.cppm`
+rebuilds the interface, its implementation, and the app importing it. Neither
+change recompiles image or math components. All 19 moved API bodies match
+their former headers after removing guards and redundant includes.
+
 Help output and exit status match the baseline for all nine apps. The
 `features1` scene at resolution 16, one sample, two bounces, without parallelism
 produces byte-identical PNG output. Tonemapping a checker preset to 16 by 16
 also produces byte-identical output.
 
 ## Build measurements
+
+These component-split measurements predate moving host declarations directly
+into `.cppm` files; their original source fingerprints and samples are retained.
 
 Measured on December 12, 2026, with Clang 21.1.8, libstdc++ 16, CMake 4.5.1,
 Ninja 1.13.2, and eight build jobs on a Ryzen 7 9700X. Both snapshots use C++26
@@ -170,3 +190,24 @@ python3 scripts/benchmark-builds.py \
 
 Omit `--target` to measure the full default build. The app-edit scenario tracks
 the selected app; for the default full build it tracks `ytrace.cpp`.
+
+## Direct interface layout measurements
+
+Moving the 19 host API headers into their owning module interfaces preserves
+the existing build graph. Comparing that cleanup with the preceding component
+layout, using the same machine, toolchain, eight jobs, and three-run medians
+for `ytonemap` with OpenGL disabled:
+
+| Scenario | Header fragments | Direct `.cppm` interfaces |
+| --- | ---: | ---: |
+| Clean build | 2.810 s | 2.789 s |
+| No-op build | 0.006 s | 0.006 s |
+| App source edit | 0.377 s | 0.383 s |
+| Math header edit | 0.774 s | 0.776 s |
+
+Compile time is essentially unchanged. Scene and JSON implementation edits
+remain no-op builds for this image app. The cleanup removes the redundant
+header layer while retaining the implementation rebuild isolation checked
+above. The [raw samples](interface-layout-build-times.json) include commands
+and source fingerprints; local logs and isolated source copies are under
+`build/benchmark-interface-layout/`.

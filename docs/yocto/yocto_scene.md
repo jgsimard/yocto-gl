@@ -2,7 +2,7 @@
 
 Yocto/Scene define a simple scene representation, and related utilities,
 used in the Yocto/GL path tracer and for scene IO.
-Yocto/Scene is implemented in `yocto_scene.h` and `yocto_scene.cpp`.
+Yocto/Scene is implemented in `yocto_scene.cppm` and `yocto_scene.cpp`.
 
 ## Scene representation
 

@@ -3,7 +3,7 @@
 Yocto/Cli is a collection of utilities used in writing command-line
 applications, including parsing command line arguments, printing values,
 and timers.
-Yocto/Cli is implemented in `yocto_cli.h`.
+Yocto/Cli is implemented in `yocto_cli.cppm`.
 
 ## Printing values
 

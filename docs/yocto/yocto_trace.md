@@ -1,7 +1,7 @@
 # Yocto/Trace: Path tracing
 
 Yocto/Trace is a simple path tracer written on the Yocto/Scene model.
-Yocto/Trace is implemented in `yocto_trace.h` and `yocto_trace.cpp`.
+Yocto/Trace is implemented in `yocto_trace.cppm` and `yocto_trace.cpp`.
 
 ## Rendering features
 

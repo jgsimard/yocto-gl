@@ -2,7 +2,7 @@
 
 Yocto/ModelIO is a collection of utilities for loading and saving scenes
 in the Pbrt format.
-Yocto/PbrtIO is implemented in `yocto_pbrtio.h` and `yocto_pbrtio.cpp`,
+Yocto/PbrtIO is implemented in `yocto_pbrtio.cppm` and `yocto_pbrtio.cpp`,
 and depends on `fast_float.h`.
 
 ## Pbrt models

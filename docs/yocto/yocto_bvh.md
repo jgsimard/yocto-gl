@@ -2,7 +2,7 @@
 
 Yocto/Bvh provides ray-intersection and point-overlap queries accelerated
 using a two-level BVH or wrapping Intel's Embree.
-Yocto/Bvh is implemented in `yocto_bvh.h` and `yocto_bvh.cpp`.
+Yocto/Bvh is implemented in `yocto_bvh.cppm` and `yocto_bvh.cpp`.
 
 ## BVH representation
 

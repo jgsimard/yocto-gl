@@ -2,7 +2,7 @@
 // # Yocto/CuTrace: Path tracing on Cuda/Optix
 //
 // Yocto/CuTrace is a simple path tracer written on the Yocto/Scene model.
-// Yocto/CuTrace is implemented in `yocto_cutrace.h`, `yocto_cutrace.cpp`,
+// Yocto/CuTrace is implemented in `yocto_cutrace.cppm`, `yocto_cutrace.cpp`,
 // and `yocto_cutrace.cu`.
 // This library includes a stand-alone implementaton of the PCG32 random number
 // generator by M.E. O'Neill.

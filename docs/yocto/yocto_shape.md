@@ -2,7 +2,7 @@
 
 Yocto/Shape is a collection of utilities for manipulating shapes in 3D
 graphics, with a focus on triangle and quad meshes.
-Yocto/Shape is implemented in `yocto_shape.h` and `yocto_shape.cpp`.
+Yocto/Shape is implemented in `yocto_shape.cppm` and `yocto_shape.cpp`.
 
 ## Shape representation
 
