@@ -9,15 +9,18 @@ from pcons.core.errors import ConfigureError
 
 from scripts.pcons_backends import cuda_backend, gui_backend, sdk_library
 from scripts.pcons_dependencies import dependencies
+from scripts.pcons_llvm import llvm_toolchain
 
 project = Project("yocto_gl")
 platform = get_platform()
 toolchain = get_var("TOOLCHAIN", "msvc" if platform.is_windows else "llvm")
-if toolchain not in ("llvm", "gcc", "msvc", "clang-cl"):
-    raise ConfigureError("TOOLCHAIN must be llvm, gcc, msvc, or clang-cl")
+if toolchain not in ("llvm", "msvc", "clang-cl"):
+    raise ConfigureError("TOOLCHAIN must be llvm, msvc, or clang-cl")
 msvc = toolchain in ("msvc", "clang-cl")
-env = project.Environment(toolchain=toolchain)
-defaults = {"llvm": ("clang-21", "clang++-21"), "gcc": ("gcc-15", "g++-15")}
+env = project.Environment(
+    toolchain=llvm_toolchain() if toolchain == "llvm" else toolchain
+)
+defaults = {"llvm": ("clang-21", "clang++-21")}
 cc, cxx = defaults.get(toolchain, (str(env.cc.cmd), str(env.cxx.cmd)))
 env.cc.cmd = get_var("CC", cc if shutil.which(cc) else str(env.cc.cmd))
 env.cxx.cmd = get_var("CXX", cxx if shutil.which(cxx) else str(env.cxx.cmd))
@@ -72,14 +75,22 @@ host.cxx.defines.extend(
 if platform.is_linux:
     host.link.libs.extend(["pthread", "m"])
     host.link.flags.append("-Wl,--as-needed")
-if platform.is_macos:
+    if toolchain == "llvm":
+        host.link.flags.append("-fuse-ld=lld")
+if toolchain == "llvm":
     host.cxx.flags.extend(
         [
             "-Wall",
+            "-Wextra",
+            "-Wpedantic",
             "-Wconversion",
-            "-Wno-sign-conversion",
-            "-Wno-implicit-float-conversion",
-            "-Wno-unused-variable",
+            "-Wshadow",
+            "-Wnon-virtual-dtor",
+            "-Woverloaded-virtual",
+            "-Wformat=2",
+            "-Wimplicit-fallthrough",
+            "-Wnull-dereference",
+            "-fmodules-reduced-bmi",
         ]
     )
 components = {}
@@ -137,10 +148,6 @@ component(
     ["yocto_pbrtio_detail.cppm", "yocto_pbrtio_load.cpp", "yocto_pbrtio_save.cpp"],
     ["modelio"],
 )
-if toolchain == "llvm":
-    # Keep the split I/O helper modules' serialized interfaces small.
-    for name in ("modelio", "pbrtio"):
-        components[name].private.compile_flags.append("-fmodules-reduced-bmi")
 component(
     "imageio",
     ["yocto_sceneio_image.cpp"],

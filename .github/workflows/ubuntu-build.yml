@@ -7,12 +7,10 @@ jobs:
     runs-on: ubuntu-26.04
     strategy:
       matrix:
-        toolchain: [llvm, gcc]
         opengl: ['OFF', 'ON']
         variant: [release]
         include:
-          - toolchain: gcc
-            opengl: 'OFF'
+          - opengl: 'OFF'
             variant: debug
     steps:
       - uses: actions/checkout@v4
@@ -22,9 +20,9 @@ jobs:
       - name: dependencies
         run: |
           sudo apt-get update
-          sudo apt-get install -y clang-21 clang-tools-21 libc++-21-dev libc++abi-21-dev g++-15 libgl1-mesa-dev libxrandr-dev libxinerama-dev libxcursor-dev libxi-dev libxext-dev
+          sudo apt-get install -y clang-21 clang-tools-21 lld-21 libc++-21-dev libc++abi-21-dev libgl1-mesa-dev libxrandr-dev libxinerama-dev libxcursor-dev libxi-dev libxext-dev
       - name: build
         run: |
-          uv run --locked pcons -B build/ci --variant ${{ matrix.variant }} TOOLCHAIN=${{ matrix.toolchain }} YOCTO_OPENGL=${{ matrix.opengl }} CONAN_INSTALL_SYSTEM_DEPS=ON
+          uv run --locked pcons -B build/ci --variant ${{ matrix.variant }} TOOLCHAIN=llvm YOCTO_OPENGL=${{ matrix.opengl }} CONAN_INSTALL_SYSTEM_DEPS=ON
       - name: test
         run: uv run --locked pcons test -B build/ci --no-build -V

@@ -68,7 +68,7 @@ def main():
         help='Command prefix, e.g. "python -m pcons"',
     )
     parser.add_argument("--ninja", default="ninja")
-    parser.add_argument("--toolchain", choices=("llvm", "gcc"), default="llvm")
+    parser.add_argument("--toolchain", choices=("llvm",), default="llvm")
     parser.add_argument("--cc")
     parser.add_argument("--cxx")
     parser.add_argument(
@@ -95,8 +95,8 @@ def main():
         or not (repo / "apps" / f"{args.target}.cpp").is_file()
     ):
         parser.error("--target must name a CPU app")
-    cc = args.cc or ("clang-21" if args.toolchain == "llvm" else "gcc-15")
-    cxx = args.cxx or ("clang++-21" if args.toolchain == "llvm" else "g++-15")
+    cc = args.cc or "clang-21"
+    cxx = args.cxx or "clang++-21"
     pcons = shlex.split(args.pcons)
     if not pcons:
         parser.error("--pcons cannot be empty")

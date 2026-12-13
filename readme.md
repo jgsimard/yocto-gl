@@ -102,8 +102,8 @@ with the chosen one.
 ## Compilation
 
 Yocto/GL uses C++26 named modules, Python 3.14, pcons 0.34.0, and Ninja 1.11 or newer.
-Install uv and Clang 21 with libc++ module sources, GCC 15 with libstdc++ module
-sources, or a current MSVC toolchain on Windows.
+Install uv and Clang 21 with libc++ module sources and lld, or a current MSVC
+toolchain on Windows.
 
 uv manages the Python 3.14 tools in the local `.venv`, using `pyproject.toml`
 and `uv.lock`. Builds use automatic parallelism; pass `-j N` to override it.
@@ -141,7 +141,6 @@ development packages through sudo; otherwise it checks and reports them.
 ```sh
 uv run pcons -B build/cpu YOCTO_OPENGL=OFF ytonemap
 uv run pcons -B build/debug --variant debug YOCTO_OPENGL=OFF
-uv run pcons -B build/gcc TOOLCHAIN=gcc YOCTO_OPENGL=OFF
 ```
 
 The library exports focused modules for math, images, shapes, scenes,

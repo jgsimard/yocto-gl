@@ -77,7 +77,7 @@ def gui_backend(project, env, packages):
     if get_platform().is_macos:
         backend.add_sources(["libs/yocto/ext/glfw_cocoa.m"])
     backend.set_option("pic", False)
-    backend.public.include_dirs.append(bindings)
+    backend.public.system_include_dirs.append(bindings)
     backend.link(*(packages[name] for name in ("imgui", "glfw3", "glad")))
     return [backend, packages["glad"]]
 
