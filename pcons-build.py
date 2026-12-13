@@ -172,11 +172,16 @@ if features["CUDA"]:
     components["cutrace"].link(*cuda)
     if features["DENOISE"]:
         components["cutrace"].link_private(oidn)
-component("gui", ["yocto_gui.cpp"], ["image"])
+component(
+    "gui",
+    ["yocto_gui.cpp", *(["yocto_gui_gl.cppm"] if features["OPENGL"] else [])],
+    ["image"],
+)
+component("rendergui", ["yocto_rendergui.cpp"], ["gui", "trace"])
 if features["OPENGL"]:
-    components["gui"].link(components["trace"])
-    components["gui"].link_private(
-        components["cutrace"], components["cli"], *gui_backend(project, env, packages)
+    components["gui"].link_private(*gui_backend(project, env, packages))
+    components["rendergui"].link_private(
+        components["cutrace"], components["cli"], packages["glad"]
     )
 project.Alias("yocto_modeling", components["shape"])
 umbrella = project.StaticLibrary("yocto", host, sources=["libs/yocto/yocto.cppm"])
@@ -186,8 +191,8 @@ umbrella.link(*components.values())
 app_dependencies = {
     "ytonemap": ("imageio", "cli", "gui"),
     "ycolorgrade": ("imageio", "cli", "gui"),
-    "ytrace": ("sceneio", "trace", "cli", "gui"),
-    "yview": ("sceneio", "gui", "cli"),
+    "ytrace": ("sceneio", "trace", "cli", "rendergui"),
+    "yview": ("sceneio", "rendergui", "cli"),
     "yimdiff": ("imageio", "cli"),
     "yimalpha": ("imageio", "cli"),
     "yconvert": ("sceneio", "cli"),
@@ -196,7 +201,7 @@ app_dependencies = {
 }
 apps = {}
 if features["CUDA"]:
-    app_dependencies["ycutrace"] = ("sceneio", "cutrace", "cli", "gui")
+    app_dependencies["ycutrace"] = ("sceneio", "cutrace", "cli", "rendergui")
 if get_var("YOCTO_APPS", True):
     for name, required_components in app_dependencies.items():
         app = project.Program(name, host, sources=[f"apps/{name}.cpp"])

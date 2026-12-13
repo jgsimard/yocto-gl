@@ -28,7 +28,7 @@
 
 import std;
 import yocto.sceneio;
-import yocto.gui;
+import yocto.rendergui;
 import yocto.cli;
 
 using namespace yocto;

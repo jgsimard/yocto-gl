@@ -30,7 +30,7 @@ import std;
 import yocto.sceneio;
 import yocto.trace;
 import yocto.cli;
-import yocto.gui;
+import yocto.rendergui;
 
 using namespace yocto;
 using namespace std::string_literals;

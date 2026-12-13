@@ -20,3 +20,4 @@ export import yocto.modelio;
 export import yocto.pbrtio;
 export import yocto.cutrace;
 export import yocto.gui;
+export import yocto.rendergui;
