@@ -502,7 +502,7 @@ void show_trace_gui(const string& title, const string& name, scene_data& scene,
   render_cancel();
 }
 
-#if YOCTO_CUDA
+#ifdef YOCTO_CUDA
 
 // Open a window and show an scene via path tracing
 void show_cutrace_gui(const string& title, const string& name,
@@ -1085,11 +1085,11 @@ static void set_shape(glscene_shape& glshape, const shape_data& shape) {
       if constexpr (sizeof(def) == sizeof(float))
         glVertexAttrib1f(location, (float)def);
       if constexpr (sizeof(def) == sizeof(vec2f))
-        glVertexAttrib2fv(location, (float*)&def.x);
+        glVertexAttrib2fv(location, &def.x);
       if constexpr (sizeof(def) == sizeof(vec3f))
-        glVertexAttrib3fv(location, (float*)&def.x);
+        glVertexAttrib3fv(location, &def.x);
       if constexpr (sizeof(def) == sizeof(vec4f))
-        glVertexAttrib4fv(location, (float*)&def.x);
+        glVertexAttrib4fv(location, &def.x);
     } else {
       if (!buffer || (int)data.size() != num) {
         if (buffer) glDeleteBuffers(1, &buffer);

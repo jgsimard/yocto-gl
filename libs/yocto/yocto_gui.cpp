@@ -597,7 +597,7 @@ void show_gui_window(vec2i size, const string& title,
   glfwWindowHint(GLFW_CONTEXT_VERSION_MAJOR, 3);
   glfwWindowHint(GLFW_CONTEXT_VERSION_MINOR, 3);
   glfwWindowHint(GLFW_OPENGL_PROFILE, GLFW_OPENGL_CORE_PROFILE);
-#if __APPLE__
+#ifdef __APPLE__
   glfwWindowHint(GLFW_OPENGL_FORWARD_COMPAT, GL_TRUE);
 #endif
 
@@ -1316,7 +1316,6 @@ bool draw_gui_param(const string& name, glwidgets_param& param) {
                    param.minmaxf.x, param.minmaxf.y) &&
                !param.readonly;
       }
-      break;
     case glwidgets_param_type::value2f:
       if (param.minmaxf.x == param.minmaxf.y) {
         return draw_gui_dragger(name.c_str(), param.readonly
@@ -1329,7 +1328,6 @@ bool draw_gui_param(const string& name, glwidgets_param& param) {
                    param.minmaxf.x, param.minmaxf.y) &&
                !param.readonly;
       }
-      break;
     case glwidgets_param_type::value3f:
       if (param.color) {
         return draw_gui_coloredit(name.c_str(), param.readonly
@@ -1347,7 +1345,6 @@ bool draw_gui_param(const string& name, glwidgets_param& param) {
                    param.minmaxf.y) &&
                !param.readonly;
       }
-      break;
     case glwidgets_param_type::value4f:
       if (param.color) {
         return draw_gui_coloredit(name.c_str(), param.readonly
@@ -1365,7 +1362,6 @@ bool draw_gui_param(const string& name, glwidgets_param& param) {
                    param.minmaxf.x, param.minmaxf.y) &&
                !param.readonly;
       }
-      break;
     case glwidgets_param_type::value1i:
       if (!param.labels.empty()) {
         return draw_gui_combobox(name.c_str(),
@@ -1382,7 +1378,6 @@ bool draw_gui_param(const string& name, glwidgets_param& param) {
                    param.minmaxi.x, param.minmaxi.y) &&
                !param.readonly;
       }
-      break;
     case glwidgets_param_type::value2i:
       if (param.minmaxi.x == param.minmaxi.y) {
         return draw_gui_dragger(name.c_str(), param.readonly
@@ -1395,7 +1390,6 @@ bool draw_gui_param(const string& name, glwidgets_param& param) {
                    param.minmaxi.x, param.minmaxi.y) &&
                !param.readonly;
       }
-      break;
     case glwidgets_param_type::value3i:
       if (param.minmaxi.x == param.minmaxi.y) {
         return draw_gui_dragger(name.c_str(), param.readonly
@@ -1408,7 +1402,6 @@ bool draw_gui_param(const string& name, glwidgets_param& param) {
                    param.minmaxi.x, param.minmaxi.y) &&
                !param.readonly;
       }
-      break;
     case glwidgets_param_type::value4i:
       if (param.minmaxi.x == param.minmaxi.y) {
         return draw_gui_dragger(name.c_str(), param.readonly
@@ -1421,7 +1414,6 @@ bool draw_gui_param(const string& name, glwidgets_param& param) {
                    param.minmaxi.x, param.minmaxi.y) &&
                !param.readonly;
       }
-      break;
     case glwidgets_param_type::value1s:
       if (!param.labels.empty()) {
         return draw_gui_combobox(name.c_str(),
@@ -1432,7 +1424,6 @@ bool draw_gui_param(const string& name, glwidgets_param& param) {
                    name.c_str(), param.readonly ? copy.values : param.values) &&
                !param.readonly;
       }
-      break;
     case glwidgets_param_type::value1b:
       if (!param.labels.empty()) {
         // maybe we should implement something different here
@@ -1444,7 +1435,6 @@ bool draw_gui_param(const string& name, glwidgets_param& param) {
                    name.c_str(), param.readonly ? copy.valueb : param.valueb) &&
                !param.readonly;
       }
-      break;
     default: return false;
   }
 }

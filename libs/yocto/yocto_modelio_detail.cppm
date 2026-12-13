@@ -146,7 +146,8 @@ inline bool save_binary(
 
 // Make a path from a utf8 string
 inline std::filesystem::path to_path(const string& filename) {
-  auto filename8 = std::u8string((char8_t*)filename.data(), filename.size());
+  auto filename8 = std::u8string(
+      (const char8_t*)filename.data(), filename.size());
   return std::filesystem::path(filename8);
 }
 
@@ -231,7 +232,7 @@ inline void format_value(string& str, T value) {
         buffer.data(), buffer.data() + buffer.size(), value);
     str.append(buffer.data(), result.ptr);
 #else
-    auto len = snprintf(buffer.data(), buffer.size(), "%.9g", value);
+    auto len = snprintf(buffer.data(), buffer.size(), "%.9g", (double)value);
     str.append(buffer.begin(), buffer.begin() + len);
 #endif
   } else if constexpr (std::is_same_v<T, double>) {
@@ -389,9 +390,10 @@ template <typename T>
 template <typename T>
 inline void write_value(vector<byte>& data, const T& value) {
   if constexpr (sizeof(T) == 1) {
-    data.push_back(*(byte*)&value);
+    data.push_back(*(const byte*)&value);
   } else {
-    data.insert(data.end(), (byte*)(&value), (byte*)(&value) + sizeof(T));
+    data.insert(
+        data.end(), (const byte*)(&value), (const byte*)(&value) + sizeof(T));
   }
 }
 

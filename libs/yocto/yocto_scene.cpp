@@ -831,7 +831,6 @@ int add_environment(scene_data& scene, const string& name, const frame3f& frame,
     vec3f emission, int emission_tex) {
   return add_environment(scene, name,
       {.frame = frame, .emission = emission, .emission_tex = emission_tex});
-  return (int)scene.environments.size() - 1;
 }
 
 // Scene creation helpers

@@ -102,7 +102,8 @@ inline bool save_text(
 
 // Make a path from a utf8 string
 inline std::filesystem::path to_path(const string& filename) {
-  auto filename8 = std::u8string((char8_t*)filename.data(), filename.size());
+  auto filename8 = std::u8string(
+      (const char8_t*)filename.data(), filename.size());
   return std::filesystem::path(filename8);
 }
 
@@ -271,7 +272,7 @@ inline void format_value(string& str, T value) {
         buffer.data(), buffer.data() + buffer.size(), value);
     str.append(buffer.data(), result.ptr);
 #else
-    auto len = snprintf(buffer.data(), buffer.size(), "%.9g", value);
+    auto len = snprintf(buffer.data(), buffer.size(), "%.9g", (double)value);
     str.append(buffer.data(), buffer.data() + len);
 #endif
   } else if constexpr (std::is_same_v<T, double>) {

@@ -33,6 +33,14 @@ int main() {
     require(
         elapsed_formatted(timer) == "01:02:03.004", "timer formatting changed");
 
+    for (auto sampler :
+        {trace_sampler_type::pathtest, trace_sampler_type::lightsampling}) {
+      auto params    = trace_params{};
+      params.sampler = sampler;
+      require(
+          is_sampler_lit(params), "light-sampling renderer was not recognized");
+    }
+
     auto scene        = module_client_scene();
     auto params       = trace_params{};
     params.resolution = 8;

@@ -26,7 +26,7 @@
 // SOFTWARE.
 //
 
-#if YOCTO_CUDA
+#ifdef YOCTO_CUDA
 
 // do not reorder
 #include <cuda.h>
@@ -1045,7 +1045,7 @@ image_data get_denoised_image(const cutrace_state& state) {
   return image;
 }
 void get_denoised_image(image_data& image, const cutrace_state& state) {
-#if YOCTO_DENOISE
+#ifdef YOCTO_DENOISE
   // Create an Intel Open Image Denoise device
   oidn::DeviceRef device = oidn::newDevice();
   device.commit();

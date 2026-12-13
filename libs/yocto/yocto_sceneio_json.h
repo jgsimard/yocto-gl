@@ -186,7 +186,7 @@ inline yyjson_mut_val* write_json_value(yyjson_mut_doc* doc, int value) {
   return yyjson_mut_sint(doc, value);
 }
 inline yyjson_mut_val* write_json_value(yyjson_mut_doc* doc, float value) {
-  return yyjson_mut_real(doc, value);
+  return yyjson_mut_real(doc, (double)value);
 }
 inline yyjson_mut_val* write_json_value(
     yyjson_mut_doc* doc, const string& value) {

@@ -9,7 +9,8 @@ namespace yocto::fileio_detail {
 
 // Make a path from a utf8 string
 inline std::filesystem::path to_path(const string& filename) {
-  auto filename8 = std::u8string((char8_t*)filename.data(), filename.size());
+  auto filename8 = std::u8string(
+      (const char8_t*)filename.data(), filename.size());
   return std::filesystem::path(filename8);
 }
 

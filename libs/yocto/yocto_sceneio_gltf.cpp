@@ -47,8 +47,8 @@ namespace yocto::sceneio_detail {
 static void save_binshape(const string& filename, const shape_data& shape) {
   auto write_values = [](vector<byte>& buffer, const auto& values) {
     if (values.empty()) return;
-    buffer.insert(buffer.end(), (byte*)values.data(),
-        (byte*)values.data() + values.size() * sizeof(values.front()));
+    buffer.insert(buffer.end(), (const byte*)values.data(),
+        (const byte*)values.data() + values.size() * sizeof(values.front()));
   };
 
   auto buffer = vector<byte>{};

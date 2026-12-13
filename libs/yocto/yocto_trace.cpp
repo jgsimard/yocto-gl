@@ -1432,7 +1432,7 @@ static trace_result trace_falsecolor(const scene_data& scene,
         material.emission = {0.2f, 0.2f, 0.2f};
       result = material.emission * abs(dot(-ray.d, normal));
       break;
-    } break;
+    }
     default: result = {0, 0, 0};
   }
 
@@ -1457,7 +1457,6 @@ static sampler_func get_trace_sampler_func(const trace_params& params) {
     case trace_sampler_type::falsecolor: return trace_falsecolor;
     default: {
       throw std::runtime_error("sampler unknown");
-      return nullptr;
     }
   }
 }
@@ -1465,6 +1464,8 @@ static sampler_func get_trace_sampler_func(const trace_params& params) {
 // Check is a sampler requires lights
 bool is_sampler_lit(const trace_params& params) {
   switch (params.sampler) {
+    case trace_sampler_type::pathtest: return true;
+    case trace_sampler_type::lightsampling: return true;
     case trace_sampler_type::path: return true;
     case trace_sampler_type::pathdirect: return true;
     case trace_sampler_type::pathmis: return true;
@@ -1474,7 +1475,6 @@ bool is_sampler_lit(const trace_params& params) {
     case trace_sampler_type::falsecolor: return false;
     default: {
       throw std::runtime_error("sampler unknown");
-      return false;
     }
   }
 }
@@ -1746,7 +1746,7 @@ image<vec4f> get_denoised_image(const trace_state& state) {
   return image;
 }
 void get_denoised_image(image<vec4f>& image, const trace_state& state) {
-#if YOCTO_DENOISE
+#ifdef YOCTO_DENOISE
   // Create an Intel Open Image Denoise device
   oidn::DeviceRef device = oidn::newDevice();
   device.commit();
@@ -1800,7 +1800,7 @@ void denoise_image(image<vec4f>& denoised, const image<vec4f>& render,
   check_image(denoised, render.size());
   check_image(albedo, render.size());
   check_image(normal, render.size());
-#if YOCTO_DENOISE
+#ifdef YOCTO_DENOISE
   // set image
   denoised = render;
 

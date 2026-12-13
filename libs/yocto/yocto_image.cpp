@@ -156,7 +156,7 @@ image<vec4f> resize_image(const image<vec4f>& img, vec2i resize) {
     resize.x = (int)round((float)(resize.y * (double)size.x / (double)size.y));
   }
   auto res = image<vec4f>{resize};
-  stbir_resize_float_linear((float*)img.data(), size.x, size.y,
+  stbir_resize_float_linear((const float*)img.data(), size.x, size.y,
       (int)(sizeof(vec4f) * (unsigned long)size.x), (float*)res.data(),
       resize.x, resize.y, (int)(sizeof(vec4f) * (unsigned long)resize.x),
       STBIR_RGBA);
@@ -173,7 +173,7 @@ image<vec4b> resize_image(const image<vec4b>& img, vec2i resize) {
     resize.x = (int)round((float)(resize.y * (double)size.x / (double)size.y));
   }
   auto res = image<vec4b>{resize};
-  stbir_resize_uint8_linear((byte*)img.data(), size.x, size.y,
+  stbir_resize_uint8_linear((const byte*)img.data(), size.x, size.y,
       (int)(sizeof(vec4b) * (unsigned long)size.x), (byte*)res.data(), resize.x,
       resize.y, (int)(sizeof(vec4b) * (unsigned long)resize.x), STBIR_RGBA);
   return res;
@@ -325,11 +325,11 @@ image<vec4f> make_colormapramp(vec2i size, float scale) {
     uv *= scale;
     uv -= vec2f{(float)(int)uv.x, (float)(int)uv.y};
     auto rgb = vec3f{0, 0, 0};
-    if (uv.y < 0.25) {
+    if (uv.y < 0.25f) {
       rgb = colormap(uv.x, colormap_type::viridis);
-    } else if (uv.y < 0.50) {
+    } else if (uv.y < 0.50f) {
       rgb = colormap(uv.x, colormap_type::plasma);
-    } else if (uv.y < 0.75) {
+    } else if (uv.y < 0.75f) {
       rgb = colormap(uv.x, colormap_type::magma);
     } else {
       rgb = colormap(uv.x, colormap_type::inferno);

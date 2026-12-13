@@ -234,8 +234,8 @@ inline float luminance(vec3f a) {
 
 // sRGB non-linear curve
 inline float srgb_to_rgb(float srgb) {
-  return (srgb <= 0.04045) ? srgb / 12.92f
-                           : pow((srgb + 0.055f) / (1.0f + 0.055f), 2.4f);
+  return (srgb <= 0.04045f) ? srgb / 12.92f
+                            : pow((srgb + 0.055f) / (1.0f + 0.055f), 2.4f);
 }
 inline float rgb_to_srgb(float rgb) {
   return (rgb <= 0.0031308f) ? 12.92f * rgb

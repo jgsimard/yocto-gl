@@ -1041,12 +1041,12 @@ struct pbrt_medium {
     get_texture(command.values, "Kt", transmission, transmission_map,
         array<float, 3>{0, 0, 0});
     if (std::max(transmission[0], std::max(transmission[1], transmission[2])) >
-        0.1) {
+        0.1f) {
       pmaterial.type      = pbrt_mtype::thinglass;
       pmaterial.color     = transmission;
       pmaterial.color_tex = transmission_map;
     } else if (std::max(specular[0], std::max(specular[1], specular[2])) >
-               0.1) {
+               0.1f) {
       pmaterial.type      = pbrt_mtype::plastic;
       pmaterial.color     = diffuse;
       pmaterial.color_tex = diffuse_map;
@@ -1083,7 +1083,7 @@ struct pbrt_medium {
     //   return parse_error();
     // get_scalar(command.values, "eta", pmaterial.ior, 1.5))
     //   return parse_error();
-    // get_roughness(command.values, pmaterial.roughness, 0.1))
+    // get_roughness(command.values, pmaterial.roughness, 0.1f))
     //   return parse_error();
   } else if (command.type == "diffusetransmission") {
     // not well supported yet

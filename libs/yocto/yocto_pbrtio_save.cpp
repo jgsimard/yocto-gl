@@ -94,7 +94,8 @@ static pbrt_value make_pbrt_value(const string& name,
   auto pbrt     = pbrt_value{};
   pbrt.name     = name;
   pbrt.type     = type;
-  pbrt.vector1i = {(int*)val.data(), (int*)val.data() + val.size() * 3};
+  pbrt.vector1i = {
+      (const int*)val.data(), (const int*)val.data() + val.size() * 3};
   return pbrt;
 }
 

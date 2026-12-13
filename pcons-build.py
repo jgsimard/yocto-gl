@@ -90,6 +90,13 @@ if toolchain == "llvm":
             "-Wformat=2",
             "-Wimplicit-fallthrough",
             "-Wnull-dereference",
+            "-Wcast-align",
+            "-Wcast-qual",
+            "-Wdouble-promotion",
+            "-Wswitch-enum",
+            "-Wunreachable-code-aggressive",
+            "-Wundef",
+            "-Werror",
             "-fmodules-reduced-bmi",
         ]
     )

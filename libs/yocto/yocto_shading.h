@@ -873,7 +873,7 @@ inline float sample_refractive_pdf(
 // Evaluate a delta refraction BRDF lobe.
 inline vec3f eval_refractive(
     float ior, vec3f normal, vec3f outgoing, vec3f incoming) {
-  if (abs(ior - 1) < 1e-3)
+  if (abs(ior - 1) < 1e-3f)
     return dot(normal, incoming) * dot(normal, outgoing) <= 0 ? vec3f{1, 1, 1}
                                                               : vec3f{0, 0, 0};
   auto entering  = dot(normal, outgoing) >= 0;
@@ -890,7 +890,7 @@ inline vec3f eval_refractive(
 // Sample a delta refraction BRDF lobe.
 inline vec3f sample_refractive(
     float ior, vec3f normal, vec3f outgoing, float rnl) {
-  if (abs(ior - 1) < 1e-3) return -outgoing;
+  if (abs(ior - 1) < 1e-3f) return -outgoing;
   auto entering  = dot(normal, outgoing) >= 0;
   auto up_normal = entering ? normal : -normal;
   auto rel_ior   = entering ? ior : (1 / ior);
@@ -904,7 +904,7 @@ inline vec3f sample_refractive(
 // Pdf for delta refraction BRDF lobe sampling.
 inline float sample_refractive_pdf(
     float ior, vec3f normal, vec3f outgoing, vec3f incoming) {
-  if (abs(ior - 1) < 1e-3)
+  if (abs(ior - 1) < 1e-3f)
     return dot(normal, incoming) * dot(normal, outgoing) < 0 ? 1.0f : 0.0f;
   auto entering  = dot(normal, outgoing) >= 0;
   auto up_normal = entering ? normal : -normal;

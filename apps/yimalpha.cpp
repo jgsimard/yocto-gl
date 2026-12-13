@@ -68,7 +68,7 @@ void run(const vector<string>& args) {
   for (auto idx : range(source.size())) {
     auto calpha = alpha[idx];
     auto alpha_ = from_color   ? mean(xyz(calpha))
-                  : from_black ? (mean(xyz(calpha)) > 0.01 ? 1.0f : 0.0f)
+                  : from_black ? (mean(xyz(calpha)) > 0.01f ? 1.0f : 0.0f)
                                : calpha.w;
     if (to_color) {
       out[idx] = {alpha_, alpha_, alpha_, alpha_};

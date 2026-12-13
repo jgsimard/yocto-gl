@@ -87,11 +87,11 @@ scene_data load_obj_scene(const string& filename, bool noparallel) {
     material.type         = material_type::gltfpbr;
     material.emission     = to_math(omaterial.emission);
     material.emission_tex = omaterial.emission_tex;
-    if (max(to_math(omaterial.transmission)) > 0.1) {
+    if (max(to_math(omaterial.transmission)) > 0.1f) {
       material.type      = material_type::transparent;
       material.color     = to_math(omaterial.transmission);
       material.color_tex = omaterial.transmission_tex;
-    } else if (max(to_math(omaterial.specular)) > 0.2) {
+    } else if (max(to_math(omaterial.specular)) > 0.2f) {
       material.type      = material_type::reflective;
       material.color     = to_math(omaterial.specular);
       material.color_tex = omaterial.specular_tex;
