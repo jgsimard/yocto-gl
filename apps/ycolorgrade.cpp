@@ -63,9 +63,6 @@ void run(const vector<string>& args) {
   } else {
 #ifdef YOCTO_OPENGL
 
-    // color grading parameters
-    auto params = colorgrade_params{};
-
     // display image
     auto display = source;
     colorgrade_image(display, source, in_linear, params);
@@ -76,11 +73,11 @@ void run(const vector<string>& args) {
 
     // callbacks
     auto callbacks = gui_callbacks{};
-    callbacks.init = [&](const gui_input& input) {
+    callbacks.init = [&](const gui_input&) {
       init_image(glimage);
       set_image(glimage, display);
     };
-    callbacks.clear = [&](const gui_input& input) { clear_image(glimage); };
+    callbacks.clear = [&](const gui_input&) { clear_image(glimage); };
     callbacks.draw  = [&](const gui_input& input) {
       update_image_params(input, source, glparams);
       draw_image(glimage, glparams);

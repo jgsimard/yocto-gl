@@ -275,7 +275,7 @@ export extern "C++" {
   // Usage helpers
   inline string _cli_usage_command(const string& name, const string& descr) {
     auto usage = "  " + name;
-    usage += string(std::max(22 - (int)usage.size(), 0), ' ');
+    usage += string((std::size_t)std::max(22 - (int)usage.size(), 0), ' ');
     usage += descr + "\n";
     return usage;
   }
@@ -283,7 +283,7 @@ export extern "C++" {
       const string& descr, const string& def,
       const vector<string>& labels = {}) {
     auto usage = "  --" + name + " " + var;
-    usage += string(std::max(22 - (int)usage.size(), 0), ' ');
+    usage += string((std::size_t)std::max(22 - (int)usage.size(), 0), ' ');
     usage += descr + "[" + def + "]\n";
     if (!labels.empty()) {
       usage += "    with labels: ";
@@ -447,7 +447,9 @@ export extern "C++" {
     cli.options[name] = [&value](const vector<string>& args, string& error) {
       if (!_cli_parse_size(args, N, N, error)) return false;
       for (auto idx = 0; idx < (int)args.size(); idx++) {
-        if (!_cli_parse_value(args[idx], value[idx], error)) return false;
+        if (!_cli_parse_value(
+                args[(std::size_t)idx], value[(std::size_t)idx], error))
+          return false;
       }
       return true;
     };

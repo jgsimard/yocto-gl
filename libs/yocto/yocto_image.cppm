@@ -349,11 +349,11 @@ export extern "C++" {
   // pixel access
   template <typename T>
   inline T& image<T>::operator[](vec2i ij) {
-    return _data[ij.y * _size.x + ij.x];
+    return _data[(std::size_t)(ij.y * _size.x + ij.x)];
   }
   template <typename T>
   inline const T& image<T>::operator[](vec2i ij) const {
-    return _data[ij.y * _size.x + ij.x];
+    return _data[(std::size_t)(ij.y * _size.x + ij.x)];
   }
 
   // data access
@@ -491,15 +491,17 @@ export extern "C++" {
 
     // handle interpolation
     if (no_interpolation) {
-      auto s = (clamp_to_edge ? clamp(u, 0.0f, 1.0f) : mod(u, 1.0f)) * size;
+      auto s = (clamp_to_edge ? clamp(u, 0.0f, 1.0f) : mod(u, 1.0f)) *
+               (float)size;
       auto i = clamp((int)s, 0, size - 1);
       return curve[i];
     } else {
-      auto s = (clamp_to_edge ? clamp(u, 0.0f, 1.0f) : mod(u, 1.0f)) * size;
+      auto s = (clamp_to_edge ? clamp(u, 0.0f, 1.0f) : mod(u, 1.0f)) *
+               (float)size;
       s -= 0.5f;  // shift pixel centers to the pixel corners
       auto i  = clamp((int)s, 0, size - 1);
       auto i1 = clamp_to_edge ? min(i + 1, size - 1) : ((i + 1) % size);
-      auto w  = s - i;
+      auto w  = s - (float)i;
       return curve[i] * (1 - w) + curve[i1] * w;
     }
   }
@@ -557,10 +559,11 @@ export extern "C++" {
   // Gaussian kernel
   inline vector<float> make_gaussian_kernel1d(float sigma) {
     auto width  = (int)ceil(sigma * 3);
-    auto kernel = vector<float>(width);
+    auto kernel = vector<float>((std::size_t)width);
     for (auto i : range(kernel.size()))
-      kernel[i] = exp(
-          -0.5f * (i - width / 2) * (i - width / 2) / (sigma * sigma));
+      kernel[i] = exp(-0.5f * ((float)(i - (unsigned long)(width / 2))) *
+                      ((float)(i - (unsigned long)(width / 2))) /
+                      (sigma * sigma));
     for (auto& value : kernel) value /= sum(kernel);
     return kernel;
   }
@@ -568,7 +571,7 @@ export extern "C++" {
     auto kernel1d = make_gaussian_kernel1d(sigma);
     auto kernel   = image<float>({(int)kernel1d.size(), (int)kernel1d.size()});
     for (auto ij : range(kernel.size()))
-      kernel[ij] = kernel1d[ij.x] * kernel1d[ij.y];
+      kernel[ij] = kernel1d[(std::size_t)ij.x] * kernel1d[(std::size_t)ij.y];
     for (auto& value : kernel) value /= sum(kernel);
     return kernel;
   }
@@ -692,15 +695,18 @@ export extern "C++" {
   template <typename T, typename Func>
   inline T reconstruct_image(const image<T>& img, vec2f uv, Func&& kernel,
       int kradius, bool clamp_to_edge) {
+    if (img.empty()) return T{};
     auto x    = uv * (vec2f)img.size();
     auto ij   = (vec2i)(x + 0.5f);
     auto size = img.size();
     auto sum  = T{};
     for (auto j : range(ij.y - kradius, ij.y + kradius)) {
       for (auto i : range(ij.x - kradius, ij.x + kradius)) {
-        auto xi = vec2f{(float)i, (float)j} + 0.5f;  // shift centers
-        auto w  = kernel(x - xi);
-        sum += img[clamp(vec2i{i, j}, vec2i{0, 0}, size - 1)] * w;
+        auto xi    = vec2f{(float)i, (float)j} + 0.5f;  // shift centers
+        auto w     = kernel(x - xi);
+        auto pixel = clamp_to_edge ? clamp(vec2i{i, j}, vec2i{0, 0}, size - 1)
+                                   : vec2i{mod(i, size.x), mod(j, size.y)};
+        sum += img[pixel] * w;
       }
     }
     return sum;
@@ -733,13 +739,16 @@ export extern "C++" {
   template <typename T, typename Func>
   inline T reconstruct_curve(const vector<T>& curve, float u, Func&& kernel,
       int kradius, bool clamp_to_edge) {
-    auto x    = u * (float)curve.size();
-    auto size = (int)curve.size();
-    auto sum  = 0.0f;
-    for (auto i : range(-2, size + 2)) {
-      auto xi = i + 0.5f;  // shift centers
-      auto w  = kernel(x - xi);
-      sum += curve[clamp(i, 0, size - 1)] * w;
+    if (curve.empty()) return T{};
+    auto x      = u * (float)curve.size();
+    auto size   = (int)curve.size();
+    auto sum    = T{};
+    auto center = (int)(x + 0.5f);
+    for (auto i : range(center - kradius, center + kradius)) {
+      auto xi    = (float)i + 0.5f;  // shift centers
+      auto w     = kernel(x - xi);
+      auto index = clamp_to_edge ? clamp(i, 0, size - 1) : mod(i, size);
+      sum += curve[(std::size_t)index] * w;
     }
     return sum;
   }

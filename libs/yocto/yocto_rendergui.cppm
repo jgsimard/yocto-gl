@@ -40,7 +40,7 @@ export extern "C++" {
   // Open a window and show an scene via path tracing
   void show_trace_gui(const string& title, const string& name,
       scene_data& scene, const trace_params& params = {}, float scale = 0,
-      bool print = true, bool edit = false);
+      bool edit = false);
 
   // Open a window and show an scene via path tracing in cuda
   void show_cutrace_gui(const string& title, const string& name,
@@ -88,8 +88,8 @@ export extern "C++" {
   bool uiupdate_camera_params(const gui_input& input, camera_data& camera);
 
   // draw trace params
-  bool draw_trace_widgets(const gui_input& input, int sample,
-      trace_params& params, const vector<string>& camera_names);
+  bool draw_trace_widgets(
+      int sample, trace_params& params, const vector<string>& camera_names);
 
   // scene selection
   struct scene_selection {

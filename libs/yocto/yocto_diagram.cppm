@@ -96,7 +96,7 @@ export extern "C++" {
   struct diagram_style {
     // Style data
     vec4f        stroke    = {0, 0, 0, 1};
-    vec4f        fill      = {0.4, 1.0, 1.0, 1};
+    vec4f        fill      = {(float)(0.4), 1.0, 1.0, 1};
     vec4f        text      = {0, 0, 0, 1};
     image<vec4f> texture   = {};
     bool         highlight = false;
@@ -122,7 +122,7 @@ export extern "C++" {
     // scene rendering
     vec2f size   = {0, 0};
     vec2f offset = {0, 0};
-    vec2f margin = {0.1, 0.3};
+    vec2f margin = {(float)(0.1), (float)(0.3)};
 
     // scene transforms
     frame3f frame = identity3x4f;
@@ -165,29 +165,32 @@ export extern "C++" {
   inline const auto gray        = vec4f{0.5, 0.5, 0.5, 1.0};
   inline const auto white       = vec4f{1.0, 1.0, 1.0, 1.0};
   inline const auto transparent = vec4f{1.0, 1.0, 1.0, 0.0};
-  inline const auto stroke1     = vec4f{0.0, 0.7, 0.7, 1.0};
-  inline const auto stroke2     = vec4f{0.0, 0.7, 0.0, 1.0};
-  inline const auto stroke3     = vec4f{0.7, 0.3, 0.0, 1.0};
-  inline const auto stroke4     = vec4f{0.7, 0.3, 0.7, 1.0};
-  inline const auto stroke5     = vec4f{0.7, 0.7, 0.0, 1.0};
-  inline const auto stroke6     = vec4f{0.5, 0.5, 0.5, 1.0};
-  inline const auto fill1       = vec4f{0.4, 1.0, 1.0, 1.0};
-  inline const auto fill2       = vec4f{0.4, 1.0, 0.4, 1.0};
-  inline const auto fill3       = vec4f{1.0, 0.6, 0.2, 1.0};
-  inline const auto fill4       = vec4f{1.0, 0.6, 1.0, 1.0};
-  inline const auto fill5       = vec4f{1.0, 1.0, 0.4, 1.0};
-  inline const auto fill6       = vec4f{0.7, 0.7, 0.7, 1.0};
-  inline const auto tfill1      = vec4f{0.0, 1.0, 1.0, 0.4};
-  inline const auto tfill2      = vec4f{0.0, 1.0, 0.0, 0.4};
-  inline const auto tfill3      = vec4f{1.0, 0.3, 0.0, 0.4};
-  inline const auto tfill4      = vec4f{1.0, 0.3, 1.0, 0.4};
-  inline const auto tfill5      = vec4f{1.0, 1.0, 0.0, 0.4};
-  inline const auto tfill6      = vec4f{0.8, 0.8, 0.8, 0.4};
-  inline const auto etfill1     = vec4f{0.0, 1.0, 1.0, 0.1};
-  inline const auto etfill2     = vec4f{0.0, 1.0, 0.0, 0.1};
-  inline const auto etfill3     = vec4f{1.0, 0.3, 0.0, 0.1};
-  inline const auto etfill4     = vec4f{1.0, 0.3, 1.0, 0.1};
-  inline const auto etfill5     = vec4f{1.0, 1.0, 0.0, 0.1};
+  inline const auto stroke1     = vec4f{0.0, (float)(0.7), (float)(0.7), 1.0};
+  inline const auto stroke2     = vec4f{0.0, (float)(0.7), 0.0, 1.0};
+  inline const auto stroke3     = vec4f{(float)(0.7), (float)(0.3), 0.0, 1.0};
+  inline const auto stroke4     = vec4f{
+      (float)(0.7), (float)(0.3), (float)(0.7), 1.0};
+  inline const auto stroke5 = vec4f{(float)(0.7), (float)(0.7), 0.0, 1.0};
+  inline const auto stroke6 = vec4f{0.5, 0.5, 0.5, 1.0};
+  inline const auto fill1   = vec4f{(float)(0.4), 1.0, 1.0, 1.0};
+  inline const auto fill2   = vec4f{(float)(0.4), 1.0, (float)(0.4), 1.0};
+  inline const auto fill3   = vec4f{1.0, (float)(0.6), (float)(0.2), 1.0};
+  inline const auto fill4   = vec4f{1.0, (float)(0.6), 1.0, 1.0};
+  inline const auto fill5   = vec4f{1.0, 1.0, (float)(0.4), 1.0};
+  inline const auto fill6   = vec4f{
+      (float)(0.7), (float)(0.7), (float)(0.7), 1.0};
+  inline const auto tfill1 = vec4f{0.0, 1.0, 1.0, (float)(0.4)};
+  inline const auto tfill2 = vec4f{0.0, 1.0, 0.0, (float)(0.4)};
+  inline const auto tfill3 = vec4f{1.0, (float)(0.3), 0.0, (float)(0.4)};
+  inline const auto tfill4 = vec4f{1.0, (float)(0.3), 1.0, (float)(0.4)};
+  inline const auto tfill5 = vec4f{1.0, 1.0, 0.0, (float)(0.4)};
+  inline const auto tfill6 = vec4f{
+      (float)(0.8), (float)(0.8), (float)(0.8), (float)(0.4)};
+  inline const auto etfill1 = vec4f{0.0, 1.0, 1.0, (float)(0.1)};
+  inline const auto etfill2 = vec4f{0.0, 1.0, 0.0, (float)(0.1)};
+  inline const auto etfill3 = vec4f{1.0, (float)(0.3), 0.0, (float)(0.1)};
+  inline const auto etfill4 = vec4f{1.0, (float)(0.3), 1.0, (float)(0.1)};
+  inline const auto etfill5 = vec4f{1.0, 1.0, 0.0, (float)(0.1)};
   };  // namespace dcolors
 
   // Thickness
@@ -416,13 +419,13 @@ export extern "C++" {
 
   // Add scene
   diagram_scene& add_scene(diagram_data& diagram, const string& title,
-      const frame3f& frame = identity3x4f, vec2f margin = {0.2, 1.0});
+      const frame3f& frame = identity3x4f, vec2f margin = {(float)(0.2), 1.0});
   diagram_scene& add_scene(diagram_data& diagram, const string& title,
       vec2f size, const frame3f& frame = identity3x4f,
-      vec2f margin = {0.2, 1.0});
+      vec2f margin = {(float)(0.2), 1.0});
   diagram_scene& add_scenews(diagram_data& diagram, const string& title,
       const string& subtitle, vec2f size = {2, 2},
-      const frame3f& frame = identity3x4f, vec2f margin = {0.2, 1.0});
+      const frame3f& frame = identity3x4f, vec2f margin = {(float)(0.2), 1.0});
 
   // Labels
   diagram_labels dlabels(const vector<string>& labels);
@@ -542,8 +545,8 @@ export extern "C++" {
   diagram_shape duvsphere(int steps = 32, bool isolines = true);
 
   // Bbox
-  diagram_shape dbbox(
-      const bbox3f& bbox = {{-1, -1, -1}, {+1, +1, +1}}, float epsilon = 0.01);
+  diagram_shape dbbox(const bbox3f& bbox    = {{-1, -1, -1}, {+1, +1, +1}},
+      float                         epsilon = (float)(0.01));
 
   // Hemisphere
   diagram_shape dhemisphere(int steps = 32, bool isolines = true);
@@ -552,12 +555,12 @@ export extern "C++" {
   diagram_shape dcone(int steps = 32, bool isolines = true);
 
   // Cylinder
-  diagram_shape duvcylinder(float hscale = 2, int rsteps = 32, int hsteps = 2,
-      int csteps = 4, bool isolines = true);
+  diagram_shape duvcylinder(
+      float hscale = 2, int rsteps = 32, int hsteps = 2, int csteps = 4);
 
   // Capsule
-  diagram_shape duvcapsule(float hscale = 2, int rsteps = 32, int hsteps = 2,
-      int csteps = 4, bool isolines = true);
+  diagram_shape duvcapsule(
+      float hscale = 2, int rsteps = 32, int hsteps = 2, int csteps = 4);
 
   // Dot grid
   diagram_shape ddotgrid(vec2i steps = {4, 4});
@@ -611,7 +614,7 @@ export extern "C++" {
   // Add plot
   diagram_scene& add_plot(diagram_data& diagram, const string& title,
       vec2f size = {4, 2}, const frame3f& frame = identity3x4f,
-      vec2f margin = {0.8, 1.0});
+      vec2f margin = {(float)(0.8), 1.0});
 
   // Add plot axes
   diagram_scene& add_plotaxes(diagram_scene& diagram,
@@ -659,12 +662,12 @@ export extern "C++" {
   diagram_scene& add_plot3(diagram_data& diagram, vec2f size = {4, 3},
       const frame3f& frame = drotation({25, 0, 0}) * drotation({0, 45, 0}) *
                              drotation({270, 0, 0}) * drotation({0, 0, 180}),
-      vec2f margin = {0.8, 1.0});
+      vec2f margin = {(float)(0.8), 1.0});
   diagram_scene& add_plot3(diagram_data& diagram, const string& title,
       vec2f          size  = {4, 3},
       const frame3f& frame = drotation({25, 0, 0}) * drotation({0, 45, 0}) *
                              drotation({270, 0, 0}) * drotation({0, 0, 180}),
-      vec2f margin = {0.8, 1.0});
+      vec2f margin = {(float)(0.8), 1.0});
 
   // Add plot axes
   diagram_scene& add_plotaxes3(diagram_scene& diagram,
@@ -672,8 +675,7 @@ export extern "C++" {
       const vector<pair<float, string>>& xticks = {},
       const vector<pair<float, string>>& yticks = {},
       const vector<pair<float, string>>& zticks = {},
-      const diagram_style&               style  = dstroke(),
-      const diagram_style& lstyle = dstroke(dcolors::transparent));
+      const diagram_style&               style  = dstroke());
 
   // Plot surface
   diagram_shape dplotsurface(const function<float(vec2f)>& func,

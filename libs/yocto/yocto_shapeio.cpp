@@ -110,6 +110,7 @@ void save_shape(const string& filename, const shape_data& shape,
         (const vector<array<int, 4>>&)shape.quads);
     add_lines(ply, (const vector<array<int, 2>>&)shape.lines);
     add_points(ply, shape.points);
+    ply.format = ascii ? ply_format::ascii : ply_format::binary_little_endian;
     save_ply(filename, ply);
   } else if (ext == ".obj" || ext == ".OBJ") {
     auto obj = obj_shape{};
@@ -141,7 +142,7 @@ void save_shape(const string& filename, const shape_data& shape,
     } else {
       throw io_error{"empty shape " + filename};
     }
-    save_stl(filename, stl);
+    save_stl(filename, stl, ascii);
   } else if (ext == ".cpp" || ext == ".CPP") {
     auto to_cpp = [](const string& name, const string& vname,
                       const auto& values) -> string {

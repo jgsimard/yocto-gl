@@ -53,20 +53,23 @@ namespace yocto {
 // Interpolate vertex data
 vec3f eval_position(const shape_data& shape, int element, vec2f uv) {
   if (!shape.points.empty()) {
-    auto& point = shape.points[element];
-    return shape.positions[point];
+    auto& point = shape.points[(std::size_t)element];
+    return shape.positions[(std::size_t)point];
   } else if (!shape.lines.empty()) {
-    auto& line = shape.lines[element];
-    return interpolate_line(
-        shape.positions[line.x], shape.positions[line.y], uv.x);
+    auto& line = shape.lines[(std::size_t)element];
+    return interpolate_line(shape.positions[(std::size_t)line.x],
+        shape.positions[(std::size_t)line.y], uv.x);
   } else if (!shape.triangles.empty()) {
-    auto& triangle = shape.triangles[element];
-    return interpolate_triangle(shape.positions[triangle.x],
-        shape.positions[triangle.y], shape.positions[triangle.z], uv);
+    auto& triangle = shape.triangles[(std::size_t)element];
+    return interpolate_triangle(shape.positions[(std::size_t)triangle.x],
+        shape.positions[(std::size_t)triangle.y],
+        shape.positions[(std::size_t)triangle.z], uv);
   } else if (!shape.quads.empty()) {
-    auto& quad = shape.quads[element];
-    return interpolate_quad(shape.positions[quad.x], shape.positions[quad.y],
-        shape.positions[quad.z], shape.positions[quad.w], uv);
+    auto& quad = shape.quads[(std::size_t)element];
+    return interpolate_quad(shape.positions[(std::size_t)quad.x],
+        shape.positions[(std::size_t)quad.y],
+        shape.positions[(std::size_t)quad.z],
+        shape.positions[(std::size_t)quad.w], uv);
   } else {
     return {0, 0, 0};
   }
@@ -75,21 +78,23 @@ vec3f eval_position(const shape_data& shape, int element, vec2f uv) {
 vec3f eval_normal(const shape_data& shape, int element, vec2f uv) {
   if (shape.normals.empty()) return eval_element_normal(shape, element);
   if (!shape.points.empty()) {
-    auto& point = shape.points[element];
-    return normalize(shape.normals[point]);
+    auto& point = shape.points[(std::size_t)element];
+    return normalize(shape.normals[(std::size_t)point]);
   } else if (!shape.lines.empty()) {
-    auto& line = shape.lines[element];
-    return normalize(
-        interpolate_line(shape.normals[line.x], shape.normals[line.y], uv.x));
+    auto& line = shape.lines[(std::size_t)element];
+    return normalize(interpolate_line(shape.normals[(std::size_t)line.x],
+        shape.normals[(std::size_t)line.y], uv.x));
   } else if (!shape.triangles.empty()) {
-    auto& triangle = shape.triangles[element];
-    return normalize(interpolate_triangle(shape.normals[triangle.x],
-        shape.normals[triangle.y], shape.normals[triangle.z], uv));
-  } else if (!shape.quads.empty()) {
-    auto& quad = shape.quads[element];
+    auto& triangle = shape.triangles[(std::size_t)element];
     return normalize(
-        interpolate_quad(shape.normals[quad.x], shape.normals[quad.y],
-            shape.normals[quad.z], shape.normals[quad.w], uv));
+        interpolate_triangle(shape.normals[(std::size_t)triangle.x],
+            shape.normals[(std::size_t)triangle.y],
+            shape.normals[(std::size_t)triangle.z], uv));
+  } else if (!shape.quads.empty()) {
+    auto& quad = shape.quads[(std::size_t)element];
+    return normalize(interpolate_quad(shape.normals[(std::size_t)quad.x],
+        shape.normals[(std::size_t)quad.y], shape.normals[(std::size_t)quad.z],
+        shape.normals[(std::size_t)quad.w], uv));
   } else {
     return {0, 0, 1};
   }
@@ -102,20 +107,23 @@ vec3f eval_tangent(const shape_data& shape, int element, vec2f uv) {
 vec2f eval_texcoord(const shape_data& shape, int element, vec2f uv) {
   if (shape.texcoords.empty()) return uv;
   if (!shape.points.empty()) {
-    auto& point = shape.points[element];
-    return shape.texcoords[point];
+    auto& point = shape.points[(std::size_t)element];
+    return shape.texcoords[(std::size_t)point];
   } else if (!shape.lines.empty()) {
-    auto& line = shape.lines[element];
-    return interpolate_line(
-        shape.texcoords[line.x], shape.texcoords[line.y], uv.x);
+    auto& line = shape.lines[(std::size_t)element];
+    return interpolate_line(shape.texcoords[(std::size_t)line.x],
+        shape.texcoords[(std::size_t)line.y], uv.x);
   } else if (!shape.triangles.empty()) {
-    auto& triangle = shape.triangles[element];
-    return interpolate_triangle(shape.texcoords[triangle.x],
-        shape.texcoords[triangle.y], shape.texcoords[triangle.z], uv);
+    auto& triangle = shape.triangles[(std::size_t)element];
+    return interpolate_triangle(shape.texcoords[(std::size_t)triangle.x],
+        shape.texcoords[(std::size_t)triangle.y],
+        shape.texcoords[(std::size_t)triangle.z], uv);
   } else if (!shape.quads.empty()) {
-    auto& quad = shape.quads[element];
-    return interpolate_quad(shape.texcoords[quad.x], shape.texcoords[quad.y],
-        shape.texcoords[quad.z], shape.texcoords[quad.w], uv);
+    auto& quad = shape.quads[(std::size_t)element];
+    return interpolate_quad(shape.texcoords[(std::size_t)quad.x],
+        shape.texcoords[(std::size_t)quad.y],
+        shape.texcoords[(std::size_t)quad.z],
+        shape.texcoords[(std::size_t)quad.w], uv);
   } else {
     return uv;
   }
@@ -124,19 +132,22 @@ vec2f eval_texcoord(const shape_data& shape, int element, vec2f uv) {
 vec4f eval_color(const shape_data& shape, int element, vec2f uv) {
   if (shape.colors.empty()) return {1, 1, 1, 1};
   if (!shape.points.empty()) {
-    auto& point = shape.points[element];
-    return shape.colors[point];
+    auto& point = shape.points[(std::size_t)element];
+    return shape.colors[(std::size_t)point];
   } else if (!shape.lines.empty()) {
-    auto& line = shape.lines[element];
-    return interpolate_line(shape.colors[line.x], shape.colors[line.y], uv.x);
+    auto& line = shape.lines[(std::size_t)element];
+    return interpolate_line(shape.colors[(std::size_t)line.x],
+        shape.colors[(std::size_t)line.y], uv.x);
   } else if (!shape.triangles.empty()) {
-    auto& triangle = shape.triangles[element];
-    return interpolate_triangle(shape.colors[triangle.x],
-        shape.colors[triangle.y], shape.colors[triangle.z], uv);
+    auto& triangle = shape.triangles[(std::size_t)element];
+    return interpolate_triangle(shape.colors[(std::size_t)triangle.x],
+        shape.colors[(std::size_t)triangle.y],
+        shape.colors[(std::size_t)triangle.z], uv);
   } else if (!shape.quads.empty()) {
-    auto& quad = shape.quads[element];
-    return interpolate_quad(shape.colors[quad.x], shape.colors[quad.y],
-        shape.colors[quad.z], shape.colors[quad.w], uv);
+    auto& quad = shape.quads[(std::size_t)element];
+    return interpolate_quad(shape.colors[(std::size_t)quad.x],
+        shape.colors[(std::size_t)quad.y], shape.colors[(std::size_t)quad.z],
+        shape.colors[(std::size_t)quad.w], uv);
   } else {
     return {1, 1, 1, 1};
   }
@@ -145,19 +156,22 @@ vec4f eval_color(const shape_data& shape, int element, vec2f uv) {
 float eval_radius(const shape_data& shape, int element, vec2f uv) {
   if (shape.radius.empty()) return 0;
   if (!shape.points.empty()) {
-    auto& point = shape.points[element];
-    return shape.radius[point];
+    auto& point = shape.points[(std::size_t)element];
+    return shape.radius[(std::size_t)point];
   } else if (!shape.lines.empty()) {
-    auto& line = shape.lines[element];
-    return interpolate_line(shape.radius[line.x], shape.radius[line.y], uv.x);
+    auto& line = shape.lines[(std::size_t)element];
+    return interpolate_line(shape.radius[(std::size_t)line.x],
+        shape.radius[(std::size_t)line.y], uv.x);
   } else if (!shape.triangles.empty()) {
-    auto& triangle = shape.triangles[element];
-    return interpolate_triangle(shape.radius[triangle.x],
-        shape.radius[triangle.y], shape.radius[triangle.z], uv);
+    auto& triangle = shape.triangles[(std::size_t)element];
+    return interpolate_triangle(shape.radius[(std::size_t)triangle.x],
+        shape.radius[(std::size_t)triangle.y],
+        shape.radius[(std::size_t)triangle.z], uv);
   } else if (!shape.quads.empty()) {
-    auto& quad = shape.quads[element];
-    return interpolate_quad(shape.radius[quad.x], shape.radius[quad.y],
-        shape.radius[quad.z], shape.radius[quad.w], uv);
+    auto& quad = shape.quads[(std::size_t)element];
+    return interpolate_quad(shape.radius[(std::size_t)quad.x],
+        shape.radius[(std::size_t)quad.y], shape.radius[(std::size_t)quad.z],
+        shape.radius[(std::size_t)quad.w], uv);
   } else {
     return 0;
   }
@@ -168,16 +182,20 @@ vec3f eval_element_normal(const shape_data& shape, int element) {
   if (!shape.points.empty()) {
     return {0, 0, 1};
   } else if (!shape.lines.empty()) {
-    auto& line = shape.lines[element];
-    return line_tangent(shape.positions[line.x], shape.positions[line.y]);
+    auto& line = shape.lines[(std::size_t)element];
+    return line_tangent(shape.positions[(std::size_t)line.x],
+        shape.positions[(std::size_t)line.y]);
   } else if (!shape.triangles.empty()) {
-    auto& triangle = shape.triangles[element];
-    return triangle_normal(shape.positions[triangle.x],
-        shape.positions[triangle.y], shape.positions[triangle.z]);
+    auto& triangle = shape.triangles[(std::size_t)element];
+    return triangle_normal(shape.positions[(std::size_t)triangle.x],
+        shape.positions[(std::size_t)triangle.y],
+        shape.positions[(std::size_t)triangle.z]);
   } else if (!shape.quads.empty()) {
-    auto& quad = shape.quads[element];
-    return quad_normal(shape.positions[quad.x], shape.positions[quad.y],
-        shape.positions[quad.z], shape.positions[quad.w]);
+    auto& quad = shape.quads[(std::size_t)element];
+    return quad_normal(shape.positions[(std::size_t)quad.x],
+        shape.positions[(std::size_t)quad.y],
+        shape.positions[(std::size_t)quad.z],
+        shape.positions[(std::size_t)quad.w]);
   } else {
     return {0, 0, 0};
   }
@@ -249,7 +267,7 @@ shape_point sample_shape(
 vector<shape_point> sample_shape(
     const shape_data& shape, int num_samples, uint64_t seed) {
   auto cdf    = sample_shape_cdf(shape);
-  auto points = vector<shape_point>(num_samples);
+  auto points = vector<shape_point>((std::size_t)num_samples);
   auto rng    = make_rng(seed);
   for (auto& point : points) {
     point = sample_shape(shape, cdf, rand1f(rng), rand2f(rng));
@@ -373,7 +391,7 @@ shape_data add_normals(const shape_data& shape) {
   return transformed;
 }
 
-vector<string> shape_stats(const shape_data& shape, bool verbose) {
+vector<string> shape_stats(const shape_data& shape) {
   auto format = [](auto num) {
     auto str = std::to_string(num);
     while (str.size() < 13) str = " " + str;
@@ -417,9 +435,11 @@ namespace yocto {
 // Interpolate vertex data
 vec3f eval_position(const fvshape_data& shape, int element, vec2f uv) {
   if (!shape.quadspos.empty()) {
-    auto& quad = shape.quadspos[element];
-    return interpolate_quad(shape.positions[quad.x], shape.positions[quad.y],
-        shape.positions[quad.z], shape.positions[quad.w], uv);
+    auto& quad = shape.quadspos[(std::size_t)element];
+    return interpolate_quad(shape.positions[(std::size_t)quad.x],
+        shape.positions[(std::size_t)quad.y],
+        shape.positions[(std::size_t)quad.z],
+        shape.positions[(std::size_t)quad.w], uv);
   } else {
     return {0, 0, 0};
   }
@@ -428,10 +448,10 @@ vec3f eval_position(const fvshape_data& shape, int element, vec2f uv) {
 vec3f eval_normal(const fvshape_data& shape, int element, vec2f uv) {
   if (shape.normals.empty()) return eval_element_normal(shape, element);
   if (!shape.quadspos.empty()) {
-    auto& quad = shape.quadsnorm[element];
-    return normalize(
-        interpolate_quad(shape.normals[quad.x], shape.normals[quad.y],
-            shape.normals[quad.z], shape.normals[quad.w], uv));
+    auto& quad = shape.quadsnorm[(std::size_t)element];
+    return normalize(interpolate_quad(shape.normals[(std::size_t)quad.x],
+        shape.normals[(std::size_t)quad.y], shape.normals[(std::size_t)quad.z],
+        shape.normals[(std::size_t)quad.w], uv));
   } else {
     return {0, 0, 1};
   }
@@ -440,9 +460,11 @@ vec3f eval_normal(const fvshape_data& shape, int element, vec2f uv) {
 vec2f eval_texcoord(const fvshape_data& shape, int element, vec2f uv) {
   if (shape.texcoords.empty()) return uv;
   if (!shape.quadspos.empty()) {
-    auto& quad = shape.quadstexcoord[element];
-    return interpolate_quad(shape.texcoords[quad.x], shape.texcoords[quad.y],
-        shape.texcoords[quad.z], shape.texcoords[quad.w], uv);
+    auto& quad = shape.quadstexcoord[(std::size_t)element];
+    return interpolate_quad(shape.texcoords[(std::size_t)quad.x],
+        shape.texcoords[(std::size_t)quad.y],
+        shape.texcoords[(std::size_t)quad.z],
+        shape.texcoords[(std::size_t)quad.w], uv);
   } else {
     return uv;
   }
@@ -451,9 +473,11 @@ vec2f eval_texcoord(const fvshape_data& shape, int element, vec2f uv) {
 // Evaluate element normals
 vec3f eval_element_normal(const fvshape_data& shape, int element) {
   if (!shape.quadspos.empty()) {
-    auto& quad = shape.quadspos[element];
-    return quad_normal(shape.positions[quad.x], shape.positions[quad.y],
-        shape.positions[quad.z], shape.positions[quad.w]);
+    auto& quad = shape.quadspos[(std::size_t)element];
+    return quad_normal(shape.positions[(std::size_t)quad.x],
+        shape.positions[(std::size_t)quad.y],
+        shape.positions[(std::size_t)quad.z],
+        shape.positions[(std::size_t)quad.w]);
   } else {
     return {0, 0, 0};
   }
@@ -509,7 +533,7 @@ void split_facevarying(vector<vec4i>& split_quads,
   if (!positions.empty()) {
     split_positions.resize(vertices.size());
     for (auto&& [index, vertex] : enumerate(vertices)) {
-      split_positions[index] = positions[vertex.x];
+      split_positions[index] = positions[(std::size_t)vertex.x];
     }
   } else {
     split_positions.clear();
@@ -517,7 +541,7 @@ void split_facevarying(vector<vec4i>& split_quads,
   if (!normals.empty()) {
     split_normals.resize(vertices.size());
     for (auto&& [index, vertex] : enumerate(vertices)) {
-      split_normals[index] = normals[vertex.y];
+      split_normals[index] = normals[(std::size_t)vertex.y];
     }
   } else {
     split_normals.clear();
@@ -525,7 +549,7 @@ void split_facevarying(vector<vec4i>& split_quads,
   if (!texcoords.empty()) {
     split_texcoords.resize(vertices.size());
     for (auto&& [index, vertex] : enumerate(vertices)) {
-      split_texcoords[index] = texcoords[vertex.z];
+      split_texcoords[index] = texcoords[(std::size_t)vertex.z];
     }
   } else {
     split_texcoords.clear();
@@ -555,6 +579,7 @@ shape_data fvshape_to_shape(const fvshape_data& fvshape, bool as_triangles) {
       shape.texcoords, fvshape.quadspos, fvshape.quadsnorm,
       fvshape.quadstexcoord, fvshape.positions, fvshape.normals,
       fvshape.texcoords);
+  if (as_triangles) quads_to_triangles_inplace(shape);
   return shape;
 }
 fvshape_data shape_to_fvshape(const shape_data& shape) {
@@ -638,7 +663,7 @@ fvshape_data add_normals(const fvshape_data& shape) {
   return transformed;
 }
 
-vector<string> fvshape_stats(const fvshape_data& shape, bool verbose) {
+vector<string> fvshape_stats(const fvshape_data& shape) {
   auto format = [](auto num) {
     auto str = std::to_string(num);
     while (str.size() < 13) str = " " + str;
@@ -678,23 +703,24 @@ namespace yocto {
 static shape_data make_quads(vec2i steps, vec2f scale, vec2f uvscale) {
   auto shape = shape_data{};
 
-  shape.positions.resize((steps.x + 1) * (steps.y + 1));
-  shape.normals.resize((steps.x + 1) * (steps.y + 1));
-  shape.texcoords.resize((steps.x + 1) * (steps.y + 1));
+  shape.positions.resize((std::size_t)((steps.x + 1) * (steps.y + 1)));
+  shape.normals.resize((std::size_t)((steps.x + 1) * (steps.y + 1)));
+  shape.texcoords.resize((std::size_t)((steps.x + 1) * (steps.y + 1)));
   for (auto j : range(steps.y + 1)) {
     for (auto i : range(steps.x + 1)) {
-      auto uv = vec2f{i / (float)steps.x, j / (float)steps.y};
-      shape.positions[j * (steps.x + 1) + i] = {
+      auto uv = vec2f{(float)i / (float)steps.x, (float)j / (float)steps.y};
+      shape.positions[(std::size_t)(j * (steps.x + 1) + i)] = {
           (2 * uv.x - 1) * scale.x, (2 * uv.y - 1) * scale.y, 0};
-      shape.normals[j * (steps.x + 1) + i]   = {0, 0, 1};
-      shape.texcoords[j * (steps.x + 1) + i] = vec2f{uv.x, 1 - uv.y} * uvscale;
+      shape.normals[(std::size_t)(j * (steps.x + 1) + i)] = {0, 0, 1};
+      shape.texcoords[(std::size_t)(j * (steps.x + 1) + i)] =
+          vec2f{uv.x, 1 - uv.y} * uvscale;
     }
   }
 
-  shape.quads.resize(steps.x * steps.y);
+  shape.quads.resize((std::size_t)(steps.x * steps.y));
   for (auto j : range(steps.y)) {
     for (auto i : range(steps.x)) {
-      shape.quads[j * steps.x + i] = {j * (steps.x + 1) + i,
+      shape.quads[(std::size_t)(j * steps.x + i)] = {j * (steps.x + 1) + i,
           j * (steps.x + 1) + i + 1, (j + 1) * (steps.x + 1) + i + 1,
           (j + 1) * (steps.x + 1) + i};
     }
@@ -856,7 +882,7 @@ shape_data make_rect_stack(vec3i steps, vec3f scale, vec2f uvscale) {
   for (auto i : range(steps.z + 1)) {
     qshape = make_rect({steps.x, steps.y}, {scale.x, scale.y}, uvscale);
     for (auto& p : qshape.positions)
-      p.z = (-1 + 2 * (float)i / steps.z) * scale.z;
+      p.z = (-1 + 2 * (float)i / (float)steps.z) * scale.z;
     merge_shape_inplace(shape, qshape);
   }
   return shape;
@@ -1162,35 +1188,36 @@ shape_data make_uvcone(vec3i steps, vec2f scale, vec3f uvscale) {
 shape_data make_lines(
     int num, int steps, vec2f scale, vec2f uvscale, vec2f rad) {
   auto shape = shape_data{};
-  shape.positions.resize((steps + 1) * num);
-  shape.normals.resize((steps + 1) * num);
-  shape.texcoords.resize((steps + 1) * num);
-  shape.radius.resize((steps + 1) * num);
+  shape.positions.resize((std::size_t)((steps + 1) * num));
+  shape.normals.resize((std::size_t)((steps + 1) * num));
+  shape.texcoords.resize((std::size_t)((steps + 1) * num));
+  shape.radius.resize((std::size_t)((steps + 1) * num));
   if (num > 1) {
     for (auto j : range(num)) {
       for (auto i : range(steps + 1)) {
-        auto uv = vec2f{i / (float)steps, j / (float)(num - 1)};
-        shape.positions[j * (steps + 1) + i] = {
+        auto uv = vec2f{(float)i / (float)steps, (float)j / (float)(num - 1)};
+        shape.positions[(std::size_t)(j * (steps + 1) + i)] = {
             (uv.x - 0.5f) * scale.x, (uv.y - 0.5f) * scale.y, 0};
-        shape.normals[j * (steps + 1) + i]   = {1, 0, 0};
-        shape.texcoords[j * (steps + 1) + i] = uv * uvscale;
-        shape.radius[j * (steps + 1) + i]    = lerp(rad.x, rad.y, uv.x);
+        shape.normals[(std::size_t)(j * (steps + 1) + i)]   = {1, 0, 0};
+        shape.texcoords[(std::size_t)(j * (steps + 1) + i)] = uv * uvscale;
+        shape.radius[(std::size_t)(j * (steps + 1) + i)]    = lerp(
+            rad.x, rad.y, uv.x);
       }
     }
   } else {
     for (auto i : range(steps + 1)) {
-      auto uv            = vec2f{i / (float)steps, 0};
-      shape.positions[i] = {(uv.x - 0.5f) * scale.x, 0, 0};
-      shape.normals[i]   = {1, 0, 0};
-      shape.texcoords[i] = uv * uvscale;
-      shape.radius[i]    = lerp(rad.x, rad.y, uv.x);
+      auto uv                         = vec2f{(float)i / (float)steps, 0};
+      shape.positions[(std::size_t)i] = {(uv.x - 0.5f) * scale.x, 0, 0};
+      shape.normals[(std::size_t)i]   = {1, 0, 0};
+      shape.texcoords[(std::size_t)i] = uv * uvscale;
+      shape.radius[(std::size_t)i]    = lerp(rad.x, rad.y, uv.x);
     }
   }
 
-  shape.lines.resize(steps * num);
+  shape.lines.resize((std::size_t)(steps * num));
   for (auto j = 0; j < num; j++) {
     for (auto i = 0; i < steps; i++) {
-      shape.lines[j * steps + i] = {
+      shape.lines[(std::size_t)(j * steps + i)] = {
           j * (steps + 1) + i, j * (steps + 1) + i + 1};
     }
   }
@@ -1213,14 +1240,14 @@ shape_data make_point(float radius) {
 // varying along u.
 shape_data make_points(int num, float uvscale, float radius) {
   auto shape = shape_data{};
-  shape.points.resize(num);
-  for (auto i : range(num)) shape.points[i] = i;
-  shape.positions.assign(num, {0, 0, 0});
-  shape.normals.assign(num, {0, 0, 1});
-  shape.texcoords.assign(num, {0, 0});
-  shape.radius.assign(num, radius);
+  shape.points.resize((std::size_t)num);
+  for (auto i : range(num)) shape.points[(std::size_t)i] = i;
+  shape.positions.assign((std::size_t)num, {0, 0, 0});
+  shape.normals.assign((std::size_t)num, {0, 0, 1});
+  shape.texcoords.assign((std::size_t)num, {0, 0});
+  shape.radius.assign((std::size_t)num, radius);
   for (auto i : range(shape.texcoords.size()))
-    shape.texcoords[i] = {(float)i / (float)num, 0};
+    shape.texcoords[i] = {uvscale * (float)i / (float)num, 0};
   return shape;
 }
 
@@ -1431,7 +1458,7 @@ shape_data make_geosphere(int subdivisions, float scale) {
 // Make a hair ball around a shape
 shape_data make_hair(const shape_data& base, vec2i steps, vec2f len, vec2f rad,
     vec2f noise, vec2f clump, vec2f rotation, int seed) {
-  auto points    = sample_shape(base, steps.y, seed);
+  auto points    = sample_shape(base, steps.y, (std::uint64_t)seed);
   auto bpos      = vector<vec3f>{};
   auto bnorm     = vector<vec3f>{};
   auto btexcoord = vector<vec2f>{};
@@ -1441,7 +1468,7 @@ shape_data make_hair(const shape_data& base, vec2i steps, vec2f len, vec2f rad,
     btexcoord.push_back(eval_texcoord(base, point.element, point.uv));
   }
 
-  auto rng  = make_rng(seed, 3);
+  auto rng  = make_rng((std::uint64_t)seed, 3);
   auto blen = vector<float>(bpos.size());
   for (auto& l : blen) {
     l = lerp(len.x, len.y, rand1f(rng));
@@ -1453,7 +1480,7 @@ shape_data make_hair(const shape_data& base, vec2i steps, vec2f len, vec2f rad,
       cidx.push_back(0);
       auto cdist = flt_max;
       for (auto c : range((int)clump.y)) {
-        auto d = length(bpos[bidx] - bpos[c]);
+        auto d = length(bpos[(std::size_t)bidx] - bpos[(std::size_t)c]);
         if (d < cdist) {
           cdist       = d;
           cidx.back() = c;
@@ -1464,33 +1491,38 @@ shape_data make_hair(const shape_data& base, vec2i steps, vec2f len, vec2f rad,
 
   auto shape = make_lines(steps.y, steps.x, {1, 1}, {1, 1}, {1, 1});
   for (auto i : range((int)shape.positions.size())) {
-    auto u             = shape.texcoords[i].x;
-    auto bidx          = i / (steps.x + 1);
-    shape.positions[i] = bpos[bidx] + bnorm[bidx] * u * blen[bidx];
-    shape.normals[i]   = bnorm[bidx];
-    shape.radius[i]    = lerp(rad.x, rad.y, u);
+    auto u                          = shape.texcoords[(std::size_t)i].x;
+    auto bidx                       = i / (steps.x + 1);
+    shape.positions[(std::size_t)i] = bpos[(std::size_t)bidx] +
+                                      bnorm[(std::size_t)bidx] * u *
+                                          blen[(std::size_t)bidx];
+    shape.normals[(std::size_t)i] = bnorm[(std::size_t)bidx];
+    shape.radius[(std::size_t)i]  = lerp(rad.x, rad.y, u);
     if (clump.x > 0) {
-      shape.positions[i] =
-          shape.positions[i] +
-          (shape.positions[i + (cidx[bidx] - bidx) * (steps.x + 1)] -
-              shape.positions[i]) *
+      shape.positions[(std::size_t)i] =
+          shape.positions[(std::size_t)i] +
+          (shape.positions[(std::size_t)(i + (cidx[(std::size_t)bidx] - bidx) *
+                                                 (steps.x + 1))] -
+              shape.positions[(std::size_t)i]) *
               u * clump.x;
     }
     if (noise.x > 0) {
-      auto nx =
-          (gradient_noise(shape.positions[i] * noise.y + vec3f{0, 0, 0}) * 2 -
-              1) *
-          noise.x;
-      auto ny =
-          (gradient_noise(shape.positions[i] * noise.y + vec3f{3, 7, 11}) * 2 -
-              1) *
-          noise.x;
-      auto nz =
-          (gradient_noise(shape.positions[i] * noise.y + vec3f{13, 17, 19}) *
-                  2 -
-              1) *
-          noise.x;
-      shape.positions[i] += {nx, ny, nz};
+      auto nx = (gradient_noise(shape.positions[(std::size_t)i] * noise.y +
+                                vec3f{0, 0, 0}) *
+                        2 -
+                    1) *
+                noise.x;
+      auto ny = (gradient_noise(shape.positions[(std::size_t)i] * noise.y +
+                                vec3f{3, 7, 11}) *
+                        2 -
+                    1) *
+                noise.x;
+      auto nz = (gradient_noise(shape.positions[(std::size_t)i] * noise.y +
+                                vec3f{13, 17, 19}) *
+                        2 -
+                    1) *
+                noise.x;
+      shape.positions[(std::size_t)i] += {nx, ny, nz};
     }
   }
 
@@ -1507,10 +1539,10 @@ shape_data make_random_points(
   auto samples = sample_shape(shape, num, seed);
   auto points  = make_points(num, 1, radius);
   for (auto idx : range(num)) {
-    points.positions[idx] = eval_position(
-        shape, samples[idx].element, samples[idx].uv);
-    points.normals[idx] = eval_normal(
-        shape, samples[idx].element, samples[idx].uv);
+    points.positions[(std::size_t)idx] = eval_position(
+        shape, samples[(std::size_t)idx].element, samples[(std::size_t)idx].uv);
+    points.normals[(std::size_t)idx] = eval_normal(
+        shape, samples[(std::size_t)idx].element, samples[(std::size_t)idx].uv);
   }
   return points;
 }
@@ -1523,17 +1555,22 @@ shape_data make_random_hairs(const shape_data& shape, int num, int steps,
   auto rng     = make_rng(seed);
   for (auto idx : range(num)) {
     auto offset   = idx * (steps + 1);
-    auto position = eval_position(shape, samples[idx].element, samples[idx].uv);
-    auto direction = eval_normal(shape, samples[idx].element, samples[idx].uv);
-    auto length    = lerp(len.x, len.y, rand1f(rng));
-    hairs.positions[offset] = position;
+    auto position = eval_position(
+        shape, samples[(std::size_t)idx].element, samples[(std::size_t)idx].uv);
+    auto direction = eval_normal(
+        shape, samples[(std::size_t)idx].element, samples[(std::size_t)idx].uv);
+    auto length                          = lerp(len.x, len.y, rand1f(rng));
+    hairs.positions[(std::size_t)offset] = position;
     for (auto iidx = 1; iidx <= steps; iidx++) {
-      hairs.positions[offset + iidx] = position;
-      hairs.positions[offset + iidx] += direction * length / (float)steps;
-      hairs.positions[offset + iidx] += (2 * rand3f(rng) - 1) * noise;
-      hairs.positions[offset + iidx] += vec3f{0, -gravity, 0};
-      direction = normalize(hairs.positions[offset + iidx] - position);
-      position  = hairs.positions[offset + iidx];
+      hairs.positions[(std::size_t)(offset + iidx)] = position;
+      hairs.positions[(std::size_t)(offset + iidx)] += direction * length /
+                                                       (float)steps;
+      hairs.positions[(std::size_t)(offset + iidx)] += (2 * rand3f(rng) - 1) *
+                                                       noise;
+      hairs.positions[(std::size_t)(offset + iidx)] += vec3f{0, -gravity, 0};
+      direction = normalize(
+          hairs.positions[(std::size_t)(offset + iidx)] - position);
+      position = hairs.positions[(std::size_t)(offset + iidx)];
     }
   }
 
@@ -1545,7 +1582,7 @@ shape_data make_random_hairs(const shape_data& shape, int num, int steps,
 // Grow hairs around a shape
 shape_data make_hair2(const shape_data& base, vec2i steps, vec2f len,
     vec2f radius, float noise, float gravity, int seed) {
-  auto points     = sample_shape(base, steps.y, seed);
+  auto points     = sample_shape(base, steps.y, (std::uint64_t)seed);
   auto bpositions = vector<vec3f>{};
   auto bnormals   = vector<vec3f>{};
   auto btexcoord  = vector<vec2f>{};
@@ -1556,20 +1593,23 @@ shape_data make_hair2(const shape_data& base, vec2i steps, vec2f len,
   }
 
   auto shape = make_lines(steps.y, steps.x, {1, 1}, {1, 1}, radius);
-  auto rng   = make_rng(seed);
+  auto rng   = make_rng((std::uint64_t)seed);
   for (auto idx : range(steps.y)) {
-    auto offset             = idx * (steps.x + 1);
-    auto position           = bpositions[idx];
-    auto direction          = bnormals[idx];
-    auto length             = rand1f(rng) * (len.y - len.x) + len.x;
-    shape.positions[offset] = position;
+    auto offset    = idx * (steps.x + 1);
+    auto position  = bpositions[(std::size_t)idx];
+    auto direction = bnormals[(std::size_t)idx];
+    auto length    = rand1f(rng) * (len.y - len.x) + len.x;
+    shape.positions[(std::size_t)offset] = position;
     for (auto iidx = 1; iidx <= steps.x; iidx++) {
-      shape.positions[offset + iidx] = position;
-      shape.positions[offset + iidx] += direction * length / (float)steps.x;
-      shape.positions[offset + iidx] += (2 * rand3f(rng) - 1) * noise;
-      shape.positions[offset + iidx] += vec3f{0, -gravity, 0};
-      direction = normalize(shape.positions[offset + iidx] - position);
-      position  = shape.positions[offset + iidx];
+      shape.positions[(std::size_t)(offset + iidx)] = position;
+      shape.positions[(std::size_t)(offset + iidx)] += direction * length /
+                                                       (float)steps.x;
+      shape.positions[(std::size_t)(offset + iidx)] += (2 * rand3f(rng) - 1) *
+                                                       noise;
+      shape.positions[(std::size_t)(offset + iidx)] += vec3f{0, -gravity, 0};
+      direction = normalize(
+          shape.positions[(std::size_t)(offset + iidx)] - position);
+      position = shape.positions[(std::size_t)(offset + iidx)];
     }
   }
 
@@ -1584,7 +1624,8 @@ shape_data make_heightfield(vec2i size, const vector<float>& height) {
       vec2f{(float)size.x, (float)size.y} / (float)max(size), {1, 1});
   for (auto j : range(size.y))
     for (auto i : range(size.x))
-      shape.positions[j * size.x + i].y = height[j * size.x + i];
+      shape.positions[(std::size_t)(j * size.x + i)].y =
+          height[(std::size_t)(j * size.x + i)];
   shape.normals = quads_normals(shape.quads, shape.positions);
   return shape;
 }
@@ -1593,7 +1634,8 @@ shape_data make_heightfield(vec2i size, const vector<vec4f>& color) {
       vec2f{(float)size.x, (float)size.y} / (float)max(size), {1, 1});
   for (auto j : range(size.y))
     for (auto i : range(size.x))
-      shape.positions[j * size.x + i].y = mean(xyz(color[j * size.x + i]));
+      shape.positions[(std::size_t)(j * size.x + i)].y = mean(
+          xyz(color[(std::size_t)(j * size.x + i)]));
   shape.normals = quads_normals(shape.quads, shape.positions);
   return shape;
 }
@@ -1616,9 +1658,11 @@ shape_data polyline_to_cylinders(
   auto shape = shape_data{};
   for (auto idx = 0; idx < (int)vertices.size() - 1; idx++) {
     auto cylinder = make_uvcylinder({steps, 1, 1}, {scale, 1}, {1, 1, 1});
-    auto frame    = frame_fromz((vertices[idx] + vertices[idx + 1]) / 2,
-           vertices[idx] - vertices[idx + 1]);
-    auto length   = distance(vertices[idx], vertices[idx + 1]);
+    auto frame    = frame_fromz(
+        (vertices[(std::size_t)idx] + vertices[(std::size_t)(idx + 1)]) / 2,
+        vertices[(std::size_t)idx] - vertices[(std::size_t)(idx + 1)]);
+    auto length = distance(
+        vertices[(std::size_t)idx], vertices[(std::size_t)(idx + 1)]);
     for (auto& position : cylinder.positions)
       position = transform_point(frame, position * vec3f{1, 1, length / 2});
     for (auto& normal : cylinder.normals)
@@ -1632,9 +1676,12 @@ shape_data lines_to_cylinders(
   auto shape = shape_data{};
   for (auto idx = 0; idx < (int)vertices.size(); idx += 2) {
     auto cylinder = make_uvcylinder({steps, 1, 1}, {scale, 1}, {1, 1, 1});
-    auto frame    = frame_fromz((vertices[idx + 0] + vertices[idx + 1]) / 2,
-           vertices[idx + 0] - vertices[idx + 1]);
-    auto length   = distance(vertices[idx + 0], vertices[idx + 1]);
+    auto frame    = frame_fromz(
+        (vertices[(std::size_t)(idx + 0)] + vertices[(std::size_t)(idx + 1)]) /
+            2,
+        vertices[(std::size_t)(idx + 0)] - vertices[(std::size_t)(idx + 1)]);
+    auto length = distance(
+        vertices[(std::size_t)(idx + 0)], vertices[(std::size_t)(idx + 1)]);
     for (auto& position : cylinder.positions)
       position = transform_point(frame, position * vec3f{1, 1, length / 2});
     for (auto& normal : cylinder.normals)
@@ -1648,9 +1695,11 @@ shape_data lines_to_cylinders(const vector<vec2i>& lines,
   auto shape = shape_data{};
   for (auto& line : lines) {
     auto cylinder = make_uvcylinder({steps, 1, 1}, {scale, 1}, {1, 1, 1});
-    auto frame    = frame_fromz((positions[line.x] + positions[line.y]) / 2,
-           positions[line.x] - positions[line.y]);
-    auto length   = distance(positions[line.x], positions[line.y]);
+    auto frame    = frame_fromz(
+        (positions[(std::size_t)line.x] + positions[(std::size_t)line.y]) / 2,
+        positions[(std::size_t)line.x] - positions[(std::size_t)line.y]);
+    auto length = distance(
+        positions[(std::size_t)line.x], positions[(std::size_t)line.y]);
     for (auto& position : cylinder.positions)
       position = transform_point(frame, position * vec3f{1, 1, length / 2});
     for (auto& normal : cylinder.normals)

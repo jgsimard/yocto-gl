@@ -34,7 +34,7 @@ static bool parse_floating_point(string_view& str, T& value) {
   auto result = fast_float::from_chars(
       str.data(), str.data() + str.size(), value);
   if (result.ptr == str.data()) return false;
-  str.remove_prefix(result.ptr - str.data());
+  str.remove_prefix((std::size_t)(result.ptr - str.data()));
   return true;
 }
 

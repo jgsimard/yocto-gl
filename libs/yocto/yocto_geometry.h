@@ -261,7 +261,7 @@ inline vec3f quad_normal(vec3f n0, vec3f n1, vec3f n2, vec3f n3, vec2f uv);
 
 // Interpolated sphere properties.
 inline vec3f sphere_point(const vec3f p, float r, vec2f uv);
-inline vec3f sphere_normal(const vec3f p, float r, vec2f uv);
+inline vec3f sphere_normal(vec2f uv);
 
 // Triangle tangent and bitangent from uv
 inline pair<vec3f, vec3f> triangle_tangents_fromuv(
@@ -689,7 +689,7 @@ inline vec3f sphere_point(const vec3f p, float r, vec2f uv) {
   return p + r * vec3f{cos(uv.x * 2 * pif) * sin(uv.y * pif),
                      sin(uv.x * 2 * pif) * sin(uv.y * pif), cos(uv.y * pif)};
 }
-inline vec3f sphere_normal(const vec3f p, float r, vec2f uv) {
+inline vec3f sphere_normal(vec2f uv) {
   return normalize(vec3f{cos(uv.x * 2 * pif) * sin(uv.y * pif),
       sin(uv.x * 2 * pif) * sin(uv.y * pif), cos(uv.y * pif)});
 }
@@ -1177,10 +1177,12 @@ inline vector<vec3f> lines_tangents(
   auto tangents = vector<vec3f>{positions.size()};
   for (auto& tangent : tangents) tangent = {0, 0, 0};
   for (auto& l : lines) {
-    auto tangent = line_tangent(positions[l.x], positions[l.y]);
-    auto length  = line_length(positions[l.x], positions[l.y]);
-    tangents[l.x] += tangent * length;
-    tangents[l.y] += tangent * length;
+    auto tangent = line_tangent(
+        positions[(std::size_t)l.x], positions[(std::size_t)l.y]);
+    auto length = line_length(
+        positions[(std::size_t)l.x], positions[(std::size_t)l.y]);
+    tangents[(std::size_t)l.x] += tangent * length;
+    tangents[(std::size_t)l.y] += tangent * length;
   }
   for (auto& tangent : tangents) tangent = normalize(tangent);
   return tangents;
@@ -1192,12 +1194,13 @@ inline vector<vec3f> triangles_normals(
   auto normals = vector<vec3f>{positions.size()};
   for (auto& normal : normals) normal = {0, 0, 0};
   for (auto& t : triangles) {
-    auto normal = triangle_normal(
-        positions[t.x], positions[t.y], positions[t.z]);
-    auto area = triangle_area(positions[t.x], positions[t.y], positions[t.z]);
-    normals[t.x] += normal * area;
-    normals[t.y] += normal * area;
-    normals[t.z] += normal * area;
+    auto normal = triangle_normal(positions[(std::size_t)t.x],
+        positions[(std::size_t)t.y], positions[(std::size_t)t.z]);
+    auto area   = triangle_area(positions[(std::size_t)t.x],
+          positions[(std::size_t)t.y], positions[(std::size_t)t.z]);
+    normals[(std::size_t)t.x] += normal * area;
+    normals[(std::size_t)t.y] += normal * area;
+    normals[(std::size_t)t.z] += normal * area;
   }
   for (auto& normal : normals) normal = normalize(normal);
   return normals;
@@ -1209,14 +1212,16 @@ inline vector<vec3f> quads_normals(
   auto normals = vector<vec3f>{positions.size()};
   for (auto& normal : normals) normal = {0, 0, 0};
   for (auto& q : quads) {
-    auto normal = quad_normal(
-        positions[q.x], positions[q.y], positions[q.z], positions[q.w]);
-    auto area = quad_area(
-        positions[q.x], positions[q.y], positions[q.z], positions[q.w]);
-    normals[q.x] += normal * area;
-    normals[q.y] += normal * area;
-    normals[q.z] += normal * area;
-    if (q.z != q.w) normals[q.w] += normal * area;
+    auto normal = quad_normal(positions[(std::size_t)q.x],
+        positions[(std::size_t)q.y], positions[(std::size_t)q.z],
+        positions[(std::size_t)q.w]);
+    auto area   = quad_area(positions[(std::size_t)q.x],
+          positions[(std::size_t)q.y], positions[(std::size_t)q.z],
+          positions[(std::size_t)q.w]);
+    normals[(std::size_t)q.x] += normal * area;
+    normals[(std::size_t)q.y] += normal * area;
+    normals[(std::size_t)q.z] += normal * area;
+    if (q.z != q.w) normals[(std::size_t)q.w] += normal * area;
   }
   for (auto& normal : normals) normal = normalize(normal);
   return normals;
@@ -1230,10 +1235,12 @@ inline void lines_tangents(vector<vec3f>& tangents, const vector<vec2i>& lines,
   }
   for (auto& tangent : tangents) tangent = {0, 0, 0};
   for (auto& l : lines) {
-    auto tangent = line_tangent(positions[l.x], positions[l.y]);
-    auto length  = line_length(positions[l.x], positions[l.y]);
-    tangents[l.x] += tangent * length;
-    tangents[l.y] += tangent * length;
+    auto tangent = line_tangent(
+        positions[(std::size_t)l.x], positions[(std::size_t)l.y]);
+    auto length = line_length(
+        positions[(std::size_t)l.x], positions[(std::size_t)l.y]);
+    tangents[(std::size_t)l.x] += tangent * length;
+    tangents[(std::size_t)l.y] += tangent * length;
   }
   for (auto& tangent : tangents) tangent = normalize(tangent);
 }
@@ -1246,12 +1253,13 @@ inline void triangles_normals(vector<vec3f>& normals,
   }
   for (auto& normal : normals) normal = {0, 0, 0};
   for (auto& t : triangles) {
-    auto normal = triangle_normal(
-        positions[t.x], positions[t.y], positions[t.z]);
-    auto area = triangle_area(positions[t.x], positions[t.y], positions[t.z]);
-    normals[t.x] += normal * area;
-    normals[t.y] += normal * area;
-    normals[t.z] += normal * area;
+    auto normal = triangle_normal(positions[(std::size_t)t.x],
+        positions[(std::size_t)t.y], positions[(std::size_t)t.z]);
+    auto area   = triangle_area(positions[(std::size_t)t.x],
+          positions[(std::size_t)t.y], positions[(std::size_t)t.z]);
+    normals[(std::size_t)t.x] += normal * area;
+    normals[(std::size_t)t.y] += normal * area;
+    normals[(std::size_t)t.z] += normal * area;
   }
   for (auto& normal : normals) normal = normalize(normal);
 }
@@ -1264,14 +1272,16 @@ inline void quads_normals(vector<vec3f>& normals, const vector<vec4i>& quads,
   }
   for (auto& normal : normals) normal = {0, 0, 0};
   for (auto& q : quads) {
-    auto normal = quad_normal(
-        positions[q.x], positions[q.y], positions[q.z], positions[q.w]);
-    auto area = quad_area(
-        positions[q.x], positions[q.y], positions[q.z], positions[q.w]);
-    normals[q.x] += normal * area;
-    normals[q.y] += normal * area;
-    normals[q.z] += normal * area;
-    if (q.z != q.w) normals[q.w] += normal * area;
+    auto normal = quad_normal(positions[(std::size_t)q.x],
+        positions[(std::size_t)q.y], positions[(std::size_t)q.z],
+        positions[(std::size_t)q.w]);
+    auto area   = quad_area(positions[(std::size_t)q.x],
+          positions[(std::size_t)q.y], positions[(std::size_t)q.z],
+          positions[(std::size_t)q.w]);
+    normals[(std::size_t)q.x] += normal * area;
+    normals[(std::size_t)q.y] += normal * area;
+    normals[(std::size_t)q.z] += normal * area;
+    if (q.z != q.w) normals[(std::size_t)q.w] += normal * area;
   }
   for (auto& normal : normals) normal = normalize(normal);
 }
@@ -1287,10 +1297,14 @@ inline vector<vec4f> triangles_tangent_spaces(const vector<vec3i>& triangles,
   auto tangu = vector<vec3f>(positions.size(), vec3f{0, 0, 0});
   auto tangv = vector<vec3f>(positions.size(), vec3f{0, 0, 0});
   for (auto t : triangles) {
-    auto tutv = triangle_tangents_fromuv(positions[t.x], positions[t.y],
-        positions[t.z], texcoords[t.x], texcoords[t.y], texcoords[t.z]);
-    for (auto vid : {t.x, t.y, t.z}) tangu[vid] += normalize(tutv.first);
-    for (auto vid : {t.x, t.y, t.z}) tangv[vid] += normalize(tutv.second);
+    auto tutv = triangle_tangents_fromuv(positions[(std::size_t)t.x],
+        positions[(std::size_t)t.y], positions[(std::size_t)t.z],
+        texcoords[(std::size_t)t.x], texcoords[(std::size_t)t.y],
+        texcoords[(std::size_t)t.z]);
+    for (auto vid : {t.x, t.y, t.z})
+      tangu[(std::size_t)vid] += normalize(tutv.first);
+    for (auto vid : {t.x, t.y, t.z})
+      tangv[(std::size_t)vid] += normalize(tutv.second);
   }
   for (auto& t : tangu) t = normalize(t);
   for (auto& t : tangv) t = normalize(t);

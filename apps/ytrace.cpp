@@ -107,7 +107,7 @@ void run(const vector<string>& args) {
   print_info("build bvh: {}", elapsed_formatted(timer));
 
   // init renderer
-  auto lights = make_trace_lights(scene, params);
+  auto lights = make_trace_lights(scene);
 
   // fix renderer type if no lights
   if (lights.lights.empty() && is_sampler_lit(params)) {
@@ -121,7 +121,7 @@ void run(const vector<string>& args) {
   if (!interactive) {
     // render
     timer = simple_timer{};
-    for (auto sample : range(0, params.samples, params.batch)) {
+    for (auto _ : range(0, params.samples, params.batch)) {
       auto sample_timer = simple_timer{};
       trace_samples(state, scene, bvh, lights, params);
       print_info("render sample {}/{}: {}", state.samples, params.samples,
@@ -144,7 +144,7 @@ void run(const vector<string>& args) {
   } else {
 #ifdef YOCTO_OPENGL
     // rendering context
-    auto context = make_trace_context(params);
+    auto context = make_trace_context();
 
     // init image
     auto render = image<vec4f>{state.render.size()};
@@ -162,12 +162,6 @@ void run(const vector<string>& args) {
       }
     }
 
-    // start rendering batch
-    auto render_next = [&]() {
-      trace_cancel(context);
-      trace_start(context, state, scene, bvh, lights, params);
-    };
-
     // restart renderer
     auto render_restart = [&]() {
       // make sure we can start
@@ -177,7 +171,7 @@ void run(const vector<string>& args) {
         render = image<vec4f>{state.render.size()};
 
       // render preview
-      trace_preview(render, context, state, scene, bvh, lights, params);
+      trace_preview(render, state, scene, bvh, lights, params);
 
       // update image
       set_image(glimage, render);
@@ -203,11 +197,11 @@ void run(const vector<string>& args) {
 
     // callbacks
     auto callbacks = gui_callbacks{};
-    callbacks.init = [&](const gui_input& input) {
+    callbacks.init = [&](const gui_input&) {
       init_image(glimage);
       render_restart();
     };
-    callbacks.clear = [&](const gui_input& input) { clear_image(glimage); };
+    callbacks.clear = [&](const gui_input&) { clear_image(glimage); };
     callbacks.draw  = [&](const gui_input& input) {
       render_update();
       update_image_params(input, render, glparams);
@@ -215,12 +209,12 @@ void run(const vector<string>& args) {
     };
     callbacks.widgets = [&](const gui_input& input) {
       auto tparams = params;
-      if (draw_trace_widgets(input, state.samples, tparams, camera_names)) {
+      if (draw_trace_widgets(state.samples, tparams, camera_names)) {
         render_cancel();
         params = tparams;
         render_restart();
       }
-      draw_tonemap_widgets(input, glparams.exposure, glparams.filmic);
+      draw_tonemap_widgets(glparams.exposure, glparams.filmic);
       draw_image_widgets(input, render, glparams);
       if (edit) {
         if (draw_scene_widgets(scene, selection, render_cancel)) {
@@ -229,10 +223,10 @@ void run(const vector<string>& args) {
       }
     };
     callbacks.uiupdate = [&](const gui_input& input) {
-      auto camera = scene.cameras[params.camera];
+      auto camera = scene.cameras[(std::size_t)params.camera];
       if (uiupdate_camera_params(input, camera)) {
         render_cancel();
-        scene.cameras[params.camera] = camera;
+        scene.cameras[(std::size_t)params.camera] = camera;
         render_restart();
       }
     };

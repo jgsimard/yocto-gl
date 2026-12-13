@@ -121,58 +121,44 @@ inline vec3f microfacet_compensation(
 inline vec3f eval_matte(
     vec3f color, vec3f normal, vec3f outgoing, vec3f incoming);
 // Sample a diffuse BRDF lobe.
-inline vec3f sample_matte(vec3f color, vec3f normal, vec3f outgoing, vec2f rn);
+inline vec3f sample_matte(vec3f normal, vec3f outgoing, vec2f rn);
 // Pdf for diffuse BRDF lobe sampling.
-inline float sample_matte_pdf(
-    vec3f color, vec3f normal, vec3f outgoing, vec3f incoming);
+inline float sample_matte_pdf(vec3f normal, vec3f outgoing, vec3f incoming);
 
 // Evaluates a specular BRDF lobe.
 inline vec3f eval_glossy(vec3f color, float ior, float roughness, vec3f normal,
     vec3f outgoing, vec3f incoming);
 // Sample a specular BRDF lobe.
-inline vec3f sample_glossy(vec3f color, float ior, float roughness,
-    vec3f normal, vec3f outgoing, vec2f rn);
+inline vec3f sample_glossy(float ior, float roughness, vec3f normal,
+    vec3f outgoing, float rnl, vec2f rn);
 // Pdf for specular BRDF lobe sampling.
-inline float sample_glossy_pdf(vec3f color, float ior, float roughness,
-    vec3f normal, vec3f outgoing, vec3f incoming);
+inline float sample_glossy_pdf(
+    float ior, float roughness, vec3f normal, vec3f outgoing, vec3f incoming);
 
 // Evaluates a metal BRDF lobe.
 inline vec3f eval_reflective(
     vec3f color, float roughness, vec3f normal, vec3f outgoing, vec3f incoming);
 // Sample a metal BRDF lobe.
 inline vec3f sample_reflective(
-    vec3f color, float roughness, vec3f normal, vec3f outgoing, vec2f rn);
+    float roughness, vec3f normal, vec3f outgoing, vec2f rn);
 // Pdf for metal BRDF lobe sampling.
 inline float sample_reflective_pdf(
-    vec3f color, float roughness, vec3f normal, vec3f outgoing, vec3f incoming);
+    float roughness, vec3f normal, vec3f outgoing, vec3f incoming);
 
 // Evaluate a delta metal BRDF lobe.
 inline vec3f eval_reflective(
     vec3f color, vec3f normal, vec3f outgoing, vec3f incoming);
 // Sample a delta metal BRDF lobe.
-inline vec3f sample_reflective(vec3f color, vec3f normal, vec3f outgoing);
+inline vec3f sample_reflective(vec3f normal, vec3f outgoing);
 // Pdf for delta metal BRDF lobe sampling.
 inline float sample_reflective_pdf(
-    vec3f color, vec3f normal, vec3f outgoing, vec3f incoming);
+    vec3f normal, vec3f outgoing, vec3f incoming);
 
-// Evaluate a delta metal BRDF lobe.
+// Evaluate a rough metal BRDF lobe with complex IOR.
+inline vec3f eval_reflective(vec3f eta, vec3f etak, float roughness,
+    vec3f normal, vec3f outgoing, vec3f incoming);
+// Evaluate a delta metal BRDF lobe with complex IOR.
 inline vec3f eval_reflective(
-    vec3f eta, vec3f etak, vec3f normal, vec3f outgoing, vec3f incoming);
-// Sample a delta metal BRDF lobe.
-inline vec3f sample_reflective(
-    vec3f eta, vec3f etak, vec3f normal, vec3f outgoing);
-// Pdf for delta metal BRDF lobe sampling.
-inline float sample_reflective_pdf(
-    vec3f eta, vec3f etak, vec3f normal, vec3f outgoing, vec3f incoming);
-
-// Evaluate a delta metal BRDF lobe.
-inline vec3f eval_reflective(
-    vec3f eta, vec3f etak, vec3f normal, vec3f outgoing, vec3f incoming);
-// Sample a delta metal BRDF lobe.
-inline vec3f sample_reflective(
-    vec3f eta, vec3f etak, vec3f normal, vec3f outgoing);
-// Pdf for delta metal BRDF lobe sampling.
-inline float sample_reflective_pdf(
     vec3f eta, vec3f etak, vec3f normal, vec3f outgoing, vec3f incoming);
 
 // Evaluates a specular BRDF lobe.
@@ -192,57 +178,55 @@ inline vec3f eval_transparent(vec3f color, float ior, float roughness,
 inline vec3f sample_transparent(float ior, float roughness, vec3f normal,
     vec3f outgoing, float rnl, vec2f rn);
 // Pdf for transmission BRDF lobe sampling.
-inline float sample_tranparent_pdf(vec3f color, float ior, float roughness,
-    vec3f normal, vec3f outgoing, vec3f incoming);
+inline float sample_tranparent_pdf(
+    float ior, float roughness, vec3f normal, vec3f outgoing, vec3f incoming);
 
 // Evaluate a delta transmission BRDF lobe.
 inline vec3f eval_transparent(
     vec3f color, float ior, vec3f normal, vec3f outgoing, vec3f incoming);
 // Sample a delta transmission BRDF lobe.
 inline vec3f sample_transparent(
-    vec3f color, float ior, vec3f normal, vec3f outgoing, float rnl);
+    float ior, vec3f normal, vec3f outgoing, float rnl);
 // Pdf for delta transmission BRDF lobe sampling.
 inline float sample_tranparent_pdf(
-    vec3f color, float ior, vec3f normal, vec3f outgoing, vec3f incoming);
+    float ior, vec3f normal, vec3f outgoing, vec3f incoming);
 
 // Evaluates a refraction BRDF lobe.
-inline vec3f eval_refractive(vec3f color, float ior, float roughness,
-    vec3f normal, vec3f outgoing, vec3f incoming);
+inline vec3f eval_refractive(
+    float ior, float roughness, vec3f normal, vec3f outgoing, vec3f incoming);
 // Sample a refraction BRDF lobe.
 inline vec3f sample_refractive(float ior, float roughness, vec3f normal,
     vec3f outgoing, float rnl, vec2f rn);
 // Pdf for refraction BRDF lobe sampling.
-inline float sample_refractive_pdf(vec3f color, float ior, float roughness,
-    vec3f normal, vec3f outgoing, vec3f incoming);
+inline float sample_refractive_pdf(
+    float ior, float roughness, vec3f normal, vec3f outgoing, vec3f incoming);
 
 // Evaluate a delta refraction BRDF lobe.
 inline vec3f eval_refractive(
-    vec3f color, float ior, vec3f normal, vec3f outgoing, vec3f incoming);
+    float ior, vec3f normal, vec3f outgoing, vec3f incoming);
 // Sample a delta refraction BRDF lobe.
 inline vec3f sample_refractive(
-    vec3f color, float ior, vec3f normal, vec3f outgoing, float rnl);
+    float ior, vec3f normal, vec3f outgoing, float rnl);
 // Pdf for delta refraction BRDF lobe sampling.
 inline float sample_refractive_pdf(
-    vec3f color, float ior, vec3f normal, vec3f outgoing, vec3f incoming);
+    float ior, vec3f normal, vec3f outgoing, vec3f incoming);
 
 // Evaluate a translucent BRDF lobe.
 inline vec3f eval_translucent(
     vec3f color, vec3f normal, vec3f outgoing, vec3f incoming);
 // Pdf for translucency BRDF lobe sampling.
 inline float sample_translucent_pdf(
-    vec3f color, vec3f normal, vec3f outgoing, vec3f incoming);
+    vec3f normal, vec3f outgoing, vec3f incoming);
 // Sample a translucency BRDF lobe.
-inline vec3f sample_translucent(
-    vec3f color, vec3f normal, vec3f outgoing, vec2f rn);
+inline vec3f sample_translucent(vec3f normal, vec3f outgoing, vec2f rn);
 
 // Evaluate a passthrough BRDF lobe.
-inline vec3f eval_passthrough(
-    vec3f color, vec3f normal, vec3f outgoing, vec3f incoming);
+inline vec3f eval_passthrough(vec3f normal, vec3f outgoing, vec3f incoming);
 // Sample a passthrough BRDF lobe.
-inline vec3f sample_passthrough(vec3f color, vec3f normal, vec3f outgoing);
+inline vec3f sample_passthrough(vec3f outgoing);
 // Pdf for passthrough BRDF lobe sampling.
 inline float sample_passthrough_pdf(
-    vec3f color, vec3f normal, vec3f outgoing, vec3f incoming);
+    vec3f normal, vec3f outgoing, vec3f incoming);
 
 // Convert mean-free-path to transmission
 inline vec3f mfp_to_transmission(vec3f mfp, float depth);
@@ -534,14 +518,13 @@ inline vec3f eval_matte(
 }
 
 // Sample a diffuse BRDF lobe.
-inline vec3f sample_matte(vec3f color, vec3f normal, vec3f outgoing, vec2f rn) {
+inline vec3f sample_matte(vec3f normal, vec3f outgoing, vec2f rn) {
   auto up_normal = dot(normal, outgoing) <= 0 ? -normal : normal;
   return sample_hemisphere_cos(up_normal, rn);
 }
 
 // Pdf for diffuse BRDF lobe sampling.
-inline float sample_matte_pdf(
-    vec3f color, vec3f normal, vec3f outgoing, vec3f incoming) {
+inline float sample_matte_pdf(vec3f normal, vec3f outgoing, vec3f incoming) {
   if (dot(normal, incoming) * dot(normal, outgoing) <= 0) return 0;
   auto up_normal = dot(normal, outgoing) <= 0 ? -normal : normal;
   return sample_hemisphere_cos_pdf(up_normal, incoming);
@@ -565,8 +548,8 @@ inline vec3f eval_glossy(vec3f color, float ior, float roughness, vec3f normal,
 }
 
 // Sample a specular BRDF lobe.
-inline vec3f sample_glossy(vec3f color, float ior, float roughness,
-    vec3f normal, vec3f outgoing, float rnl, vec2f rn) {
+inline vec3f sample_glossy(float ior, float roughness, vec3f normal,
+    vec3f outgoing, float rnl, vec2f rn) {
   auto up_normal = dot(normal, outgoing) <= 0 ? -normal : normal;
   if (rnl < fresnel_dielectric(ior, up_normal, outgoing)) {
     auto halfway  = sample_microfacet(roughness, up_normal, rn);
@@ -579,8 +562,8 @@ inline vec3f sample_glossy(vec3f color, float ior, float roughness,
 }
 
 // Pdf for specular BRDF lobe sampling.
-inline float sample_glossy_pdf(vec3f color, float ior, float roughness,
-    vec3f normal, vec3f outgoing, vec3f incoming) {
+inline float sample_glossy_pdf(
+    float ior, float roughness, vec3f normal, vec3f outgoing, vec3f incoming) {
   if (dot(normal, incoming) * dot(normal, outgoing) <= 0) return 0;
   auto up_normal = dot(normal, outgoing) <= 0 ? -normal : normal;
   auto halfway   = normalize(outgoing + incoming);
@@ -607,7 +590,7 @@ inline vec3f eval_reflective(vec3f color, float roughness, vec3f normal,
 
 // Sample a metal BRDF lobe.
 inline vec3f sample_reflective(
-    vec3f color, float roughness, vec3f normal, vec3f outgoing, vec2f rn) {
+    float roughness, vec3f normal, vec3f outgoing, vec2f rn) {
   auto up_normal = dot(normal, outgoing) <= 0 ? -normal : normal;
   auto halfway   = sample_microfacet(roughness, up_normal, rn);
   auto incoming  = reflect(outgoing, halfway);
@@ -616,8 +599,8 @@ inline vec3f sample_reflective(
 }
 
 // Pdf for metal BRDF lobe sampling.
-inline float sample_reflective_pdf(vec3f color, float roughness, vec3f normal,
-    vec3f outgoing, vec3f incoming) {
+inline float sample_reflective_pdf(
+    float roughness, vec3f normal, vec3f outgoing, vec3f incoming) {
   if (dot(normal, incoming) * dot(normal, outgoing) <= 0) return 0;
   auto up_normal = dot(normal, outgoing) <= 0 ? -normal : normal;
   auto halfway   = normalize(outgoing + incoming);
@@ -639,24 +622,6 @@ inline vec3f eval_reflective(vec3f eta, vec3f etak, float roughness,
          abs(dot(up_normal, incoming));
 }
 
-// Sample a metal BRDF lobe.
-inline vec3f sample_reflective(vec3f eta, vec3f etak, float roughness,
-    vec3f normal, vec3f outgoing, vec2f rn) {
-  auto up_normal = dot(normal, outgoing) <= 0 ? -normal : normal;
-  auto halfway   = sample_microfacet(roughness, up_normal, rn);
-  return reflect(outgoing, halfway);
-}
-
-// Pdf for metal BRDF lobe sampling.
-inline float sample_reflective_pdf(vec3f eta, vec3f etak, float roughness,
-    vec3f normal, vec3f outgoing, vec3f incoming) {
-  if (dot(normal, incoming) * dot(normal, outgoing) <= 0) return 0;
-  auto up_normal = dot(normal, outgoing) <= 0 ? -normal : normal;
-  auto halfway   = normalize(outgoing + incoming);
-  return sample_microfacet_pdf(roughness, up_normal, halfway) /
-         (4 * abs(dot(outgoing, halfway)));
-}
-
 // Evaluate a delta metal BRDF lobe.
 inline vec3f eval_reflective(
     vec3f color, vec3f normal, vec3f outgoing, vec3f incoming) {
@@ -667,14 +632,14 @@ inline vec3f eval_reflective(
 }
 
 // Sample a delta metal BRDF lobe.
-inline vec3f sample_reflective(vec3f color, vec3f normal, vec3f outgoing) {
+inline vec3f sample_reflective(vec3f normal, vec3f outgoing) {
   auto up_normal = dot(normal, outgoing) <= 0 ? -normal : normal;
   return reflect(outgoing, up_normal);
 }
 
 // Pdf for delta metal BRDF lobe sampling.
 inline float sample_reflective_pdf(
-    vec3f color, vec3f normal, vec3f outgoing, vec3f incoming) {
+    vec3f normal, vec3f outgoing, vec3f incoming) {
   if (dot(normal, incoming) * dot(normal, outgoing) <= 0) return 0;
   return 1;
 }
@@ -685,20 +650,6 @@ inline vec3f eval_reflective(
   if (dot(normal, incoming) * dot(normal, outgoing) <= 0) return {0, 0, 0};
   auto up_normal = dot(normal, outgoing) <= 0 ? -normal : normal;
   return fresnel_conductor(eta, etak, up_normal, outgoing);
-}
-
-// Sample a delta metal BRDF lobe.
-inline vec3f sample_reflective(
-    vec3f eta, vec3f etak, vec3f normal, vec3f outgoing) {
-  auto up_normal = dot(normal, outgoing) <= 0 ? -normal : normal;
-  return reflect(outgoing, up_normal);
-}
-
-// Pdf for delta metal BRDF lobe sampling.
-inline float sample_reflective_pdf(
-    vec3f eta, vec3f etak, vec3f normal, vec3f outgoing, vec3f incoming) {
-  if (dot(normal, incoming) * dot(normal, outgoing) <= 0) return 0;
-  return 1;
 }
 
 // Evaluate a specular BRDF lobe.
@@ -777,8 +728,8 @@ inline vec3f eval_transparent(vec3f color, float ior, float roughness,
 }
 
 // Sample a transmission BRDF lobe.
-inline vec3f sample_transparent(vec3f color, float ior, float roughness,
-    vec3f normal, vec3f outgoing, float rnl, vec2f rn) {
+inline vec3f sample_transparent(float ior, float roughness, vec3f normal,
+    vec3f outgoing, float rnl, vec2f rn) {
   auto up_normal = dot(normal, outgoing) <= 0 ? -normal : normal;
   auto halfway   = sample_microfacet(roughness, up_normal, rn);
   if (rnl < fresnel_dielectric(ior, halfway, outgoing)) {
@@ -794,8 +745,8 @@ inline vec3f sample_transparent(vec3f color, float ior, float roughness,
 }
 
 // Pdf for transmission BRDF lobe sampling.
-inline float sample_tranparent_pdf(vec3f color, float ior, float roughness,
-    vec3f normal, vec3f outgoing, vec3f incoming) {
+inline float sample_tranparent_pdf(
+    float ior, float roughness, vec3f normal, vec3f outgoing, vec3f incoming) {
   auto up_normal = dot(normal, outgoing) <= 0 ? -normal : normal;
   if (dot(normal, incoming) * dot(normal, outgoing) >= 0) {
     auto halfway = normalize(incoming + outgoing);
@@ -824,7 +775,7 @@ inline vec3f eval_transparent(
 
 // Sample a delta transmission BRDF lobe.
 inline vec3f sample_transparent(
-    vec3f color, float ior, vec3f normal, vec3f outgoing, float rnl) {
+    float ior, vec3f normal, vec3f outgoing, float rnl) {
   auto up_normal = dot(normal, outgoing) <= 0 ? -normal : normal;
   if (rnl < fresnel_dielectric(ior, up_normal, outgoing)) {
     return reflect(outgoing, up_normal);
@@ -835,7 +786,7 @@ inline vec3f sample_transparent(
 
 // Pdf for delta transmission BRDF lobe sampling.
 inline float sample_tranparent_pdf(
-    vec3f color, float ior, vec3f normal, vec3f outgoing, vec3f incoming) {
+    float ior, vec3f normal, vec3f outgoing, vec3f incoming) {
   auto up_normal = dot(normal, outgoing) <= 0 ? -normal : normal;
   if (dot(normal, incoming) * dot(normal, outgoing) >= 0) {
     return fresnel_dielectric(ior, up_normal, outgoing);
@@ -845,8 +796,8 @@ inline float sample_tranparent_pdf(
 }
 
 // Evaluate a refraction BRDF lobe.
-inline vec3f eval_refractive(vec3f color, float ior, float roughness,
-    vec3f normal, vec3f outgoing, vec3f incoming) {
+inline vec3f eval_refractive(
+    float ior, float roughness, vec3f normal, vec3f outgoing, vec3f incoming) {
   auto entering  = dot(normal, outgoing) >= 0;
   auto up_normal = entering ? normal : -normal;
   auto rel_ior   = entering ? ior : (1 / ior);
@@ -878,8 +829,8 @@ inline vec3f eval_refractive(vec3f color, float ior, float roughness,
 }
 
 // Sample a refraction BRDF lobe.
-inline vec3f sample_refractive(vec3f color, float ior, float roughness,
-    vec3f normal, vec3f outgoing, float rnl, vec2f rn) {
+inline vec3f sample_refractive(float ior, float roughness, vec3f normal,
+    vec3f outgoing, float rnl, vec2f rn) {
   auto entering  = dot(normal, outgoing) >= 0;
   auto up_normal = entering ? normal : -normal;
   auto halfway   = sample_microfacet(roughness, up_normal, rn);
@@ -896,8 +847,8 @@ inline vec3f sample_refractive(vec3f color, float ior, float roughness,
 }
 
 // Pdf for refraction BRDF lobe sampling.
-inline float sample_refractive_pdf(vec3f color, float ior, float roughness,
-    vec3f normal, vec3f outgoing, vec3f incoming) {
+inline float sample_refractive_pdf(
+    float ior, float roughness, vec3f normal, vec3f outgoing, vec3f incoming) {
   auto entering  = dot(normal, outgoing) >= 0;
   auto up_normal = entering ? normal : -normal;
   auto rel_ior   = entering ? ior : (1 / ior);
@@ -921,7 +872,7 @@ inline float sample_refractive_pdf(vec3f color, float ior, float roughness,
 
 // Evaluate a delta refraction BRDF lobe.
 inline vec3f eval_refractive(
-    vec3f color, float ior, vec3f normal, vec3f outgoing, vec3f incoming) {
+    float ior, vec3f normal, vec3f outgoing, vec3f incoming) {
   if (abs(ior - 1) < 1e-3)
     return dot(normal, incoming) * dot(normal, outgoing) <= 0 ? vec3f{1, 1, 1}
                                                               : vec3f{0, 0, 0};
@@ -938,7 +889,7 @@ inline vec3f eval_refractive(
 
 // Sample a delta refraction BRDF lobe.
 inline vec3f sample_refractive(
-    vec3f color, float ior, vec3f normal, vec3f outgoing, float rnl) {
+    float ior, vec3f normal, vec3f outgoing, float rnl) {
   if (abs(ior - 1) < 1e-3) return -outgoing;
   auto entering  = dot(normal, outgoing) >= 0;
   auto up_normal = entering ? normal : -normal;
@@ -952,7 +903,7 @@ inline vec3f sample_refractive(
 
 // Pdf for delta refraction BRDF lobe sampling.
 inline float sample_refractive_pdf(
-    vec3f color, float ior, vec3f normal, vec3f outgoing, vec3f incoming) {
+    float ior, vec3f normal, vec3f outgoing, vec3f incoming) {
   if (abs(ior - 1) < 1e-3)
     return dot(normal, incoming) * dot(normal, outgoing) < 0 ? 1.0f : 0.0f;
   auto entering  = dot(normal, outgoing) >= 0;
@@ -973,23 +924,21 @@ inline vec3f eval_translucent(
 }
 
 // Sample a translucency BRDF lobe.
-inline vec3f sample_translucent(
-    vec3f color, vec3f normal, vec3f outgoing, vec2f rn) {
+inline vec3f sample_translucent(vec3f normal, vec3f outgoing, vec2f rn) {
   auto up_normal = dot(normal, outgoing) <= 0 ? -normal : normal;
   return sample_hemisphere_cos(-up_normal, rn);
 }
 
 // Pdf for translucency BRDF lobe sampling.
 inline float sample_translucent_pdf(
-    vec3f color, vec3f normal, vec3f outgoing, vec3f incoming) {
+    vec3f normal, vec3f outgoing, vec3f incoming) {
   if (dot(normal, incoming) * dot(normal, outgoing) >= 0) return 0;
   auto up_normal = dot(normal, outgoing) <= 0 ? -normal : normal;
   return sample_hemisphere_cos_pdf(-up_normal, incoming);
 }
 
 // Evaluate a passthrough BRDF lobe.
-inline vec3f eval_passthrough(
-    vec3f color, vec3f normal, vec3f outgoing, vec3f incoming) {
+inline vec3f eval_passthrough(vec3f normal, vec3f outgoing, vec3f incoming) {
   if (dot(normal, incoming) * dot(normal, outgoing) >= 0) {
     return vec3f{0, 0, 0};
   } else {
@@ -998,13 +947,11 @@ inline vec3f eval_passthrough(
 }
 
 // Sample a passthrough BRDF lobe.
-inline vec3f sample_passthrough(vec3f color, vec3f normal, vec3f outgoing) {
-  return -outgoing;
-}
+inline vec3f sample_passthrough(vec3f outgoing) { return -outgoing; }
 
 // Pdf for passthrough BRDF lobe sampling.
 inline float sample_passthrough_pdf(
-    vec3f color, vec3f normal, vec3f outgoing, vec3f incoming) {
+    vec3f normal, vec3f outgoing, vec3f incoming) {
   if (dot(normal, incoming) * dot(normal, outgoing) >= 0) {
     return 0;
   } else {
@@ -1180,49 +1127,16 @@ namespace yocto {
     vec3f normal, vec3f outgoing, vec3f incoming) {
   return eval_reflective(color, roughness, normal, outgoing, incoming);
 }
-// Sample a metal BRDF lobe.
-[[deprecated]] inline vec3f sample_metallic(
-    vec3f color, float roughness, vec3f normal, vec3f outgoing, vec2f rn) {
-  return sample_reflective(color, roughness, normal, outgoing, rn);
-}
-// Pdf for metal BRDF lobe sampling.
-[[deprecated]] inline float sample_metallic_pdf(vec3f color, float roughness,
-    vec3f normal, vec3f outgoing, vec3f incoming) {
-  return sample_reflective_pdf(color, roughness, normal, outgoing, incoming);
-}
-
 // Evaluate a delta metal BRDF lobe.
 [[deprecated]] inline vec3f eval_metallic(
     vec3f color, vec3f normal, vec3f outgoing, vec3f incoming) {
   return eval_reflective(color, normal, outgoing, incoming);
 }
-// Sample a delta metal BRDF lobe.
-[[deprecated]] inline vec3f sample_metallic(
-    vec3f color, vec3f normal, vec3f outgoing) {
-  return sample_reflective(color, normal, outgoing);
-}
-// Pdf for delta metal BRDF lobe sampling.
-[[deprecated]] inline float sample_metallic_pdf(
-    vec3f color, vec3f normal, vec3f outgoing, vec3f incoming) {
-  return sample_reflective_pdf(color, normal, outgoing, incoming);
-}
-
 // Evaluate a delta metal BRDF lobe.
 [[deprecated]] inline vec3f eval_metallic(
     vec3f eta, vec3f etak, vec3f normal, vec3f outgoing, vec3f incoming) {
   return eval_reflective(eta, etak, normal, outgoing, incoming);
 }
-// Sample a delta metal BRDF lobe.
-[[deprecated]] inline vec3f sample_metallic(
-    vec3f eta, vec3f etak, vec3f normal, vec3f outgoing) {
-  return sample_reflective(eta, etak, normal, outgoing);
-}
-// Pdf for delta metal BRDF lobe sampling.
-[[deprecated]] inline float sample_metallic_pdf(
-    vec3f eta, vec3f etak, vec3f normal, vec3f outgoing, vec3f incoming) {
-  return sample_reflective_pdf(eta, etak, normal, outgoing, incoming);
-}
-
 }  // namespace yocto
 
 // -----------------------------------------------------------------------------

@@ -188,8 +188,8 @@ bool uiupdate_camera_params(const gui_input& input, camera_data& camera) {
 }
 
 // draw trace params
-bool draw_trace_widgets(const gui_input& input, int sample,
-    trace_params& params, const vector<string>& camera_names) {
+bool draw_trace_widgets(
+    int sample, trace_params& params, const vector<string>& camera_names) {
   auto edited = 0;
   draw_gui_progressbar("sample", sample, params.samples);
   if (draw_gui_header("render")) {
@@ -218,7 +218,7 @@ bool draw_scene_widgets(scene_data& scene, scene_selection& selection,
   auto edited = 0;
   if (draw_gui_header("cameras")) {
     draw_gui_combobox("camera", selection.camera, scene.camera_names);
-    auto camera = scene.cameras.at(selection.camera);
+    auto camera = scene.cameras.at((std::size_t)selection.camera);
     edited += draw_gui_checkbox("ortho", camera.orthographic);
     edited += draw_gui_slider("lens", camera.lens, 0.001f, 1);
     edited += draw_gui_slider("aspect", camera.aspect, 0.1f, 5);
@@ -227,38 +227,39 @@ bool draw_scene_widgets(scene_data& scene, scene_selection& selection,
     edited += draw_gui_slider("aperture", camera.aperture, 0, 1);
     if (edited) {
       if (before_edit) before_edit();
-      scene.cameras.at(selection.camera) = camera;
+      scene.cameras.at((std::size_t)selection.camera) = camera;
     }
     end_gui_header();
   }
   if (draw_gui_header("environments")) {
     draw_gui_combobox(
         "environment", selection.environment, scene.environment_names);
-    auto environment = scene.environments.at(selection.environment);
+    auto environment = scene.environments.at(
+        (std::size_t)selection.environment);
     edited += draw_gui_coloredithdr("emission", environment.emission);
     edited += draw_gui_combobox(
         "emission_tex", environment.emission_tex, scene.texture_names, true);
     if (edited) {
       if (before_edit) before_edit();
-      scene.environments.at(selection.environment) = environment;
+      scene.environments.at((std::size_t)selection.environment) = environment;
     }
     end_gui_header();
   }
   if (draw_gui_header("instances")) {
     draw_gui_combobox("instance", selection.instance, scene.instance_names);
-    auto instance = scene.instances.at(selection.instance);
+    auto instance = scene.instances.at((std::size_t)selection.instance);
     edited += draw_gui_combobox("shape", instance.shape, scene.shape_names);
     edited += draw_gui_combobox(
         "material", instance.material, scene.material_names);
     if (edited) {
       if (before_edit) before_edit();
-      scene.instances.at(selection.instance) = instance;
+      scene.instances.at((std::size_t)selection.instance) = instance;
     }
     end_gui_header();
   }
   if (draw_gui_header("materials")) {
     draw_gui_combobox("material", selection.material, scene.material_names);
-    auto material = scene.materials.at(selection.material);
+    auto material = scene.materials.at((std::size_t)selection.material);
     edited += draw_gui_coloredithdr("emission", material.emission);
     edited += draw_gui_combobox(
         "emission_tex", material.emission_tex, scene.texture_names, true);
@@ -272,13 +273,13 @@ bool draw_scene_widgets(scene_data& scene, scene_selection& selection,
     edited += draw_gui_slider("ior", material.ior, 0.1f, 5);
     if (edited) {
       if (before_edit) before_edit();
-      scene.materials.at(selection.material) = material;
+      scene.materials.at((std::size_t)selection.material) = material;
     }
     end_gui_header();
   }
   if (draw_gui_header("shapes")) {
     draw_gui_combobox("shape", selection.shape, scene.shape_names);
-    auto& shape = scene.shapes.at(selection.shape);
+    auto& shape = scene.shapes.at((std::size_t)selection.shape);
     draw_gui_label("points", (int)shape.points.size());
     draw_gui_label("lines", (int)shape.lines.size());
     draw_gui_label("triangles", (int)shape.triangles.size());
@@ -293,7 +294,7 @@ bool draw_scene_widgets(scene_data& scene, scene_selection& selection,
   }
   if (draw_gui_header("textures")) {
     draw_gui_combobox("texture", selection.texture, scene.texture_names);
-    auto& texture = scene.textures.at(selection.texture);
+    auto& texture = scene.textures.at((std::size_t)selection.texture);
     draw_gui_label(
         "width", max(texture.pixelsb.size().x, texture.pixelsf.size().x));
     draw_gui_label(
@@ -305,7 +306,7 @@ bool draw_scene_widgets(scene_data& scene, scene_selection& selection,
   }
   if (draw_gui_header("subdivs")) {
     draw_gui_combobox("subdiv", selection.subdiv, scene.subdiv_names);
-    auto& subdiv = scene.subdivs.at(selection.subdiv);
+    auto& subdiv = scene.subdivs.at((std::size_t)selection.subdiv);
     draw_gui_label("quadspos", (int)subdiv.quadspos.size());
     draw_gui_label("quadsnorm", (int)subdiv.quadsnorm.size());
     draw_gui_label("quadstexcoord", (int)subdiv.quadstexcoord.size());
@@ -326,18 +327,18 @@ namespace yocto {
 
 // Open a window and show an scene via path tracing
 void show_trace_gui(const string& title, const string& name, scene_data& scene,
-    const trace_params& params_, float scale, bool print, bool edit) {
+    const trace_params& params_, float scale, bool edit) {
   // copy params and camera
   auto params = params_;
 
   // rendering context
-  auto context = make_trace_context(params);
+  auto context = make_trace_context();
 
   // build bvh
   auto bvh = make_trace_bvh(scene, params);
 
   // init renderer
-  auto lights = make_trace_lights(scene, params);
+  auto lights = make_trace_lights(scene);
 
   // fix renderer type if no lights
   if (lights.lights.empty() && is_sampler_lit(params)) {
@@ -417,14 +418,14 @@ void show_trace_gui(const string& title, const string& name, scene_data& scene,
 
   // callbacks
   auto callbacks = gui_callbacks{};
-  callbacks.init = [&](const gui_input& input) {
+  callbacks.init = [&](const gui_input&) {
     init_image(glimage);
     render_reset();
     render_preview();
     set_image(glimage, render);
     render_start();
   };
-  callbacks.clear = [&](const gui_input& input) { clear_image(glimage); };
+  callbacks.clear = [&](const gui_input&) { clear_image(glimage); };
   callbacks.draw  = [&](const gui_input& input) {
     // update image
     if (render_done()) {
@@ -440,25 +441,27 @@ void show_trace_gui(const string& title, const string& name, scene_data& scene,
     auto current = (int)state.samples;  // TODO maybe an atomic?
     draw_gui_progressbar("sample", current, params.samples);
     if (draw_gui_header("render")) {
-      auto edited  = 0;
-      auto tparams = params;
-      edited += draw_gui_combobox("camera", tparams.camera, camera_names);
-      edited += draw_gui_slider("resolution", tparams.resolution, 180, 4096);
-      edited += draw_gui_slider("samples", tparams.samples, 16, 4096);
-      edited += draw_gui_combobox(
+      auto render_edited = 0;
+      auto tparams       = params;
+      render_edited += draw_gui_combobox(
+          "camera", tparams.camera, camera_names);
+      render_edited += draw_gui_slider(
+          "resolution", tparams.resolution, 180, 4096);
+      render_edited += draw_gui_slider("samples", tparams.samples, 16, 4096);
+      render_edited += draw_gui_combobox(
           "tracer", (int&)tparams.sampler, trace_sampler_names);
-      edited += draw_gui_combobox(
+      render_edited += draw_gui_combobox(
           "false color", (int&)tparams.falsecolor, trace_falsecolor_names);
-      edited += draw_gui_slider("bounces", tparams.bounces, 1, 128);
-      edited += draw_gui_slider("batch", tparams.batch, 1, 16);
-      edited += draw_gui_slider("clamp", tparams.clamp, 10, 1000);
-      edited += draw_gui_checkbox("envhidden", tparams.envhidden);
+      render_edited += draw_gui_slider("bounces", tparams.bounces, 1, 128);
+      render_edited += draw_gui_slider("batch", tparams.batch, 1, 16);
+      render_edited += draw_gui_slider("clamp", tparams.clamp, 10, 1000);
+      render_edited += draw_gui_checkbox("envhidden", tparams.envhidden);
       continue_gui_line();
-      edited += draw_gui_checkbox("filter", tparams.tentfilter);
-      edited += draw_gui_slider("pratio", tparams.pratio, 1, 64);
-      edited += draw_gui_checkbox("denoise", tparams.denoise);
+      render_edited += draw_gui_checkbox("filter", tparams.tentfilter);
+      render_edited += draw_gui_slider("pratio", tparams.pratio, 1, 64);
+      render_edited += draw_gui_checkbox("denoise", tparams.denoise);
       end_gui_header();
-      if (edited) {
+      if (render_edited) {
         render_cancel();
         params = tparams;
         render_reset();
@@ -482,10 +485,10 @@ void show_trace_gui(const string& title, const string& name, scene_data& scene,
     }
   };
   callbacks.uiupdate = [&](const gui_input& input) {
-    auto camera = scene.cameras[params.camera];
+    auto camera = scene.cameras[(std::size_t)params.camera];
     if (uiupdate_camera_params(input, camera)) {
       render_cancel();
-      scene.cameras[params.camera] = camera;
+      scene.cameras[(std::size_t)params.camera] = camera;
       render_reset();
       if (render_preview()) set_image(glimage, render);
       render_start();
@@ -667,8 +670,8 @@ void show_cutrace_gui(const string& title, const string& name,
 static void exit_nocuda() { throw std::runtime_error{"Cuda not linked"}; }
 
 // Open a window and show an scene via path tracing
-void show_cutrace_gui(const string& title, const string& name,
-    scene_data& scene, const trace_params& params, bool print, bool edit) {
+void show_cutrace_gui(const string&, const string&, scene_data&,
+    const trace_params&, bool, bool) {
   exit_nocuda();
 }
 
@@ -701,11 +704,9 @@ void show_shade_gui(const string& title, const string& name, scene_data& scene,
   auto updated_textures = vector<int>{};
 
   // callbacks
-  auto callbacks = gui_callbacks{};
-  callbacks.init = [&](const gui_input& input) {
-    init_glscene(glscene, scene);
-  };
-  callbacks.clear = [&](const gui_input& input) { clear_scene(glscene); };
+  auto callbacks  = gui_callbacks{};
+  callbacks.init  = [&](const gui_input&) { init_glscene(glscene, scene); };
+  callbacks.clear = [&](const gui_input&) { clear_scene(glscene); };
   callbacks.draw  = [&](const gui_input& input) {
     draw_scene(glscene, scene, input.framebuffer, params);
   };
@@ -757,14 +758,14 @@ void show_shade_gui(const string& title, const string& name, scene_data& scene,
         updated_textures.clear();
       }
     }
-    auto camera = scene.cameras.at(params.camera);
+    auto camera = scene.cameras.at((std::size_t)params.camera);
     if (uiupdate_camera_params(input, camera)) {
-      scene.cameras.at(params.camera) = camera;
+      scene.cameras.at((std::size_t)params.camera) = camera;
     }
   };
 
   // run ui
-  show_gui_window({1280 + 320, 720}, "yshade", callbacks);
+  show_gui_window({1280 + 320, 720}, title, callbacks);
 }
 
 }  // namespace yocto
@@ -1191,10 +1192,12 @@ static void init_glscene(glscene_state& glscene, const scene_data& ioscene) {
 static void update_glscene(glscene_state& glscene, const scene_data& scene,
     const vector<int>& updated_shapes, const vector<int>& updated_textures) {
   for (auto shape_id : updated_shapes) {
-    set_shape(glscene.shapes[shape_id], scene.shapes[shape_id]);
+    set_shape(glscene.shapes[(std::size_t)shape_id],
+        scene.shapes[(std::size_t)shape_id]);
   }
   for (auto texture_id : updated_textures) {
-    set_texture(glscene.textures[texture_id], scene.textures[texture_id]);
+    set_texture(glscene.textures[(std::size_t)texture_id],
+        scene.textures[(std::size_t)texture_id]);
   }
 }
 
@@ -1255,7 +1258,7 @@ static void draw_scene(glscene_state& glscene, const scene_data& scene,
   glUseProgram(program);
 
   // camera
-  auto& camera        = scene.cameras.at(params.camera);
+  auto& camera        = scene.cameras.at((std::size_t)params.camera);
   auto  camera_aspect = (float)viewport.z / (float)viewport.w;
   auto  camera_yfov =
       camera_aspect >= 0
@@ -1290,14 +1293,16 @@ static void draw_scene(glscene_state& glscene, const scene_data& scene,
         (int)lights_direction.size());
     for (auto lid : range((int)lights_direction.size())) {
       auto is        = std::to_string(lid);
-      auto direction = transform_direction(camera.frame, lights_direction[lid]);
+      auto direction = transform_direction(
+          camera.frame, lights_direction[(std::size_t)lid]);
       glUniform3f(glGetUniformLocation(
                       program, ("lights_direction[" + is + "]").c_str()),
           direction.x, direction.y, direction.z);
       glUniform3f(glGetUniformLocation(
                       program, ("lights_emission[" + is + "]").c_str()),
-          lights_emission[lid].x, lights_emission[lid].y,
-          lights_emission[lid].z);
+          lights_emission[(std::size_t)lid].x,
+          lights_emission[(std::size_t)lid].y,
+          lights_emission[(std::size_t)lid].z);
     }
   } else if (params.lighting == shade_lighting::eyelight) {
     glUniform1i(glGetUniformLocation(program, "lighting"), 0);
@@ -1310,7 +1315,7 @@ static void draw_scene(glscene_state& glscene, const scene_data& scene,
   auto set_texture = [&glscene](uint program, const char* name,
                          const char* name_on, int texture_idx, int unit) {
     if (texture_idx >= 0) {
-      auto& gltexture = glscene.textures.at(texture_idx);
+      auto& gltexture = glscene.textures.at((std::size_t)texture_idx);
       glActiveTexture(GL_TEXTURE0 + unit);
       glBindTexture(GL_TEXTURE_2D, gltexture.texture);
       glUniform1i(glGetUniformLocation(program, name), unit);
@@ -1326,8 +1331,8 @@ static void draw_scene(glscene_state& glscene, const scene_data& scene,
   // draw instances
   if (params.wireframe) glPolygonMode(GL_FRONT_AND_BACK, GL_LINE);
   for (auto& instance : scene.instances) {
-    auto& glshape  = glscene.shapes.at(instance.shape);
-    auto& material = scene.materials.at(instance.material);
+    auto& glshape  = glscene.shapes.at((std::size_t)instance.shape);
+    auto& material = scene.materials.at((std::size_t)instance.material);
 
     auto shape_xform     = frame_to_mat(instance.frame);
     auto shape_inv_xform = transpose(

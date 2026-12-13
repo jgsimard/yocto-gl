@@ -227,8 +227,8 @@ export extern "C++" {
       const scene_data& scene, const scene_intersection& intersection);
   inline vec3f eval_element_normal(
       const scene_data& scene, const scene_intersection& intersection);
-  inline vec3f eval_shading_position(const scene_data& scene,
-      const scene_intersection& intersection, vec3f outgoing);
+  inline vec3f eval_shading_position(
+      const scene_data& scene, const scene_intersection& intersection);
   inline vec3f eval_shading_normal(const scene_data& scene,
       const scene_intersection& intersection, vec3f outgoing);
   inline vec2f eval_texcoord(
@@ -256,42 +256,50 @@ export extern "C++" {
   // Convenience functions
   inline vec3f eval_position(
       const scene_data& scene, const scene_intersection& intersection) {
-    return eval_position(scene, scene.instances[intersection.instance],
+    return eval_position(scene,
+        scene.instances[(std::size_t)intersection.instance],
         intersection.element, intersection.uv);
   }
   inline vec3f eval_normal(
       const scene_data& scene, const scene_intersection& intersection) {
-    return eval_normal(scene, scene.instances[intersection.instance],
+    return eval_normal(scene,
+        scene.instances[(std::size_t)intersection.instance],
         intersection.element, intersection.uv);
   }
   inline vec3f eval_element_normal(
       const scene_data& scene, const scene_intersection& intersection) {
-    return eval_element_normal(
-        scene, scene.instances[intersection.instance], intersection.element);
+    return eval_element_normal(scene,
+        scene.instances[(std::size_t)intersection.instance],
+        intersection.element);
   }
-  inline vec3f eval_shading_position(const scene_data& scene,
-      const scene_intersection& intersection, vec3f outgoing) {
-    return eval_shading_position(scene, scene.instances[intersection.instance],
-        intersection.element, intersection.uv, outgoing);
+  inline vec3f eval_shading_position(
+      const scene_data& scene, const scene_intersection& intersection) {
+    return eval_shading_position(scene,
+        scene.instances[(std::size_t)intersection.instance],
+        intersection.element, intersection.uv);
   }
   inline vec3f eval_shading_normal(const scene_data& scene,
       const scene_intersection& intersection, vec3f outgoing) {
-    return eval_shading_normal(scene, scene.instances[intersection.instance],
+    return eval_shading_normal(scene,
+        scene.instances[(std::size_t)intersection.instance],
         intersection.element, intersection.uv, outgoing);
   }
   inline vec2f eval_texcoord(
       const scene_data& scene, const scene_intersection& intersection) {
-    return eval_texcoord(scene, scene.instances[intersection.instance],
+    return eval_texcoord(scene,
+        scene.instances[(std::size_t)intersection.instance],
         intersection.element, intersection.uv);
   }
   inline material_point eval_material(
       const scene_data& scene, const scene_intersection& intersection) {
-    return eval_material(scene, scene.instances[intersection.instance],
+    return eval_material(scene,
+        scene.instances[(std::size_t)intersection.instance],
         intersection.element, intersection.uv);
   }
   inline bool is_volumetric(
       const scene_data& scene, const scene_intersection& intersection) {
-    return is_volumetric(scene, scene.instances[intersection.instance]);
+    return is_volumetric(
+        scene, scene.instances[(std::size_t)intersection.instance]);
   }
 
   }  // namespace yocto
@@ -303,11 +311,11 @@ export extern "C++" {
 
   // backward compatibility
   [[deprecated]] inline shape_bvh make_bvh(
-      const shape_data& shape, bool embree = false, bool highquality = false) {
+      const shape_data& shape, bool = false, bool highquality = false) {
     return make_shape_bvh(shape, highquality);
   }
   [[deprecated]] inline scene_bvh make_bvh(const scene_data& scene,
-      bool embree = false, bool highquality = false, bool noparallel = false) {
+      bool = false, bool highquality = false, bool noparallel = false) {
     return make_scene_bvh(scene, highquality, noparallel);
   }
 

@@ -235,8 +235,7 @@ export extern "C++" {
   namespace yocto {
 
   // draw tonemap params
-  bool draw_tonemap_widgets(
-      const gui_input& input, float& exposure, bool& filmic);
+  bool draw_tonemap_widgets(float& exposure, bool& filmic);
 
   // draw image inspector
   bool draw_image_widgets(const gui_input& input, const image<vec4f>& source,

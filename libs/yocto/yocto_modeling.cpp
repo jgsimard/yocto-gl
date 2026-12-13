@@ -34,16 +34,16 @@ namespace yocto {
 // Check if it is a boundary vertex
 vector<int> get_boundary_vertices(int npoints, const vector<vec2i>& lines) {
   // count edge degrees
-  auto degree = vector<int>(npoints, 0);
+  auto degree = vector<int>((std::size_t)npoints, 0);
   for (auto& [i, j] : lines) {
-    degree[i] += 1;
-    degree[j] += 1;
+    degree[(std::size_t)i] += 1;
+    degree[(std::size_t)j] += 1;
   }
 
   // find boundary vertices
   auto boundary = vector<int>{};
   for (auto index : range(npoints)) {
-    if (degree[index] <= 1) boundary.push_back(index);
+    if (degree[(std::size_t)index] <= 1) boundary.push_back(index);
   }
 
   // done
@@ -212,7 +212,7 @@ vector<vec3i> face_adjacencies(const vector<vec3i>& triangles) {
   edges.reserve(triangles.size() * 3);
   for (auto tid : range((int)triangles.size())) {
     for (auto k = 0; k < 3; ++k) {
-      auto edge = get_edge(triangles[tid], k);
+      auto edge = get_edge(triangles[(std::size_t)tid], k);
       edges.push_back({edge, tid, k});
     }
   }
@@ -223,10 +223,14 @@ vector<vec3i> face_adjacencies(const vector<vec3i>& triangles) {
 
   auto adjacencies = vector<vec3i>{triangles.size(), vec3i{-1, -1, -1}};
   for (auto eid : range((int)edges.size() - 1)) {
-    if (edges[eid].edge == edges[eid + 1].edge) continue;
-    adjacencies[edges[eid].face][edges[eid].edge_index] = edges[eid + 1].face;
-    adjacencies[edges[eid + 1].face][edges[eid + 1].edge_index] =
-        edges[eid].face;
+    if (edges[(std::size_t)eid].edge == edges[(std::size_t)(eid + 1)].edge)
+      continue;
+    adjacencies[(std::size_t)edges[(std::size_t)eid].face]
+               [edges[(std::size_t)eid].edge_index] =
+                   edges[(std::size_t)(eid + 1)].face;
+    adjacencies[(std::size_t)edges[(std::size_t)(eid + 1)].face]
+               [edges[(std::size_t)(eid + 1)].edge_index] =
+                   edges[(std::size_t)eid].face;
   }
 
   return adjacencies;
@@ -248,26 +252,26 @@ vector<vector<int>> vertex_adjacencies(
 
   for (auto i = 0; i < (int)triangles.size(); ++i) {
     for (auto k : range(3)) {
-      face_from_vertex[triangles[i][k]] = i;
-      num_vertices                      = max(num_vertices, triangles[i][k]);
+      face_from_vertex[(std::size_t)triangles[(std::size_t)i][k]] = i;
+      num_vertices = max(num_vertices, triangles[(std::size_t)i][k]);
     }
   }
 
   // Init result.
-  auto result = vector<vector<int>>(num_vertices);
+  auto result = vector<vector<int>>((std::size_t)num_vertices);
 
   // For each vertex, loop around it and build its adjacency.
   for (auto i = 0; i < num_vertices; ++i) {
-    result[i].reserve(6);
-    auto first_face = face_from_vertex[i];
+    result[(std::size_t)i].reserve(6);
+    auto first_face = face_from_vertex[(std::size_t)i];
     if (first_face == -1) continue;
 
     auto face = first_face;
     while (true) {
-      auto k = find_index(triangles[face], i);
+      auto k = find_index(triangles[(std::size_t)face], i);
       k      = k != 0 ? k - 1 : 2;
-      result[i].push_back(triangles[face][k]);
-      face = adjacencies[face][k];
+      result[(std::size_t)i].push_back(triangles[(std::size_t)face][k]);
+      face = adjacencies[(std::size_t)face][k];
       if (face == -1) break;
       if (face == first_face) break;
     }
@@ -294,26 +298,26 @@ vector<vector<int>> vertex_to_faces_adjacencies(
 
   for (auto i = 0; i < (int)triangles.size(); ++i) {
     for (auto k : range(3)) {
-      face_from_vertex[triangles[i][k]] = i;
-      num_vertices                      = max(num_vertices, triangles[i][k]);
+      face_from_vertex[(std::size_t)triangles[(std::size_t)i][k]] = i;
+      num_vertices = max(num_vertices, triangles[(std::size_t)i][k]);
     }
   }
 
   // Init result.
-  auto result = vector<vector<int>>(num_vertices);
+  auto result = vector<vector<int>>((std::size_t)num_vertices);
 
   // For each vertex, loop around it and build its adjacency.
   for (auto i = 0; i < num_vertices; ++i) {
-    result[i].reserve(6);
-    auto first_face = face_from_vertex[i];
+    result[(std::size_t)i].reserve(6);
+    auto first_face = face_from_vertex[(std::size_t)i];
     if (first_face == -1) continue;
 
     auto face = first_face;
     while (true) {
-      auto k = find_index(triangles[face], i);
+      auto k = find_index(triangles[(std::size_t)face], i);
       k      = k != 0 ? k - 1 : 2;
-      face   = adjacencies[face][k];
-      result[i].push_back(face);
+      face   = adjacencies[(std::size_t)face][k];
+      result[(std::size_t)i].push_back(face);
       if (face == -1) break;
       if (face == first_face) break;
     }
@@ -326,11 +330,12 @@ vector<vector<int>> vertex_to_faces_adjacencies(
 vector<vector<int>> ordered_boundaries(const vector<vec3i>& triangles,
     const vector<vec3i>& adjacency, int num_vertices) {
   // map every boundary vertex to its next one
-  auto next_vert = vector<int>(num_vertices, -1);
+  auto next_vert = vector<int>((std::size_t)num_vertices, -1);
   for (auto i = 0; i < (int)triangles.size(); ++i) {
     for (auto k = 0; k < 3; ++k) {
-      if (adjacency[i][k] == -1)
-        next_vert[triangles[i][k]] = triangles[i][(k + 1) % 3];
+      if (adjacency[(std::size_t)i][k] == -1)
+        next_vert[(std::size_t)triangles[(std::size_t)i][k]] =
+            triangles[(std::size_t)i][(k + 1) % 3];
     }
   }
 
@@ -346,15 +351,15 @@ vector<vector<int>> ordered_boundaries(const vector<vec3i>& triangles,
     auto current = (int)i;
 
     while (true) {
-      auto next = next_vert[current];
+      auto next = next_vert[(std::size_t)current];
       if (next == -1) {
         return {};
       }
-      next_vert[current] = -1;
+      next_vert[(std::size_t)current] = -1;
       boundaries.back().push_back(current);
 
       // close loop if necessary
-      if (next == i)
+      if ((std::size_t)next == i)
         break;
       else
         current = next;
@@ -456,8 +461,8 @@ void find_neighbors(const hash_grid& grid, vector<int>& neighbors,
         if (cell_iterator == grid.cells.end()) continue;
         auto& ncell_vertices = cell_iterator->second;
         for (auto vertex_id : ncell_vertices) {
-          if (distance_squared(grid.positions[vertex_id], position) >
-              max_radius_squared)
+          if (distance_squared(grid.positions[(std::size_t)vertex_id],
+                  position) > max_radius_squared)
             continue;
           if (vertex_id == skip_id) continue;
           neighbors.push_back(vertex_id);
@@ -474,7 +479,8 @@ void find_neighbors(const hash_grid& grid, vector<int>& neighbors,
 
 void find_neighbors(const hash_grid& grid, vector<int>& neighbors, int vertex,
     float max_radius) {
-  find_neighbors(grid, neighbors, grid.positions[vertex], max_radius, vertex);
+  find_neighbors(
+      grid, neighbors, grid.positions[(std::size_t)vertex], max_radius, vertex);
 }
 
 }  // namespace yocto

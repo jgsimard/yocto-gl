@@ -81,9 +81,7 @@ void run(const vector<string>& args) {
 #ifdef YOCTO_OPENGL
     // display image
     if (!in_linear) image = srgb_to_rgb(image);
-    auto  display  = image;
-    float exposure = 0;
-    bool  filmic   = false;
+    auto display = image;
     tonemap_image(display, image, exposure, filmic);
 
     // opengl image
@@ -92,17 +90,17 @@ void run(const vector<string>& args) {
 
     // callbacks
     auto callbacks = gui_callbacks{};
-    callbacks.init = [&](const gui_input& input) {
+    callbacks.init = [&](const gui_input&) {
       init_image(glimage);
       set_image(glimage, display);
     };
-    callbacks.clear = [&](const gui_input& input) { clear_image(glimage); };
+    callbacks.clear = [&](const gui_input&) { clear_image(glimage); };
     callbacks.draw  = [&](const gui_input& input) {
       update_image_params(input, image, glparams);
       draw_image(glimage, glparams);
     };
     callbacks.widgets = [&](const gui_input& input) {
-      if (draw_tonemap_widgets(input, exposure, filmic)) {
+      if (draw_tonemap_widgets(exposure, filmic)) {
         tonemap_image(display, image, exposure, filmic);
         set_image(glimage, display);
       }

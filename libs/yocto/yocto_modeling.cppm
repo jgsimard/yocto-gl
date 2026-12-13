@@ -200,20 +200,20 @@ export extern "C++" {
   // Evaluate Bézier patch made of multiple segments.
   // For now, we only support one patch.
   template <typename T>
-  inline T eval_patch(const vector<vector<T>>& control_points, vec2i degree,
-      bool closed, vec2f uv);
+  inline T eval_patch(
+      const vector<vector<T>>& control_points, vec2i degree, vec2f uv);
 
   // Extract an isoline from a Bézier patch made of multiple segments.
   // For now, we only support one patch.
   template <typename T>
   inline vector<T> patch_isoline(const vector<vector<T>>& control_points,
-      vec2i degree, bool closed, float param, bool u_isoline);
+      vec2i degree, float param, bool u_isoline);
 
   // Tesselate a Bézier patch made of multiple segments using uniform sampling.
   // For now, we only support one patch.
   template <typename T>
   inline pair<vector<vec4i>, vector<T>> tesselate_patch(
-      const vector<vector<T>>& control_points, vec2i degree, bool closed,
+      const vector<vector<T>>& control_points, vec2i degree,
       vec2i steps = {100, 100});
 
   }  // namespace yocto
@@ -682,7 +682,7 @@ export extern "C++" {
     auto npoints = (int)control_points.size();
 
     // compute local u
-    auto usegment = u - segment;
+    auto usegment = u - (float)segment;
 
     // evaluate bernstein polynomials
     auto point = T();
@@ -705,7 +705,7 @@ export extern "C++" {
     auto npoints = (int)control_points.size();
 
     // compute local u
-    auto usegment = u - segment;
+    auto usegment = u - (float)segment;
 
     // evaluate bernstein polynomials
     auto tangent = T();
@@ -734,7 +734,7 @@ export extern "C++" {
         points[index] = control_points[(segment * degree + index) % npoints];
       }
       for (auto step : range(steps + 1)) {
-        auto u = segment + (float)step / (float)steps;
+        auto u = (float)segment + (float)step / (float)steps;
         tessellated_points.push_back(
             eval_bezier(control_points, degree, closed, u));
       }
@@ -750,12 +750,13 @@ export extern "C++" {
     auto degree = (int)control_points.size() - 1;
 
     // allocate buffers
-    auto points = vector<vector<vec3f>>(degree + 1);
-    for (auto sdegree : range(degree + 1)) points[sdegree].resize(sdegree + 1);
+    auto points = vector<vector<vec3f>>((std::size_t)(degree + 1));
+    for (auto sdegree : range(degree + 1))
+      points[(std::size_t)sdegree].resize((std::size_t)(sdegree + 1));
 
     // tesselate each segment recursively
     auto tessellated_points = vector<vector<T>>{control_points};
-    for (auto level : range(levels)) {
+    for (auto _ : range(levels)) {
       // get number of segments
       auto segments = (int)tessellated_points.size();
 
@@ -768,8 +769,11 @@ export extern "C++" {
         // evaluate midpoints points
         for (auto sdegree = degree - 1; sdegree >= 0; sdegree--) {
           for (auto index : range(sdegree + 1)) {
-            points[sdegree][index] = 0.5f * points[sdegree + 1][index + 0] +
-                                     0.5f * points[sdegree + 1][index + 1];
+            points[(std::size_t)sdegree][(std::size_t)index] =
+                0.5f * points[(std::size_t)(sdegree + 1)]
+                             [(std::size_t)(index + 0)] +
+                0.5f * points[(std::size_t)(sdegree + 1)]
+                             [(std::size_t)(index + 1)];
           }
         }
 
@@ -902,7 +906,7 @@ export extern "C++" {
     };
 
     // evaluate bezier
-    auto usegment = u - segment;
+    auto usegment = u - (float)segment;
     auto point    = T();
     for (auto index : range(4)) {
       point += eval_bezier_basis(usegment, index, 3) * bezier[index];
@@ -921,7 +925,7 @@ export extern "C++" {
     auto tessellated_points = vector<T>();
     for (auto segment : range(segments)) {
       for (auto step : range(steps + 1)) {
-        auto u = segment + (float)step / (float)steps;
+        auto u = (float)segment + (float)step / (float)steps;
         tessellated_points.push_back(
             eval_catmullrom(control_points, degree, closed, u));
       }
@@ -1086,7 +1090,7 @@ export extern "C++" {
     auto tessellated_points = vector<T>();
     for (auto segment : range(segments)) {
       for (auto step : range(steps + 1)) {
-        auto u = segment + (float)step / (float)steps;
+        auto u = (float)segment + (float)step / (float)steps;
         tessellated_points.push_back(
             eval_bspline(control_points, degree, closed, u));
       }
@@ -1123,8 +1127,8 @@ export extern "C++" {
   // Evaluate Bézier patch made of multiple segments.
   // For now, we only support one patch.
   template <typename T>
-  inline T eval_patch(const vector<vector<T>>& control_points, vec2i degree,
-      bool closed, vec2f uv) {
+  inline T eval_patch(
+      const vector<vector<T>>& control_points, vec2i degree, vec2f uv) {
     // evaluate bernstein polynomials
     auto point = T();
     for (auto index : range(degree + 1)) {
@@ -1138,7 +1142,7 @@ export extern "C++" {
   // For now, we only support one patch.
   template <typename T>
   inline vector<T> patch_isoline(const vector<vector<T>>& control_points,
-      vec2i degree, bool closed, float param, bool u_isoline) {
+      vec2i degree, float param, bool u_isoline) {
     auto bezier_points = vector<T>{};
     if (u_isoline) {
       bezier_points = vector<T>(degree.y + 1, T{});
@@ -1160,14 +1164,12 @@ export extern "C++" {
   // For now, we only support one patch.
   template <typename T>
   inline pair<vector<vec4i>, vector<T>> tesselate_patch(
-      const vector<vector<T>>& control_points, vec2i degree, bool closed,
-      vec2i steps) {
+      const vector<vector<T>>& control_points, vec2i degree, vec2i steps) {
     // tesselate each patch with n x n steps
     auto tessellated_points = vector<T>();
     for (auto step : range(steps + 1)) {
       auto uv = (vec2f)step / (vec2f)steps;
-      tessellated_points.push_back(
-          eval_patch(control_points, degree, closed, uv));
+      tessellated_points.push_back(eval_patch(control_points, degree, uv));
     }
     auto tessellated_quads = vector<vec4i>();
     for (auto [i, j] : range(steps)) {
@@ -1202,13 +1204,15 @@ export extern "C++" {
     auto vertices = vertices_;
 
     // subdivide
-    for (auto subdivision : range(subdivisions)) {
+    for (auto _ : range(subdivisions)) {
       // create vertices
       auto tvertices = vector<T>{};
       tvertices.reserve(vertices.size() + lines.size());
       for (auto& vertex : vertices) tvertices.push_back(vertex);
       for (auto& line : lines) {
-        tvertices.push_back((vertices[line.x] + vertices[line.y]) / 2);
+        tvertices.push_back(
+            (vertices[(std::size_t)line.x] + vertices[(std::size_t)line.y]) /
+            2);
       }
       // create lines
       auto tlines = vector<vec2i>{};
@@ -1250,7 +1254,7 @@ export extern "C++" {
     auto vertices = vertices_;
 
     // subdivide
-    for (auto subdivision : range(subdivisions)) {
+    for (auto _ : range(subdivisions)) {
       // split elements ------------------------------------
       auto [tlines, tvertices] = subdivide_lines(lines, vertices);
 
@@ -1268,9 +1272,9 @@ export extern "C++" {
       auto acounts   = vector<int>(tvertices.size(), 0);
       for (auto& vid : tcorners) {
         auto& vertex = tvertices[vid];
-        if (valence[vid] != 0) continue;
+        if (valence[(std::size_t)vid] != 0) continue;
         avertices[vid] += vertex;
-        acounts[vid] += 1;
+        acounts[(std::size_t)vid] += 1;
       }
       for (auto& line : tlines) {
         auto midpoint = (tvertices[line.x] + tvertices[line.y]) / 2;
@@ -1307,7 +1311,7 @@ export extern "C++" {
     auto vertices = vertices_;
 
     // subdivide
-    for (auto subdivision : range(subdivisions)) {
+    for (auto _ : range(subdivisions)) {
       // get edges
       auto vmap      = unordered_map<int, int>();
       auto tvertices = vector<T>();
@@ -1382,14 +1386,13 @@ export extern "C++" {
     auto vertices  = vertices_;
 
     // subdivide
-    for (auto subdivision : range(subdivisions)) {
+    for (auto _ : range(subdivisions)) {
       // get edges
       auto edges = triangles_edges(triangles);
 
       // number of elements
       auto nverts = (int)vertices.size();
       auto nedges = (int)edges.size();
-      auto nfaces = (int)triangles.size();
 
       // indices
       auto edge_vertex = [&edges, nverts](vec2i edge) {
@@ -1398,10 +1401,12 @@ export extern "C++" {
 
       // create vertices
       auto tvertices = vector<T>{};
-      tvertices.reserve(nverts + nedges);
+      tvertices.reserve((std::size_t)(nverts + nedges));
       for (auto& vertex : vertices) tvertices.push_back(vertex);
       for (auto& edge : edges)
-        tvertices.push_back((vertices[edge.x] + vertices[edge.y]) / 2);
+        tvertices.push_back(
+            (vertices[(std::size_t)edge.x] + vertices[(std::size_t)edge.y]) /
+            2);
       // create triangles
       auto ttriangles = vector<vec3i>{};
       ttriangles.reserve(triangles.size() * 4);
@@ -1440,7 +1445,7 @@ export extern "C++" {
     auto vertices = vertices_;
 
     // subdivide
-    for (auto subdivision : range(subdivisions)) {
+    for (auto _ : range(subdivisions)) {
       // get edges
       auto edges = quads_edges(quads);
 
@@ -1459,18 +1464,24 @@ export extern "C++" {
 
       // create vertices
       auto tvertices = vector<T>{};
-      tvertices.reserve(nverts + nedges + nfaces);
+      tvertices.reserve((std::size_t)(nverts + nedges + nfaces));
       for (auto& vertex : vertices) tvertices.push_back(vertex);
       for (auto& edge : edges)
-        tvertices.push_back((vertices[edge.x] + vertices[edge.y]) / 2);
+        tvertices.push_back(
+            (vertices[(std::size_t)edge.x] + vertices[(std::size_t)edge.y]) /
+            2);
       for (auto& quad : quads) {
         if (quad.z != quad.w) {
-          tvertices.push_back((vertices[quad.x] + vertices[quad.y] +
-                                  vertices[quad.z] + vertices[quad.w]) /
-                              4);
+          tvertices.push_back(
+              (vertices[(std::size_t)quad.x] + vertices[(std::size_t)quad.y] +
+                  vertices[(std::size_t)quad.z] +
+                  vertices[(std::size_t)quad.w]) /
+              4);
         } else {
           tvertices.push_back(
-              (vertices[quad.x] + vertices[quad.y] + vertices[quad.z]) / 3);
+              (vertices[(std::size_t)quad.x] + vertices[(std::size_t)quad.y] +
+                  vertices[(std::size_t)quad.z]) /
+              3);
         }
       }
       // create quads
@@ -1519,7 +1530,7 @@ export extern "C++" {
     auto vertices = vertices_;
 
     // subdivide
-    for (auto subdivision : range(subdivisions)) {
+    for (auto _ : range(subdivisions)) {
       // get edges and boundaries
       auto [edges, boundary] = quads_edges_boundaries(quads);
 
@@ -1539,18 +1550,24 @@ export extern "C++" {
       // split elements ------------------------------------
       // create vertices
       auto tvertices = vector<T>{};
-      tvertices.reserve(nverts + nedges + nfaces);
+      tvertices.reserve((std::size_t)(nverts + nedges + nfaces));
       for (auto& vertex : vertices) tvertices.push_back(vertex);
       for (auto& edge : edges)
-        tvertices.push_back((vertices[edge.x] + vertices[edge.y]) / 2);
+        tvertices.push_back(
+            (vertices[(std::size_t)edge.x] + vertices[(std::size_t)edge.y]) /
+            2);
       for (auto& quad : quads) {
         if (quad.z != quad.w) {
-          tvertices.push_back((vertices[quad.x] + vertices[quad.y] +
-                                  vertices[quad.z] + vertices[quad.w]) /
-                              4);
+          tvertices.push_back(
+              (vertices[(std::size_t)quad.x] + vertices[(std::size_t)quad.y] +
+                  vertices[(std::size_t)quad.z] +
+                  vertices[(std::size_t)quad.w]) /
+              4);
         } else {
           tvertices.push_back(
-              (vertices[quad.x] + vertices[quad.y] + vertices[quad.z]) / 3);
+              (vertices[(std::size_t)quad.x] + vertices[(std::size_t)quad.y] +
+                  vertices[(std::size_t)quad.z]) /
+              3);
         }
       }
       // create quads
@@ -1599,34 +1616,38 @@ export extern "C++" {
       // define vertices valence ---------------------------
       auto tvalences = vector<int>(tvertices.size(), 2);
       for (auto& edge : tboundary) {
-        tvalences[edge.x] = (lock_boundary) ? 0 : 1;
-        tvalences[edge.y] = (lock_boundary) ? 0 : 1;
+        tvalences[(std::size_t)edge.x] = (lock_boundary) ? 0 : 1;
+        tvalences[(std::size_t)edge.y] = (lock_boundary) ? 0 : 1;
       }
 
       // averaging pass ----------------------------------
       auto avertices = vector<T>(tvertices.size(), T());
       auto acounts   = vector<int>(tvertices.size(), 0);
       for (auto& point : tcrease_verts) {
-        if (tvalences[point] != 0) continue;
-        avertices[point] += tvertices[point];
-        acounts[point] += 1;
+        if (tvalences[(std::size_t)point] != 0) continue;
+        avertices[(std::size_t)point] += tvertices[(std::size_t)point];
+        acounts[(std::size_t)point] += 1;
       }
       for (auto& edge : tcrease_edges) {
-        auto centroid = (tvertices[edge.x] + tvertices[edge.y]) / 2;
+        auto centroid =
+            (tvertices[(std::size_t)edge.x] + tvertices[(std::size_t)edge.y]) /
+            2;
         for (auto vid : {edge.x, edge.y}) {
-          if (tvalences[vid] != 1) continue;
-          avertices[vid] += centroid;
-          acounts[vid] += 1;
+          if (tvalences[(std::size_t)vid] != 1) continue;
+          avertices[(std::size_t)vid] += centroid;
+          acounts[(std::size_t)vid] += 1;
         }
       }
       for (auto& quad : tquads) {
-        auto centroid = (tvertices[quad.x] + tvertices[quad.y] +
-                            tvertices[quad.z] + tvertices[quad.w]) /
+        auto centroid = (tvertices[(std::size_t)quad.x] +
+                            tvertices[(std::size_t)quad.y] +
+                            tvertices[(std::size_t)quad.z] +
+                            tvertices[(std::size_t)quad.w]) /
                         4;
         for (auto vid : {quad.x, quad.y, quad.z, quad.w}) {
-          if (tvalences[vid] != 2) continue;
-          avertices[vid] += centroid;
-          acounts[vid] += 1;
+          if (tvalences[(std::size_t)vid] != 2) continue;
+          avertices[(std::size_t)vid] += centroid;
+          acounts[(std::size_t)vid] += 1;
         }
       }
       for (auto i : range(tvertices.size())) avertices[i] /= (float)acounts[i];
@@ -1665,14 +1686,13 @@ export extern "C++" {
     auto creases  = creases_;
 
     // subdivide
-    for (auto subdivision : range(subdivisions)) {
+    for (auto _ : range(subdivisions)) {
       // get edges and boundaries
       auto [edges, boundaries] = quads_edges_boundaries(quads);
 
       // number of elements
       auto nverts = (int)vertices.size();
       auto nedges = (int)edges.size();
-      auto nfaces = (int)quads.size();
 
       // indices
       auto edge_vertex = [&edges, nverts](vec2i edge) {
@@ -1756,11 +1776,11 @@ export extern "C++" {
       // define vertices valence ---------------------------
       auto tvalences = vector<int>(tvertices.size(), 2);
       for (auto& edge : tboundaries) {
-        tvalences[edge.x] = (lock_boundary) ? 0 : 1;
-        tvalences[edge.y] = (lock_boundary) ? 0 : 1;
+        tvalences[(std::size_t)edge.x] = (lock_boundary) ? 0 : 1;
+        tvalences[(std::size_t)edge.y] = (lock_boundary) ? 0 : 1;
       }
       for (auto& corner : tcorners) {  // apply later to override boundaries
-        tvalences[corner] = 0;
+        tvalences[(std::size_t)corner] = 0;
       }
 
       // join boundary and creases
@@ -1769,16 +1789,16 @@ export extern "C++" {
       auto avertices = vector<T>(tvertices.size(), T());
       auto acounts   = vector<int>(tvertices.size(), 0);
       for (auto& point : tcorners) {
-        if (tvalences[point] != 0) continue;
+        if (tvalences[(std::size_t)point] != 0) continue;
         avertices[point] += tvertices[point];
-        acounts[point] += 1;
+        acounts[(std::size_t)point] += 1;
       }
       for (auto& edge : tboundaries) {
         auto centroid = (tvertices[edge.x] + tvertices[edge.y]) / 2;
         for (auto vid : {edge.x, edge.y}) {
-          if (tvalences[vid] != 1) continue;
+          if (tvalences[(std::size_t)vid] != 1) continue;
           avertices[vid] += centroid;
-          acounts[vid] += 1;
+          acounts[(std::size_t)vid] += 1;
         }
       }
       for (auto& quad : tquads) {
@@ -1786,9 +1806,9 @@ export extern "C++" {
                             tvertices[quad.z] + tvertices[quad.w]) /
                         4;
         for (auto vid : {quad.x, quad.y, quad.z, quad.w}) {
-          if (tvalences[vid] != 2) continue;
+          if (tvalences[(std::size_t)vid] != 2) continue;
           avertices[vid] += centroid;
-          acounts[vid] += 1;
+          acounts[(std::size_t)vid] += 1;
         }
       }
       for (auto i : range(tvertices.size())) avertices[i] /= (float)acounts[i];
@@ -1827,7 +1847,7 @@ export extern "C++" {
     auto vertices = vertices_;
 
     // subdivide
-    for (auto subdivision : range(subdivisions)) {
+    for (auto _ : range(subdivisions)) {
       // get edges and boundaries
       auto [edges, boundary] = quads_edges_boundaries(quads);
 
@@ -1849,11 +1869,11 @@ export extern "C++" {
       auto tvertices = vector<T>(nverts + nedges + nfaces);
       for (auto i = 0; i < nverts; i++) tvertices[i] = vertices[i];
       for (auto i = 0; i < nedges; i++) {
-        auto e                = edges[i];
+        auto e                = edges[(std::size_t)i];
         tvertices[nverts + i] = (vertices[e.x] + vertices[e.y]) / 2;
       }
       for (auto i = 0; i < nfaces; i++) {
-        auto q = quads[i];
+        auto q = quads[(std::size_t)i];
         if (q.z != q.w) {
           tvertices[nverts + nedges + i] =
               (vertices[q.x] + vertices[q.y] + vertices[q.z] + vertices[q.w]) /
@@ -1864,29 +1884,37 @@ export extern "C++" {
         }
       }
       // create quads
-      auto tquads = vector<vec4i>(nfaces * 4);  // conservative allocation
-      auto qi     = 0;
+      auto tquads = vector<vec4i>(
+          (std::size_t)(nfaces * 4));  // conservative allocation
+      auto qi = 0;
       for (auto i : range(nfaces)) {
-        auto q = quads[i];
+        auto q = quads[(std::size_t)i];
         if (q.z != q.w) {
-          tquads[qi++] = {q.x, nverts + search_edge(edges, {q.x, q.y}),
-              nverts + nedges + i, nverts + search_edge(edges, {q.w, q.x})};
-          tquads[qi++] = {q.y, nverts + search_edge(edges, {q.y, q.z}),
-              nverts + nedges + i, nverts + search_edge(edges, {q.x, q.y})};
-          tquads[qi++] = {q.z, nverts + search_edge(edges, {q.z, q.w}),
-              nverts + nedges + i, nverts + search_edge(edges, {q.y, q.z})};
-          tquads[qi++] = {q.w, nverts + search_edge(edges, {q.w, q.x}),
-              nverts + nedges + i, nverts + search_edge(edges, {q.z, q.w})};
+          tquads[(std::size_t)(qi++)] = {q.x,
+              nverts + search_edge(edges, {q.x, q.y}), nverts + nedges + i,
+              nverts + search_edge(edges, {q.w, q.x})};
+          tquads[(std::size_t)(qi++)] = {q.y,
+              nverts + search_edge(edges, {q.y, q.z}), nverts + nedges + i,
+              nverts + search_edge(edges, {q.x, q.y})};
+          tquads[(std::size_t)(qi++)] = {q.z,
+              nverts + search_edge(edges, {q.z, q.w}), nverts + nedges + i,
+              nverts + search_edge(edges, {q.y, q.z})};
+          tquads[(std::size_t)(qi++)] = {q.w,
+              nverts + search_edge(edges, {q.w, q.x}), nverts + nedges + i,
+              nverts + search_edge(edges, {q.z, q.w})};
         } else {
-          tquads[qi++] = {q.x, nverts + search_edge(edges, {q.x, q.y}),
-              nverts + nedges + i, nverts + search_edge(edges, {q.z, q.x})};
-          tquads[qi++] = {q.y, nverts + search_edge(edges, {q.y, q.z}),
-              nverts + nedges + i, nverts + search_edge(edges, {q.x, q.y})};
-          tquads[qi++] = {q.z, nverts + search_edge(edges, {q.z, q.x}),
-              nverts + nedges + i, nverts + search_edge(edges, {q.y, q.z})};
+          tquads[(std::size_t)(qi++)] = {q.x,
+              nverts + search_edge(edges, {q.x, q.y}), nverts + nedges + i,
+              nverts + search_edge(edges, {q.z, q.x})};
+          tquads[(std::size_t)(qi++)] = {q.y,
+              nverts + search_edge(edges, {q.y, q.z}), nverts + nedges + i,
+              nverts + search_edge(edges, {q.x, q.y})};
+          tquads[(std::size_t)(qi++)] = {q.z,
+              nverts + search_edge(edges, {q.z, q.x}), nverts + nedges + i,
+              nverts + search_edge(edges, {q.y, q.z})};
         }
       }
-      tquads.resize(qi);
+      tquads.resize((std::size_t)qi);
 
       // averaging pass ----------------------------------
       auto avertices = vector<T>(tvertices.size(), T{});
@@ -1897,7 +1925,7 @@ export extern "C++" {
                  4;
         for (auto vid : {q.x, q.y, q.z, q.w}) {
           avertices[vid] += c;
-          acounts[vid] += 1;
+          acounts[(std::size_t)vid] += 1;
         }
       }
       for (auto i = 0; i < tvertices.size(); i++)
@@ -1966,15 +1994,15 @@ export extern "C++" {
 
   // Soft union SDF
   inline float sdf_smooth_union(float sdf1, float sdf2, float k) {
-    return smin(sdf1, sdf2);
+    return smin(sdf1, sdf2, k);
   }
   // Soft intersection SDF
   inline float sdf_smooth_intersection(float sdf1, float sdf2, float k) {
-    return smax(sdf1, sdf2);
+    return smax(sdf1, sdf2, k);
   }
   // Soft difference SDF
   inline float sdf_smooth_difference(float sdf1, float sdf2, float k) {
-    return smax(sdf1, -sdf2);
+    return smax(sdf1, -sdf2, k);
   }
 
   }  // namespace yocto

@@ -65,11 +65,16 @@ inline bool load_text(const string& filename, string& str, string& error) {
     error = "cannot open " + filename;
     return false;
   }
-  fseek(fs, 0, SEEK_END);
-  auto length = ftell(fs);
-  fseek(fs, 0, SEEK_SET);
-  str = string(length, '\0');
-  if (fread(str.data(), 1, length, fs) != length) {
+  auto length = long{0};
+  if (fseek(fs, 0, SEEK_END) != 0 || (length = ftell(fs)) < 0 ||
+      fseek(fs, 0, SEEK_SET) != 0) {
+    fclose(fs);
+    error = "cannot read " + filename;
+    return false;
+  }
+  auto byte_count = (std::size_t)length;
+  str             = string(byte_count, '\0');
+  if (fread(str.data(), 1, byte_count, fs) != byte_count) {
     fclose(fs);
     error = "cannot read " + filename;
     return false;
@@ -104,11 +109,16 @@ inline bool load_binary(
     error = "cannot open " + filename;
     return false;
   }
-  fseek(fs, 0, SEEK_END);
-  auto length = ftell(fs);
-  fseek(fs, 0, SEEK_SET);
-  data = vector<byte>(length);
-  if (fread(data.data(), 1, length, fs) != length) {
+  auto length = long{0};
+  if (fseek(fs, 0, SEEK_END) != 0 || (length = ftell(fs)) < 0 ||
+      fseek(fs, 0, SEEK_SET) != 0) {
+    fclose(fs);
+    error = "cannot read " + filename;
+    return false;
+  }
+  auto byte_count = (std::size_t)length;
+  data            = vector<byte>(byte_count);
+  if (fread(data.data(), 1, byte_count, fs) != byte_count) {
     fclose(fs);
     error = "cannot read " + filename;
     return false;
@@ -244,9 +254,9 @@ inline void format_value(string& str, bool value) {
 }
 template <typename T, size_t N>
 inline void format_value(string& str, const array<T, N>& value) {
-  for (auto i = 0; i < N; i++) {
+  for (auto i = std::size_t{0}; i < N; i++) {
     if (i != 0) str += " ";
-    format_value(str, value[i]);
+    format_value(str, value[(std::size_t)i]);
   }
 }
 
@@ -351,7 +361,7 @@ template <typename T>
   skip_whitespace(str);
   auto result = std::from_chars(str.data(), str.data() + str.size(), value);
   if (result.ptr == str.data()) return false;
-  str.remove_prefix(result.ptr - str.data());
+  str.remove_prefix((std::size_t)(result.ptr - str.data()));
   return true;
 }
 [[nodiscard]] inline bool parse_value(string_view& str, bool& value) {
@@ -362,8 +372,8 @@ template <typename T>
 }
 template <typename T, size_t N>
 [[nodiscard]] inline bool parse_value(string_view& str, array<T, N>& value) {
-  for (auto i = 0; i < N; i++)
-    if (!parse_value(str, value[i])) return false;
+  for (auto i = std::size_t{0}; i < N; i++)
+    if (!parse_value(str, value[(std::size_t)i])) return false;
   return true;
 }
 

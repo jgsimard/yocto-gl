@@ -19,7 +19,7 @@ def _backend_flags(flags):
     for flag in iterator:
         if flag == "-x":
             next(iterator)
-        elif flag != "-fmodules-reduced-bmi":
+        elif flag != "-fmodules-reduced-bmi" and not flag.startswith("-stdlib="):
             result.append(flag)
     return result
 

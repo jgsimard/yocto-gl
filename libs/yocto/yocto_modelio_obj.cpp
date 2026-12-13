@@ -84,8 +84,9 @@ namespace yocto {
   // texture params
   auto last = string();
   for (auto i = 0; i < (int)tokens.size() - 1; i++) {
-    if (tokens[i] == "-bm") info.scale = (float)atof(tokens[i + 1].c_str());
-    if (tokens[i] == "-clamp") info.clamp = true;
+    if (tokens[(std::size_t)i] == "-bm")
+      info.scale = (float)atof(tokens[(std::size_t)(i + 1)].c_str());
+    if (tokens[(std::size_t)i] == "-clamp") info.clamp = true;
   }
 
   return true;
@@ -142,8 +143,8 @@ static bool load_mtl(const string& filename, obj_model& obj, string& error) {
 
     // possible token values
     if (cmd == "newmtl") {
-      auto& material = obj.materials.emplace_back();
-      if (!parse_value(str, material.name)) return parse_error();
+      auto& added_material = obj.materials.emplace_back();
+      if (!parse_value(str, added_material.name)) return parse_error();
     } else if (cmd == "illum") {
       if (!parse_value(str, material.illum)) return parse_error();
     } else if (cmd == "Ke") {
@@ -255,8 +256,8 @@ static bool load_obx(const string& filename, obj_model& obj, string& error) {
 
     // read values
     if (cmd == "newCam") {
-      auto& camera = obj.cameras.emplace_back();
-      if (!parse_value(str, camera.name)) return parse_error();
+      auto& added_camera = obj.cameras.emplace_back();
+      if (!parse_value(str, added_camera.name)) return parse_error();
     } else if (cmd == "Co") {
       if (!parse_value(str, camera.ortho)) return parse_error();
     } else if (cmd == "Ca") {
@@ -279,8 +280,8 @@ static bool load_obx(const string& filename, obj_model& obj, string& error) {
         camera.focus = length({lookat[1][0] - lookat[0][0],
             lookat[1][1] - lookat[0][1], lookat[1][2] - lookat[0][2]});
     } else if (cmd == "newEnv") {
-      auto& environment = obj.environments.emplace_back();
-      if (!parse_value(str, environment.name)) return parse_error();
+      auto& added_environment = obj.environments.emplace_back();
+      if (!parse_value(str, added_environment.name)) return parse_error();
     } else if (cmd == "Ee") {
       if (!parse_value(str, environment.emission)) return parse_error();
     } else if (cmd == "map_Ee") {
@@ -424,7 +425,7 @@ bool load_obj(const string& filename, obj_model& obj, string& error,
           cur_shapes[cur_material] = (int)obj.shapes.size() - 1;
           cur_shape->name          = oname + gname;
         } else {
-          cur_shape = &obj.shapes.at(shape_it->second);
+          cur_shape = &obj.shapes.at((std::size_t)shape_it->second);
         }
       } else {
         cur_material = material_it->second;
@@ -463,21 +464,27 @@ bool load_obj(const string& filename, obj_model& obj, string& error,
       inormals.assign(onormals.size() + 1, 0);
       itexcoords.assign(otexcoords.size() + 1, 0);
       for (auto& vertex : shape.vertices) {
-        if (vertex.position != 0 && ipositions[vertex.position] == 0) {
-          shape.positions.push_back(opositions[vertex.position - 1]);
-          ipositions[vertex.position] = (int)shape.positions.size();
+        if (vertex.position != 0 &&
+            ipositions[(std::size_t)vertex.position] == 0) {
+          shape.positions.push_back(
+              opositions[(std::size_t)(vertex.position - 1)]);
+          ipositions[(std::size_t)vertex.position] =
+              (int)shape.positions.size();
         }
-        if (vertex.normal != 0 && inormals[vertex.normal] == 0) {
-          shape.normals.push_back(onormals[vertex.normal - 1]);
-          inormals[vertex.normal] = (int)shape.normals.size();
+        if (vertex.normal != 0 && inormals[(std::size_t)vertex.normal] == 0) {
+          shape.normals.push_back(onormals[(std::size_t)(vertex.normal - 1)]);
+          inormals[(std::size_t)vertex.normal] = (int)shape.normals.size();
         }
-        if (vertex.texcoord != 0 && itexcoords[vertex.texcoord] == 0) {
-          shape.texcoords.push_back(otexcoords[vertex.texcoord - 1]);
-          itexcoords[vertex.texcoord] = (int)shape.texcoords.size();
+        if (vertex.texcoord != 0 &&
+            itexcoords[(std::size_t)vertex.texcoord] == 0) {
+          shape.texcoords.push_back(
+              otexcoords[(std::size_t)(vertex.texcoord - 1)]);
+          itexcoords[(std::size_t)vertex.texcoord] =
+              (int)shape.texcoords.size();
         }
-        vertex.position = ipositions[vertex.position];
-        vertex.normal   = inormals[vertex.normal];
-        vertex.texcoord = itexcoords[vertex.texcoord];
+        vertex.position = ipositions[(std::size_t)vertex.position];
+        vertex.normal   = inormals[(std::size_t)vertex.normal];
+        vertex.texcoord = itexcoords[(std::size_t)vertex.texcoord];
       }
     }
   } else {
@@ -490,15 +497,17 @@ bool load_obj(const string& filename, obj_model& obj, string& error,
           auto new_vertex = vertex;
           auto index      = (int)vertex_map.size();
           if (vertex.position > 0) {
-            shape.positions.push_back(opositions[vertex.position - 1]);
+            shape.positions.push_back(
+                opositions[(std::size_t)(vertex.position - 1)]);
             new_vertex.position = index + 1;
           }
           if (vertex.normal > 0) {
-            shape.normals.push_back(onormals[vertex.normal - 1]);
+            shape.normals.push_back(onormals[(std::size_t)(vertex.normal - 1)]);
             new_vertex.normal = index + 1;
           }
           if (vertex.texcoord > 0) {
-            shape.texcoords.push_back(otexcoords[vertex.texcoord - 1]);
+            shape.texcoords.push_back(
+                otexcoords[(std::size_t)(vertex.texcoord - 1)]);
             new_vertex.texcoord = index + 1;
           }
           vertex_map[vertex] = new_vertex;
@@ -616,15 +625,17 @@ bool load_obj(const string& filename, obj_shape& shape, string& error,
         auto new_vertex = vertex;
         auto index      = (int)vertex_map.size();
         if (vertex.position > 0) {
-          shape.positions.push_back(opositions[vertex.position - 1]);
+          shape.positions.push_back(
+              opositions[(std::size_t)(vertex.position - 1)]);
           new_vertex.position = index + 1;
         }
         if (vertex.normal > 0) {
-          shape.normals.push_back(onormals[vertex.normal - 1]);
+          shape.normals.push_back(onormals[(std::size_t)(vertex.normal - 1)]);
           new_vertex.normal = index + 1;
         }
         if (vertex.texcoord > 0) {
-          shape.texcoords.push_back(otexcoords[vertex.texcoord - 1]);
+          shape.texcoords.push_back(
+              otexcoords[(std::size_t)(vertex.texcoord - 1)]);
           new_vertex.texcoord = index + 1;
         }
         vertex_map[vertex] = new_vertex;
@@ -689,35 +700,35 @@ static bool save_mtl(
     if (material.opacity != 1)
       format_values(buffer, "d {}\n", material.opacity);
     if (material.emission_tex >= 0)
-      format_values(
-          buffer, "map_Ke {}\n", obj.textures[material.emission_tex].path);
+      format_values(buffer, "map_Ke {}\n",
+          obj.textures[(std::size_t)material.emission_tex].path);
     if (material.diffuse_tex >= 0)
-      format_values(
-          buffer, "map_Kd {}\n", obj.textures[material.diffuse_tex].path);
+      format_values(buffer, "map_Kd {}\n",
+          obj.textures[(std::size_t)material.diffuse_tex].path);
     if (material.specular_tex >= 0)
-      format_values(
-          buffer, "map_Ks {}\n", obj.textures[material.specular_tex].path);
+      format_values(buffer, "map_Ks {}\n",
+          obj.textures[(std::size_t)material.specular_tex].path);
     if (material.transmission_tex >= 0)
-      format_values(
-          buffer, "map_Kt {}\n", obj.textures[material.transmission_tex].path);
+      format_values(buffer, "map_Kt {}\n",
+          obj.textures[(std::size_t)material.transmission_tex].path);
     if (material.reflection_tex >= 0)
-      format_values(
-          buffer, "map_Kr {}\n", obj.textures[material.reflection_tex].path);
+      format_values(buffer, "map_Kr {}\n",
+          obj.textures[(std::size_t)material.reflection_tex].path);
     if (material.exponent_tex >= 0)
-      format_values(
-          buffer, "map_Ns {}\n", obj.textures[material.exponent_tex].path);
+      format_values(buffer, "map_Ns {}\n",
+          obj.textures[(std::size_t)material.exponent_tex].path);
     if (material.opacity_tex >= 0)
-      format_values(
-          buffer, "map_d {}\n", obj.textures[material.opacity_tex].path);
+      format_values(buffer, "map_d {}\n",
+          obj.textures[(std::size_t)material.opacity_tex].path);
     if (material.bump_tex >= 0)
-      format_values(
-          buffer, "map_bump {}\n", obj.textures[material.bump_tex].path);
+      format_values(buffer, "map_bump {}\n",
+          obj.textures[(std::size_t)material.bump_tex].path);
     if (material.displacement_tex >= 0)
       format_values(buffer, "map_disp {}\n",
-          obj.textures[material.displacement_tex].path);
+          obj.textures[(std::size_t)material.displacement_tex].path);
     if (material.normal_tex >= 0)
-      format_values(
-          buffer, "map_norm {}\n", obj.textures[material.normal_tex].path);
+      format_values(buffer, "map_norm {}\n",
+          obj.textures[(std::size_t)material.normal_tex].path);
     format_values(buffer, "\n");
   }
 
@@ -758,8 +769,8 @@ static bool save_obx(
     format_values(buffer, "newEnv {}\n", environment.name);
     format_values(buffer, "  Ee {}\n", environment.emission);
     if (environment.emission_tex >= 0) {
-      format_values(
-          buffer, "  map_Ee {}\n", obj.textures[environment.emission_tex].path);
+      format_values(buffer, "  map_Ee {}\n",
+          obj.textures[(std::size_t)environment.emission_tex].path);
     }
     format_values(buffer, "  Ex {}\n", environment.frame);
   }
@@ -799,8 +810,8 @@ bool save_obj(const string& filename, const obj_model& obj, string& error) {
     auto cur_material = -1, cur_vertex = 0;
     for (auto& element : shape.elements) {
       if (!obj.materials.empty() && cur_material != element.material) {
-        format_values(
-            buffer, "usemtl {}\n", obj.materials[element.material].name);
+        format_values(buffer, "usemtl {}\n",
+            obj.materials[(std::size_t)element.material].name);
         cur_material = element.material;
       }
       if (element.etype == obj_etype::face) {
@@ -811,7 +822,7 @@ bool save_obj(const string& filename, const obj_model& obj, string& error) {
         format_values(buffer, "{}", "p");
       }
       for (auto c = 0; c < element.size; c++) {
-        auto vert = shape.vertices[cur_vertex++];
+        auto vert = shape.vertices[(std::size_t)(cur_vertex++)];
         if (vert.position != 0) vert.position += vert_size.position;
         if (vert.normal != 0) vert.normal += vert_size.normal;
         if (vert.texcoord != 0) vert.texcoord += vert_size.texcoord;
@@ -881,7 +892,7 @@ bool save_obj(const string& filename, const obj_shape& shape, string& error) {
       format_values(buffer, "{}", "p");
     }
     for (auto c = 0; c < element.size; c++) {
-      auto& vert = shape.vertices[cur_vertex++];
+      auto& vert = shape.vertices[(std::size_t)(cur_vertex++)];
       format_values(buffer, " {}", vert);
     }
     format_values(buffer, "\n");
@@ -923,9 +934,9 @@ void get_triangles(const obj_shape& shape, vector<array<int, 3>>& triangles,
   for (auto& element : shape.elements) {
     if (element.etype != obj_etype::face) continue;
     for (auto c = 2; c < element.size; c++) {
-      triangles.push_back({shape.vertices[cur + 0].position - 1,
-          shape.vertices[cur + c - 1].position - 1,
-          shape.vertices[cur + c].position - 1});
+      triangles.push_back({shape.vertices[(std::size_t)(cur + 0)].position - 1,
+          shape.vertices[(std::size_t)(cur + c - 1)].position - 1,
+          shape.vertices[(std::size_t)(cur + c)].position - 1});
       materials.push_back(element.material);
     }
     cur += element.size;
@@ -941,17 +952,17 @@ void get_quads(const obj_shape& shape, vector<array<int, 4>>& quads,
   for (auto& element : shape.elements) {
     if (element.etype != obj_etype::face) continue;
     if (element.size == 4) {
-      quads.push_back({shape.vertices[cur + 0].position - 1,
-          shape.vertices[cur + 1].position - 1,
-          shape.vertices[cur + 2].position - 1,
-          shape.vertices[cur + 3].position - 1});
+      quads.push_back({shape.vertices[(std::size_t)(cur + 0)].position - 1,
+          shape.vertices[(std::size_t)(cur + 1)].position - 1,
+          shape.vertices[(std::size_t)(cur + 2)].position - 1,
+          shape.vertices[(std::size_t)(cur + 3)].position - 1});
       materials.push_back(element.material);
     } else {
       for (auto c = 2; c < element.size; c++) {
-        quads.push_back({shape.vertices[cur + 0].position - 1,
-            shape.vertices[cur + c - 1].position - 1,
-            shape.vertices[cur + c].position - 1,
-            shape.vertices[cur + c].position - 1});
+        quads.push_back({shape.vertices[(std::size_t)(cur + 0)].position - 1,
+            shape.vertices[(std::size_t)(cur + c - 1)].position - 1,
+            shape.vertices[(std::size_t)(cur + c)].position - 1,
+            shape.vertices[(std::size_t)(cur + c)].position - 1});
         materials.push_back(element.material);
       }
     }
@@ -968,8 +979,8 @@ void get_lines(const obj_shape& shape, vector<array<int, 2>>& lines,
   for (auto& element : shape.elements) {
     if (element.etype != obj_etype::line) continue;
     for (auto c = 1; c < element.size; c++) {
-      lines.push_back({shape.vertices[cur + c - 1].position - 1,
-          shape.vertices[cur + c].position - 1});
+      lines.push_back({shape.vertices[(std::size_t)(cur + c - 1)].position - 1,
+          shape.vertices[(std::size_t)(cur + c)].position - 1});
       materials.push_back(element.material);
     }
     cur += element.size;
@@ -985,7 +996,7 @@ void get_points(
   for (auto& element : shape.elements) {
     if (element.etype != obj_etype::point) continue;
     for (auto c = 0; c < element.size; c++) {
-      points.push_back({shape.vertices[cur + 0].position - 1});
+      points.push_back({shape.vertices[(std::size_t)(cur + 0)].position - 1});
       materials.push_back(element.material);
     }
     cur += element.size;
@@ -1007,38 +1018,42 @@ void get_fvquads(const obj_shape& shape, vector<array<int, 4>>& quadspos,
     if (element.etype != obj_etype::face) continue;
     if (element.size == 4) {
       if (shape.vertices[0].position != 0)
-        quadspos.push_back({shape.vertices[cur + 0].position - 1,
-            shape.vertices[cur + 1].position - 1,
-            shape.vertices[cur + 2].position - 1,
-            shape.vertices[cur + 3].position - 1});
+        quadspos.push_back({shape.vertices[(std::size_t)(cur + 0)].position - 1,
+            shape.vertices[(std::size_t)(cur + 1)].position - 1,
+            shape.vertices[(std::size_t)(cur + 2)].position - 1,
+            shape.vertices[(std::size_t)(cur + 3)].position - 1});
       if (shape.vertices[0].normal != 0)
-        quadsnorm.push_back({shape.vertices[cur + 0].normal - 1,
-            shape.vertices[cur + 1].normal - 1,
-            shape.vertices[cur + 2].normal - 1,
-            shape.vertices[cur + 3].normal - 1});
+        quadsnorm.push_back({shape.vertices[(std::size_t)(cur + 0)].normal - 1,
+            shape.vertices[(std::size_t)(cur + 1)].normal - 1,
+            shape.vertices[(std::size_t)(cur + 2)].normal - 1,
+            shape.vertices[(std::size_t)(cur + 3)].normal - 1});
       if (shape.vertices[0].texcoord != 0)
-        quadstexcoord.push_back({shape.vertices[cur + 0].texcoord - 1,
-            shape.vertices[cur + 1].texcoord - 1,
-            shape.vertices[cur + 2].texcoord - 1,
-            shape.vertices[cur + 3].texcoord - 1});
+        quadstexcoord.push_back(
+            {shape.vertices[(std::size_t)(cur + 0)].texcoord - 1,
+                shape.vertices[(std::size_t)(cur + 1)].texcoord - 1,
+                shape.vertices[(std::size_t)(cur + 2)].texcoord - 1,
+                shape.vertices[(std::size_t)(cur + 3)].texcoord - 1});
       materials.push_back(element.material);
     } else {
       for (auto c = 2; c < element.size; c++) {
         if (shape.vertices[0].position != 0)
-          quadspos.push_back({shape.vertices[cur + 0].position - 1,
-              shape.vertices[cur + c - 1].position - 1,
-              shape.vertices[cur + c].position - 1,
-              shape.vertices[cur + c].position - 1});
+          quadspos.push_back(
+              {shape.vertices[(std::size_t)(cur + 0)].position - 1,
+                  shape.vertices[(std::size_t)(cur + c - 1)].position - 1,
+                  shape.vertices[(std::size_t)(cur + c)].position - 1,
+                  shape.vertices[(std::size_t)(cur + c)].position - 1});
         if (shape.vertices[0].normal != 0)
-          quadsnorm.push_back({shape.vertices[cur + 0].normal - 1,
-              shape.vertices[cur + c - 1].normal - 1,
-              shape.vertices[cur + c].normal - 1,
-              shape.vertices[cur + c].normal - 1});
+          quadsnorm.push_back(
+              {shape.vertices[(std::size_t)(cur + 0)].normal - 1,
+                  shape.vertices[(std::size_t)(cur + c - 1)].normal - 1,
+                  shape.vertices[(std::size_t)(cur + c)].normal - 1,
+                  shape.vertices[(std::size_t)(cur + c)].normal - 1});
         if (shape.vertices[0].texcoord != 0)
-          quadstexcoord.push_back({shape.vertices[cur + 0].texcoord - 1,
-              shape.vertices[cur + c - 1].texcoord - 1,
-              shape.vertices[cur + c].texcoord - 1,
-              shape.vertices[cur + c].texcoord - 1});
+          quadstexcoord.push_back(
+              {shape.vertices[(std::size_t)(cur + 0)].texcoord - 1,
+                  shape.vertices[(std::size_t)(cur + c - 1)].texcoord - 1,
+                  shape.vertices[(std::size_t)(cur + c)].texcoord - 1,
+                  shape.vertices[(std::size_t)(cur + c)].texcoord - 1});
         materials.push_back(element.material);
       }
     }
@@ -1063,9 +1078,9 @@ void get_triangles(
     if (element.etype != obj_etype::face) continue;
     if (element.material != material) continue;
     for (auto c = 2; c < element.size; c++) {
-      triangles.push_back({shape.vertices[cur + 0].position - 1,
-          shape.vertices[cur + c - 1].position - 1,
-          shape.vertices[cur + c].position - 1});
+      triangles.push_back({shape.vertices[(std::size_t)(cur + 0)].position - 1,
+          shape.vertices[(std::size_t)(cur + c - 1)].position - 1,
+          shape.vertices[(std::size_t)(cur + c)].position - 1});
     }
     cur += element.size;
   }
@@ -1080,16 +1095,16 @@ void get_quads(
     if (element.etype != obj_etype::face) continue;
     if (element.material != material) continue;
     if (element.size == 4) {
-      quads.push_back({shape.vertices[cur + 0].position - 1,
-          shape.vertices[cur + 1].position - 1,
-          shape.vertices[cur + 2].position - 1,
-          shape.vertices[cur + 3].position - 1});
+      quads.push_back({shape.vertices[(std::size_t)(cur + 0)].position - 1,
+          shape.vertices[(std::size_t)(cur + 1)].position - 1,
+          shape.vertices[(std::size_t)(cur + 2)].position - 1,
+          shape.vertices[(std::size_t)(cur + 3)].position - 1});
     } else {
       for (auto c = 2; c < element.size; c++) {
-        quads.push_back({shape.vertices[cur + 0].position - 1,
-            shape.vertices[cur + c - 1].position - 1,
-            shape.vertices[cur + c].position - 1,
-            shape.vertices[cur + c].position - 1});
+        quads.push_back({shape.vertices[(std::size_t)(cur + 0)].position - 1,
+            shape.vertices[(std::size_t)(cur + c - 1)].position - 1,
+            shape.vertices[(std::size_t)(cur + c)].position - 1,
+            shape.vertices[(std::size_t)(cur + c)].position - 1});
       }
     }
     cur += element.size;
@@ -1105,8 +1120,8 @@ void get_lines(
     if (element.etype != obj_etype::line) continue;
     if (element.material != material) continue;
     for (auto c = 1; c < element.size; c++) {
-      lines.push_back({shape.vertices[cur + c - 1].position - 1,
-          shape.vertices[cur + c].position - 1});
+      lines.push_back({shape.vertices[(std::size_t)(cur + c - 1)].position - 1,
+          shape.vertices[(std::size_t)(cur + c)].position - 1});
     }
     cur += element.size;
   }
@@ -1120,7 +1135,7 @@ void get_points(const obj_shape& shape, int material, vector<int>& points) {
     if (element.etype != obj_etype::point) continue;
     if (element.material != material) continue;
     for (auto c = 0; c < element.size; c++) {
-      points.push_back({shape.vertices[cur + 0].position - 1});
+      points.push_back({shape.vertices[(std::size_t)(cur + 0)].position - 1});
     }
     cur += element.size;
   }
@@ -1168,9 +1183,9 @@ void add_triangles(obj_shape& shape, const vector<array<int, 3>>& triangles,
   for (auto& triangle : triangles) {
     for (auto c = 0; c < 3; c++) {
       shape.vertices.push_back({
-          triangle[c] + 1,
-          !has_texcoord ? 0 : triangle[c] + 1,
-          !has_normals ? 0 : triangle[c] + 1,
+          triangle[(std::size_t)c] + 1,
+          !has_texcoord ? 0 : triangle[(std::size_t)c] + 1,
+          !has_normals ? 0 : triangle[(std::size_t)c] + 1,
       });
     }
     shape.elements.push_back({3, obj_etype::face, material});
@@ -1182,9 +1197,9 @@ void add_quads(obj_shape& shape, const vector<array<int, 4>>& quads,
     auto nv = quad[2] == quad[3] ? 3 : 4;
     for (auto c = 0; c < nv; c++) {
       shape.vertices.push_back({
-          quad[c] + 1,
-          !has_texcoord ? 0 : quad[c] + 1,
-          !has_normals ? 0 : quad[c] + 1,
+          quad[(std::size_t)c] + 1,
+          !has_texcoord ? 0 : quad[(std::size_t)c] + 1,
+          !has_normals ? 0 : quad[(std::size_t)c] + 1,
       });
     }
     shape.elements.push_back({(uint16_t)nv, obj_etype::face, material});
@@ -1195,9 +1210,9 @@ void add_lines(obj_shape& shape, const vector<array<int, 2>>& lines,
   for (auto& line : lines) {
     for (auto c = 0; c < 2; c++) {
       shape.vertices.push_back({
-          line[c] + 1,
-          !has_texcoord ? 0 : line[c] + 1,
-          !has_normals ? 0 : line[c] + 1,
+          line[(std::size_t)c] + 1,
+          !has_texcoord ? 0 : line[(std::size_t)c] + 1,
+          !has_normals ? 0 : line[(std::size_t)c] + 1,
       });
     }
     shape.elements.push_back({2, obj_etype::line, material});
@@ -1218,12 +1233,16 @@ void add_fvquads(obj_shape& shape, const vector<array<int, 4>>& quadspos,
     const vector<array<int, 4>>& quadsnorm,
     const vector<array<int, 4>>& quadstexcoord, int material) {
   for (auto idx = 0; idx < (int)quadspos.size(); idx++) {
-    auto nv = quadspos[idx][2] == quadspos[idx][3] ? 3 : 4;
+    auto nv =
+        quadspos[(std::size_t)idx][2] == quadspos[(std::size_t)idx][3] ? 3 : 4;
     for (auto c = 0; c < nv; c++) {
       shape.vertices.push_back({
-          quadspos.empty() ? 0 : quadspos[idx][c] + 1,
-          quadstexcoord.empty() ? 0 : quadstexcoord[idx][c] + 1,
-          quadsnorm.empty() ? 0 : quadsnorm[idx][c] + 1,
+          quadspos.empty() ? 0 : quadspos[(std::size_t)idx][(std::size_t)c] + 1,
+          quadstexcoord.empty()
+              ? 0
+              : quadstexcoord[(std::size_t)idx][(std::size_t)c] + 1,
+          quadsnorm.empty() ? 0
+                            : quadsnorm[(std::size_t)idx][(std::size_t)c] + 1,
       });
     }
     shape.elements.push_back({(uint16_t)nv, obj_etype::face, material});
@@ -1232,57 +1251,64 @@ void add_fvquads(obj_shape& shape, const vector<array<int, 4>>& quadspos,
 void add_quads(obj_shape& shape, const vector<array<int, 4>>& quads,
     const vector<int>& materials, bool has_normals, bool has_texcoord) {
   for (auto idx = 0; idx < (int)quads.size(); idx++) {
-    auto& quad = quads[idx];
+    auto& quad = quads[(std::size_t)idx];
     auto  nv   = quad[2] == quad[3] ? 3 : 4;
     for (auto c = 0; c < nv; c++) {
       shape.vertices.push_back({
-          quad[c] + 1,
-          !has_texcoord ? 0 : quad[c] + 1,
-          !has_normals ? 0 : quad[c] + 1,
+          quad[(std::size_t)c] + 1,
+          !has_texcoord ? 0 : quad[(std::size_t)c] + 1,
+          !has_normals ? 0 : quad[(std::size_t)c] + 1,
       });
     }
-    shape.elements.push_back({(uint16_t)nv, obj_etype::face, materials[idx]});
+    shape.elements.push_back(
+        {(uint16_t)nv, obj_etype::face, materials[(std::size_t)idx]});
   }
 }
 void add_lines(obj_shape& shape, const vector<array<int, 2>>& lines,
     const vector<int>& materials, bool has_normals, bool has_texcoord) {
   for (auto idx = 0; idx < (int)lines.size(); idx++) {
-    auto& line = lines[idx];
+    auto& line = lines[(std::size_t)idx];
     for (auto c = 0; c < 2; c++) {
       shape.vertices.push_back({
-          line[c] + 1,
-          !has_texcoord ? 0 : line[c] + 1,
-          !has_normals ? 0 : line[c] + 1,
+          line[(std::size_t)c] + 1,
+          !has_texcoord ? 0 : line[(std::size_t)c] + 1,
+          !has_normals ? 0 : line[(std::size_t)c] + 1,
       });
     }
-    shape.elements.push_back({2, obj_etype::line, materials[idx]});
+    shape.elements.push_back({2, obj_etype::line, materials[(std::size_t)idx]});
   }
 }
 void add_points(obj_shape& shape, const vector<int>& points,
     const vector<int>& materials, bool has_normals, bool has_texcoord) {
   for (auto idx = 0; idx < (int)points.size(); idx++) {
-    auto& point = points[idx];
+    auto& point = points[(std::size_t)idx];
     shape.vertices.push_back({
         point + 1,
         !has_texcoord ? 0 : point + 1,
         !has_normals ? 0 : point + 1,
     });
-    shape.elements.push_back({1, obj_etype::point, materials[idx]});
+    shape.elements.push_back(
+        {1, obj_etype::point, materials[(std::size_t)idx]});
   }
 }
 void add_fvquads(obj_shape& shape, const vector<array<int, 4>>& quadspos,
     const vector<array<int, 4>>& quadsnorm,
     const vector<array<int, 4>>& quadstexcoord, const vector<int>& materials) {
   for (auto idx = 0; idx < (int)quadspos.size(); idx++) {
-    auto nv = quadspos[idx][2] == quadspos[idx][3] ? 3 : 4;
+    auto nv =
+        quadspos[(std::size_t)idx][2] == quadspos[(std::size_t)idx][3] ? 3 : 4;
     for (auto c = 0; c < nv; c++) {
       shape.vertices.push_back({
-          quadspos.empty() ? 0 : quadspos[idx][c] + 1,
-          quadstexcoord.empty() ? 0 : quadstexcoord[idx][c] + 1,
-          quadsnorm.empty() ? 0 : quadsnorm[idx][c] + 1,
+          quadspos.empty() ? 0 : quadspos[(std::size_t)idx][(std::size_t)c] + 1,
+          quadstexcoord.empty()
+              ? 0
+              : quadstexcoord[(std::size_t)idx][(std::size_t)c] + 1,
+          quadsnorm.empty() ? 0
+                            : quadsnorm[(std::size_t)idx][(std::size_t)c] + 1,
       });
     }
-    shape.elements.push_back({(uint16_t)nv, obj_etype::face, materials[idx]});
+    shape.elements.push_back(
+        {(uint16_t)nv, obj_etype::face, materials[(std::size_t)idx]});
   }
 }
 

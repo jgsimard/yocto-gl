@@ -198,8 +198,8 @@ scene_data load_gltf_scene(const string& filename, bool noparallel) {
     auto& gmesh      = cgltf.meshes[idx];
     auto& primitives = mesh_primitives.emplace_back();
     if (gmesh.primitives == nullptr) continue;
-    for (auto idx : range(gmesh.primitives_count)) {
-      auto& gprimitive = gmesh.primitives[idx];
+    for (auto primitive_idx : range(gmesh.primitives_count)) {
+      auto& gprimitive = gmesh.primitives[primitive_idx];
       if (gprimitive.attributes == nullptr) continue;
       auto& shape       = scene.shapes.emplace_back();
       auto& instance    = primitives.emplace_back();
@@ -207,41 +207,41 @@ scene_data load_gltf_scene(const string& filename, bool noparallel) {
       instance.material = gprimitive.material
                               ? (int)(gprimitive.material - cgltf.materials)
                               : -1;
-      for (auto idx : range(gprimitive.attributes_count)) {
-        auto& gattribute = gprimitive.attributes[idx];
+      for (auto attribute_idx : range(gprimitive.attributes_count)) {
+        auto& gattribute = gprimitive.attributes[attribute_idx];
         auto& gaccessor  = *gattribute.data;
         if (gaccessor.is_sparse)
           throw io_error{
               "cannot load " + filename + " for unsupported sparse accessor"};
-        auto gname       = string{gattribute.name};
-        auto count       = gaccessor.count;
-        auto components  = cgltf_num_components(gaccessor.type);
-        auto dcomponents = components;
-        auto data        = (float*)nullptr;
+        auto gname          = string{gattribute.name};
+        auto count          = gaccessor.count;
+        auto components     = cgltf_num_components(gaccessor.type);
+        auto dcomponents    = components;
+        auto attribute_data = (float*)nullptr;
         if (gname == "POSITION") {
           if (components != 3)
             throw io_error{"cannot load " + filename +
                            " for unsupported position components"};
           shape.positions.resize(count);
-          data = (float*)shape.positions.data();
+          attribute_data = (float*)shape.positions.data();
         } else if (gname == "NORMAL") {
           if (components != 3)
             throw io_error{"cannot load " + filename +
                            " for unsupported normal components"};
           shape.normals.resize(count);
-          data = (float*)shape.normals.data();
+          attribute_data = (float*)shape.normals.data();
         } else if (gname == "TEXCOORD" || gname == "TEXCOORD_0") {
           if (components != 2)
             throw io_error{"cannot load " + filename +
                            " for unsupported texture components"};
           shape.texcoords.resize(count);
-          data = (float*)shape.texcoords.data();
+          attribute_data = (float*)shape.texcoords.data();
         } else if (gname == "COLOR" || gname == "COLOR_0") {
           if (components != 3 && components != 4)
             throw io_error{"cannot load " + filename +
                            " for unsupported color components"};
           shape.colors.resize(count);
-          data = (float*)shape.colors.data();
+          attribute_data = (float*)shape.colors.data();
           if (components == 3) {
             dcomponents = 4;
             for (auto& c : shape.colors) c.w = 1;
@@ -251,21 +251,21 @@ scene_data load_gltf_scene(const string& filename, bool noparallel) {
             throw io_error{"cannot load " + filename +
                            " for unsupported tangent components"};
           shape.tangents.resize(count);
-          data = (float*)shape.tangents.data();
+          attribute_data = (float*)shape.tangents.data();
         } else if (gname == "RADIUS") {
           if (components != 1)
             throw io_error{"cannot load " + filename +
                            " for unsupported radius components"};
           shape.radius.resize(count);
-          data = (float*)shape.radius.data();
+          attribute_data = (float*)shape.radius.data();
         } else {
           // ignore
           continue;
         }
         // convert values
-        for (auto idx : range(count)) {
-          if (!cgltf_accessor_read_float(
-                  &gaccessor, idx, &data[idx * dcomponents], components))
+        for (auto vertex_idx : range(count)) {
+          if (!cgltf_accessor_read_float(&gaccessor, vertex_idx,
+                  &attribute_data[vertex_idx * dcomponents], components))
             throw io_error{"cannot load " + filename +
                            " for unsupported accessor conversion"};
         }
@@ -279,28 +279,28 @@ scene_data load_gltf_scene(const string& filename, bool noparallel) {
         if (gprimitive.type == cgltf_primitive_type_triangles) {
           shape.triangles.resize(shape.positions.size() / 3);
           for (auto i = 0; i < (int)shape.positions.size() / 3; i++)
-            shape.triangles[i] = {i * 3 + 0, i * 3 + 1, i * 3 + 2};
+            shape.triangles[(std::size_t)i] = {i * 3 + 0, i * 3 + 1, i * 3 + 2};
         } else if (gprimitive.type == cgltf_primitive_type_triangle_fan) {
           shape.triangles.resize(shape.positions.size() - 2);
           for (auto i = 2; i < (int)shape.positions.size(); i++)
-            shape.triangles[i - 2] = {0, i - 1, i};
+            shape.triangles[(std::size_t)(i - 2)] = {0, i - 1, i};
         } else if (gprimitive.type == cgltf_primitive_type_triangle_strip) {
           shape.triangles.resize(shape.positions.size() - 2);
           for (auto i = 2; i < (int)shape.positions.size(); i++)
-            shape.triangles[i - 2] = {i - 2, i - 1, i};
+            shape.triangles[(std::size_t)(i - 2)] = {i - 2, i - 1, i};
         } else if (gprimitive.type == cgltf_primitive_type_lines) {
           shape.lines.resize(shape.positions.size() / 2);
           for (auto i = 0; i < (int)shape.positions.size() / 2; i++)
-            shape.lines[i] = {i * 2 + 0, i * 2 + 1};
+            shape.lines[(std::size_t)i] = {i * 2 + 0, i * 2 + 1};
         } else if (gprimitive.type == cgltf_primitive_type_line_loop) {
           shape.lines.resize(shape.positions.size());
           for (auto i = 1; i < (int)shape.positions.size(); i++)
-            shape.lines[i - 1] = {i - 1, i};
+            shape.lines[(std::size_t)(i - 1)] = {i - 1, i};
           shape.lines.back() = {(int)shape.positions.size() - 1, 0};
         } else if (gprimitive.type == cgltf_primitive_type_line_strip) {
           shape.lines.resize(shape.positions.size() - 1);
           for (auto i = 1; i < (int)shape.positions.size(); i++)
-            shape.lines[i - 1] = {i - 1, i};
+            shape.lines[(std::size_t)(i - 1)] = {i - 1, i};
         } else if (gprimitive.type == cgltf_primitive_type_points) {
           throw io_error{
               "cannot load " + filename + " for unsupported point primitive"};
@@ -314,34 +314,38 @@ scene_data load_gltf_scene(const string& filename, bool noparallel) {
           throw io_error{"cannot load " + filename +
                          " for unsupported non-scalar indices"};
         auto indices = vector<int>(gaccessor.count);
-        for (auto idx : range(gaccessor.count)) {
+        for (auto index_idx : range(gaccessor.count)) {
           if (!cgltf_accessor_read_uint(
-                  &gaccessor, idx, (cgltf_uint*)&indices[idx], 1))
+                  &gaccessor, index_idx, (cgltf_uint*)&indices[index_idx], 1))
             throw io_error{
                 "cannot load " + filename + " for unsupported accessor type"};
         }
         if (gprimitive.type == cgltf_primitive_type_triangles) {
           shape.triangles.resize(indices.size() / 3);
           for (auto i = 0; i < (int)indices.size() / 3; i++) {
-            shape.triangles[i] = {
-                indices[i * 3 + 0], indices[i * 3 + 1], indices[i * 3 + 2]};
+            shape.triangles[(std::size_t)i] = {
+                indices[(std::size_t)(i * 3 + 0)],
+                indices[(std::size_t)(i * 3 + 1)],
+                indices[(std::size_t)(i * 3 + 2)]};
           }
         } else if (gprimitive.type == cgltf_primitive_type_triangle_fan) {
           shape.triangles.resize(indices.size() - 2);
           for (auto i = 2; i < (int)indices.size(); i++) {
-            shape.triangles[i - 2] = {
-                indices[0], indices[i - 1], indices[i + 0]};
+            shape.triangles[(std::size_t)(i - 2)] = {indices[0],
+                indices[(std::size_t)(i - 1)], indices[(std::size_t)(i + 0)]};
           }
         } else if (gprimitive.type == cgltf_primitive_type_triangle_strip) {
           shape.triangles.resize(indices.size() - 2);
           for (auto i = 2; i < (int)indices.size(); i++) {
-            shape.triangles[i - 2] = {
-                indices[i - 2], indices[i - 1], indices[i + 0]};
+            shape.triangles[(std::size_t)(i - 2)] = {
+                indices[(std::size_t)(i - 2)], indices[(std::size_t)(i - 1)],
+                indices[(std::size_t)(i + 0)]};
           }
         } else if (gprimitive.type == cgltf_primitive_type_lines) {
           shape.lines.resize(indices.size() / 2);
           for (auto i = 0; i < (int)indices.size() / 2; i++) {
-            shape.lines[i] = {indices[i * 2 + 0], indices[i * 2 + 1]};
+            shape.lines[(std::size_t)i] = {indices[(std::size_t)(i * 2 + 0)],
+                indices[(std::size_t)(i * 2 + 1)]};
           }
         } else if (gprimitive.type == cgltf_primitive_type_line_loop) {
           shape.lines.resize(indices.size());
@@ -352,7 +356,8 @@ scene_data load_gltf_scene(const string& filename, bool noparallel) {
         } else if (gprimitive.type == cgltf_primitive_type_line_strip) {
           shape.lines.resize(indices.size() - 1);
           for (auto i = 0; i < (int)indices.size() - 1; i++) {
-            shape.lines[i] = {indices[i + 0], indices[i + 1]};
+            shape.lines[(std::size_t)i] = {
+                indices[(std::size_t)(i + 0)], indices[(std::size_t)(i + 1)]};
           }
         } else if (gprimitive.type == cgltf_primitive_type_points) {
           throw io_error{
@@ -370,14 +375,15 @@ scene_data load_gltf_scene(const string& filename, bool noparallel) {
     auto& gnode = cgltf.nodes[idx];
     if (gnode.camera != nullptr) {
       auto& camera = scene.cameras.emplace_back();
-      camera       = cameras.at(gnode.camera - cgltf.cameras);
+      camera       = cameras.at((std::size_t)(gnode.camera - cgltf.cameras));
       auto xform   = mat4f{
             {1, 0, 0, 0}, {0, 1, 0, 0}, {0, 0, 1, 0}, {0, 0, 0, 1}};
       cgltf_node_transform_world(&gnode, &xform.x.x);
       camera.frame = mat_to_frame(xform);
     }
     if (gnode.mesh != nullptr) {
-      for (auto& primitive : mesh_primitives.at(gnode.mesh - cgltf.meshes)) {
+      for (auto& primitive :
+          mesh_primitives.at((std::size_t)(gnode.mesh - cgltf.meshes))) {
         auto& instance = scene.instances.emplace_back();
         instance       = primitive;
         auto xform     = mat4f{
@@ -394,8 +400,9 @@ scene_data load_gltf_scene(const string& filename, bool noparallel) {
   try {
     // load textures
     parallel_foreach(scene.textures, noparallel, [&](auto& texture) {
-      auto& path = texture_paths[&texture - &scene.textures.front()];
-      texture    = load_texture(path_join(dirname, path));
+      auto& path =
+          texture_paths[(std::size_t)(&texture - &scene.textures.front())];
+      texture = load_texture(path_join(dirname, path));
     });
   } catch (std::exception& except) {
     throw io_error(
@@ -455,8 +462,8 @@ void save_gltf_scene(
       auto& gperspective = gcamera.data.perspective;
       gperspective.has_aspect_ratio = true;
       gperspective.aspect_ratio     = camera.aspect;
-      gperspective.yfov             = 0.660593;  // TODO(fabio): yfov
-      gperspective.znear            = 0.001;     // TODO(fabio): configurable?
+      gperspective.yfov             = (float)(0.660593);  // TODO(fabio): yfov
+      gperspective.znear = (float)(0.001);  // TODO(fabio): configurable?
     }
   }
 
@@ -622,15 +629,15 @@ void save_gltf_scene(
       auto& instance = scene.instances[idx];
       if (mesh_map.find({instance.shape, instance.material}) != mesh_map.end())
         continue;
-      mesh_map[{instance.shape, instance.material}] = (int)cgltf.meshes_count;
-      auto& shape = scene.shapes[instance.shape];
+      mesh_map[{instance.shape, instance.material}] = cgltf.meshes_count;
+      auto& shape = scene.shapes[(std::size_t)instance.shape];
       auto& gmesh = cgltf.meshes[cgltf.meshes_count++];
       alloc_array(gmesh.primitives_count, gmesh.primitives, 1);
       auto& gprimitive    = gmesh.primitives[0];
       gprimitive.material = cgltf.materials + instance.material;
       alloc_array(gprimitive.attributes_count, gprimitive.attributes, 5);
       gprimitive.attributes_count = 0;
-      auto cur_accessor           = shape_accessor_start[instance.shape];
+      auto cur_accessor = shape_accessor_start[(std::size_t)instance.shape];
       if (!shape.positions.empty()) {
         auto& gattribute = gprimitive.attributes[gprimitive.attributes_count++];
         gattribute.type  = cgltf_attribute_type_position;

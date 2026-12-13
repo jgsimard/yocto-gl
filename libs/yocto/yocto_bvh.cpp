@@ -93,7 +93,7 @@ static pair<int, int> split_sah(vector<int>& primitives,
   // compute primintive bounds and size
   auto cbbox = invalidb3f;
   for (auto i = start; i < end; i++)
-    cbbox = merge(cbbox, centers[primitives[i]]);
+    cbbox = merge(cbbox, centers[(std::size_t)primitives[(std::size_t)i]]);
   auto csize = cbbox.max - cbbox.min;
   if (csize == vec3f{0, 0, 0}) return {(start + end) / 2, 0};
 
@@ -109,20 +109,23 @@ static pair<int, int> split_sah(vector<int>& primitives,
   };
   for (auto saxis : range(3)) {
     for (auto b = 1; b < nbins; b++) {
-      auto bsplit    = cbbox.min[saxis] + b * csize[saxis] / nbins;
+      auto bsplit    = cbbox.min[saxis] + (float)b * csize[saxis] / nbins;
       auto left_bbox = invalidb3f, right_bbox = invalidb3f;
       auto left_nprims = 0, right_nprims = 0;
       for (auto i = start; i < end; i++) {
-        if (centers[primitives[i]][saxis] < bsplit) {
-          left_bbox = merge(left_bbox, bboxes[primitives[i]]);
+        if (centers[(std::size_t)primitives[(std::size_t)i]][saxis] < bsplit) {
+          left_bbox = merge(
+              left_bbox, bboxes[(std::size_t)primitives[(std::size_t)i]]);
           left_nprims += 1;
         } else {
-          right_bbox = merge(right_bbox, bboxes[primitives[i]]);
+          right_bbox = merge(
+              right_bbox, bboxes[(std::size_t)primitives[(std::size_t)i]]);
           right_nprims += 1;
         }
       }
-      auto cost = 1 + left_nprims * bbox_area(left_bbox) / bbox_area(cbbox) +
-                  right_nprims * bbox_area(right_bbox) / bbox_area(cbbox);
+      auto cost =
+          1 + (float)left_nprims * bbox_area(left_bbox) / bbox_area(cbbox) +
+          (float)right_nprims * bbox_area(right_bbox) / bbox_area(cbbox);
       if (cost < min_cost) {
         min_cost = cost;
         split    = bsplit;
@@ -134,7 +137,7 @@ static pair<int, int> split_sah(vector<int>& primitives,
   auto middle =
       (int)(std::partition(primitives.data() + start, primitives.data() + end,
                 [axis, split, &centers](auto primitive) {
-                  return centers[primitive][axis] < split;
+                  return centers[(std::size_t)primitive][axis] < split;
                 }) -
             primitives.data());
 
@@ -147,13 +150,12 @@ static pair<int, int> split_sah(vector<int>& primitives,
 
 // Splits a BVH node using the balance heuristic. Returns split position and
 // axis.
-[[maybe_unused]] static pair<int, int> split_balanced(vector<int>& primitives,
-    const vector<bbox3f>& bboxes, const vector<vec3f>& centers, int start,
-    int end) {
+[[maybe_unused]] static pair<int, int> split_balanced(
+    vector<int>& primitives, const vector<vec3f>& centers, int start, int end) {
   // compute primitives bounds and size
   auto cbbox = invalidb3f;
   for (auto i = start; i < end; i++)
-    cbbox = merge(cbbox, centers[primitives[i]]);
+    cbbox = merge(cbbox, centers[(std::size_t)primitives[(std::size_t)i]]);
   auto csize = cbbox.max - cbbox.min;
   if (csize == vec3f{0, 0, 0}) return {(start + end) / 2, 0};
 
@@ -169,7 +171,8 @@ static pair<int, int> split_sah(vector<int>& primitives,
   std::nth_element(primitives.data() + start, primitives.data() + middle,
       primitives.data() + end,
       [axis, &centers](auto primitive_a, auto primitive_b) {
-        return centers[primitive_a][axis] < centers[primitive_b][axis];
+        return centers[(std::size_t)primitive_a][axis] <
+               centers[(std::size_t)primitive_b][axis];
       });
 
   // if we were not able to split, just break the primitives in half
@@ -181,13 +184,12 @@ static pair<int, int> split_sah(vector<int>& primitives,
 
 // Splits a BVH node using the middle heuristic. Returns split position and
 // axis.
-static pair<int, int> split_middle(vector<int>& primitives,
-    const vector<bbox3f>& bboxes, const vector<vec3f>& centers, int start,
-    int end) {
+static pair<int, int> split_middle(
+    vector<int>& primitives, const vector<vec3f>& centers, int start, int end) {
   // compute primintive bounds and size
   auto cbbox = invalidb3f;
   for (auto i = start; i < end; i++)
-    cbbox = merge(cbbox, centers[primitives[i]]);
+    cbbox = merge(cbbox, centers[(std::size_t)primitives[(std::size_t)i]]);
   auto csize = cbbox.max - cbbox.min;
   if (csize == vec3f{0, 0, 0}) return {(start + end) / 2, 0};
 
@@ -202,7 +204,7 @@ static pair<int, int> split_middle(vector<int>& primitives,
   auto middle =
       (int)(std::partition(primitives.data() + start, primitives.data() + end,
                 [axis, split, &centers](auto primitive) {
-                  return centers[primitive][axis] < split;
+                  return centers[(std::size_t)primitive][axis] < split;
                 }) -
             primitives.data());
 
@@ -244,24 +246,24 @@ static bvh_tree make_bvh(const vector<bbox3f>& bboxes, bool highquality) {
     stack.pop_back();
 
     // grab node
-    auto& node = bvh.nodes[nodeid];
+    auto& node = bvh.nodes[(std::size_t)nodeid];
 
     // compute bounds
     node.bbox = invalidb3f;
     for (auto i = start; i < end; i++)
-      node.bbox = merge(node.bbox, bboxes[bvh.primitives[i]]);
+      node.bbox = merge(
+          node.bbox, bboxes[(std::size_t)bvh.primitives[(std::size_t)i]]);
 
     // split into two children
     if (end - start > bvh_max_prims) {
       // get split
       auto [mid, axis] =
-          highquality
-              ? split_sah(bvh.primitives, bboxes, centers, start, end)
-              : split_middle(bvh.primitives, bboxes, centers, start, end);
+          highquality ? split_sah(bvh.primitives, bboxes, centers, start, end)
+                      : split_middle(bvh.primitives, centers, start, end);
 
       // make an internal node
       node.internal = true;
-      node.axis     = (uint8_t)axis;
+      node.axis     = (int8_t)axis;
       node.num      = 2;
       node.start    = (int)bvh.nodes.size();
       bvh.nodes.emplace_back();
@@ -286,15 +288,18 @@ static bvh_tree make_bvh(const vector<bbox3f>& bboxes, bool highquality) {
 // Update bvh
 static void refit_bvh(bvh_tree& bvh, const vector<bbox3f>& bboxes) {
   for (auto nodeid = (int)bvh.nodes.size() - 1; nodeid >= 0; nodeid--) {
-    auto& node = bvh.nodes[nodeid];
+    auto& node = bvh.nodes[(std::size_t)nodeid];
     node.bbox  = invalidb3f;
     if (node.internal) {
       for (auto idx : range(2)) {
-        node.bbox = merge(node.bbox, bvh.nodes[node.start + idx].bbox);
+        node.bbox = merge(
+            node.bbox, bvh.nodes[(std::size_t)(node.start + idx)].bbox);
       }
     } else {
       for (auto idx : range(node.num)) {
-        node.bbox = merge(node.bbox, bboxes[bvh.primitives[node.start + idx]]);
+        node.bbox = merge(node.bbox,
+            bboxes[(
+                std::size_t)bvh.primitives[(std::size_t)(node.start + idx)]]);
       }
     }
   }
@@ -308,9 +313,9 @@ static shape_intersection intersect_elements_bvh(const bvh_tree& bvh,
   if (bvh.nodes.empty()) return {};
 
   // node stack
-  auto node_stack        = array<int, 128>{};
-  auto node_cur          = 0;
-  node_stack[node_cur++] = 0;
+  auto node_stack                       = array<int, 128>{};
+  auto node_cur                         = 0;
+  node_stack[(std::size_t)(node_cur++)] = 0;
 
   // shared variables
   auto intersection = shape_intersection{};
@@ -326,7 +331,7 @@ static shape_intersection intersect_elements_bvh(const bvh_tree& bvh,
   // walking stack
   while (node_cur) {
     // grab node
-    auto& node = bvh.nodes[node_stack[--node_cur]];
+    auto& node = bvh.nodes[(std::size_t)node_stack[(std::size_t)(--node_cur)]];
 
     // intersect bbox
     // if (!intersect_bbox(ray, ray_dinv, ray_dsign, node.bbox)) continue;
@@ -338,15 +343,15 @@ static shape_intersection intersect_elements_bvh(const bvh_tree& bvh,
       // for internal nodes, attempts to proceed along the
       // split axis from smallest to largest nodes
       if (ray_dsign[node.axis]) {
-        node_stack[node_cur++] = node.start + 0;
-        node_stack[node_cur++] = node.start + 1;
+        node_stack[(std::size_t)(node_cur++)] = node.start + 0;
+        node_stack[(std::size_t)(node_cur++)] = node.start + 1;
       } else {
-        node_stack[node_cur++] = node.start + 1;
-        node_stack[node_cur++] = node.start + 0;
+        node_stack[(std::size_t)(node_cur++)] = node.start + 1;
+        node_stack[(std::size_t)(node_cur++)] = node.start + 0;
       }
     } else {
       for (auto idx : range(node.num)) {
-        auto primitive     = bvh.primitives[node.start + idx];
+        auto primitive     = bvh.primitives[(std::size_t)(node.start + idx)];
         auto eintersection = intersect_element(primitive, ray);
         if (!eintersection.hit) continue;
         intersection = {
@@ -370,9 +375,9 @@ static shape_intersection overlap_elements_bvh(const bvh_tree& bvh,
   if (bvh.nodes.empty()) return {};
 
   // node stack
-  auto node_stack        = array<int, 128>{};
-  auto node_cur          = 0;
-  node_stack[node_cur++] = 0;
+  auto node_stack                       = array<int, 128>{};
+  auto node_cur                         = 0;
+  node_stack[(std::size_t)(node_cur++)] = 0;
 
   // hit
   auto intersection = shape_intersection{};
@@ -380,7 +385,7 @@ static shape_intersection overlap_elements_bvh(const bvh_tree& bvh,
   // walking stack
   while (node_cur) {
     // grab node
-    auto& node = bvh.nodes[node_stack[--node_cur]];
+    auto& node = bvh.nodes[(std::size_t)node_stack[(std::size_t)(--node_cur)]];
 
     // intersect bbox
     if (!overlap_bbox(pos, max_distance, node.bbox)) continue;
@@ -389,11 +394,11 @@ static shape_intersection overlap_elements_bvh(const bvh_tree& bvh,
     // for each type, iterate over the the primitive list
     if (node.internal) {
       // internal node
-      node_stack[node_cur++] = node.start + 0;
-      node_stack[node_cur++] = node.start + 1;
+      node_stack[(std::size_t)(node_cur++)] = node.start + 0;
+      node_stack[(std::size_t)(node_cur++)] = node.start + 1;
     } else {
       for (auto idx : range(node.num)) {
-        auto primitive     = bvh.primitives[node.start + idx];
+        auto primitive     = bvh.primitives[(std::size_t)(node.start + idx)];
         auto eintersection = overlap_element(primitive, pos, max_distance);
         if (!eintersection.hit) continue;
         intersection = {
@@ -424,7 +429,8 @@ bvh_tree make_points_bvh(const vector<int>& points,
   auto bboxes = vector<bbox3f>(points.size());
   for (auto idx : range(bboxes.size())) {
     auto& p     = points[idx];
-    bboxes[idx] = point_bounds(positions[p], radius[p]);
+    bboxes[idx] = point_bounds(
+        positions[(std::size_t)p], radius[(std::size_t)p]);
   }
 
   // build nodes
@@ -437,8 +443,9 @@ bvh_tree make_lines_bvh(const vector<vec2i>& lines,
   auto bboxes = vector<bbox3f>(lines.size());
   for (auto idx : range(bboxes.size())) {
     auto& l     = lines[idx];
-    bboxes[idx] = line_bounds(
-        positions[l.x], positions[l.y], radius[l.x], radius[l.y]);
+    bboxes[idx] = line_bounds(positions[(std::size_t)l.x],
+        positions[(std::size_t)l.y], radius[(std::size_t)l.x],
+        radius[(std::size_t)l.y]);
   }
 
   // build nodes
@@ -450,8 +457,8 @@ bvh_tree make_triangles_bvh(const vector<vec3i>& triangles,
   auto bboxes = vector<bbox3f>(triangles.size());
   for (auto idx : range(bboxes.size())) {
     auto& t     = triangles[idx];
-    bboxes[idx] = triangle_bounds(
-        positions[t.x], positions[t.y], positions[t.z]);
+    bboxes[idx] = triangle_bounds(positions[(std::size_t)t.x],
+        positions[(std::size_t)t.y], positions[(std::size_t)t.z]);
   }
 
   // build nodes
@@ -463,8 +470,9 @@ bvh_tree make_quads_bvh(const vector<vec4i>& quads,
   auto bboxes = vector<bbox3f>(quads.size());
   for (auto idx : range(bboxes.size())) {
     auto& q     = quads[idx];
-    bboxes[idx] = quad_bounds(
-        positions[q.x], positions[q.y], positions[q.z], positions[q.w]);
+    bboxes[idx] = quad_bounds(positions[(std::size_t)q.x],
+        positions[(std::size_t)q.y], positions[(std::size_t)q.z],
+        positions[(std::size_t)q.w]);
   }
 
   // build nodes
@@ -477,7 +485,8 @@ void refit_points_bvh(bvh_tree& bvh, const vector<int>& points,
   auto bboxes = vector<bbox3f>(points.size());
   for (auto idx : range(bboxes.size())) {
     auto& p     = points[idx];
-    bboxes[idx] = point_bounds(positions[p], radius[p]);
+    bboxes[idx] = point_bounds(
+        positions[(std::size_t)p], radius[(std::size_t)p]);
   }
 
   // update nodes
@@ -489,8 +498,9 @@ void refit_lines_bvh(bvh_tree& bvh, const vector<vec2i>& lines,
   auto bboxes = vector<bbox3f>(lines.size());
   for (auto idx : range(bboxes.size())) {
     auto& l     = lines[idx];
-    bboxes[idx] = line_bounds(
-        positions[l.x], positions[l.y], radius[l.x], radius[l.y]);
+    bboxes[idx] = line_bounds(positions[(std::size_t)l.x],
+        positions[(std::size_t)l.y], radius[(std::size_t)l.x],
+        radius[(std::size_t)l.y]);
   }
 
   // update nodes
@@ -502,8 +512,8 @@ void refit_triangles_bvh(bvh_tree& bvh, const vector<vec3i>& triangles,
   auto bboxes = vector<bbox3f>(triangles.size());
   for (auto idx : range(bboxes.size())) {
     auto& t     = triangles[idx];
-    bboxes[idx] = triangle_bounds(
-        positions[t.x], positions[t.y], positions[t.z]);
+    bboxes[idx] = triangle_bounds(positions[(std::size_t)t.x],
+        positions[(std::size_t)t.y], positions[(std::size_t)t.z]);
   }
 
   // update nodes
@@ -515,8 +525,9 @@ void refit_quads_bvh(
   auto bboxes = vector<bbox3f>(quads.size());
   for (auto idx : range(bboxes.size())) {
     auto& q     = quads[idx];
-    bboxes[idx] = quad_bounds(
-        positions[q.x], positions[q.y], positions[q.z], positions[q.w]);
+    bboxes[idx] = quad_bounds(positions[(std::size_t)q.x],
+        positions[(std::size_t)q.y], positions[(std::size_t)q.z],
+        positions[(std::size_t)q.w]);
   }
 
   // update nodes
@@ -530,8 +541,9 @@ shape_intersection intersect_points_bvh(const bvh_tree& bvh,
   return intersect_elements_bvh(
       bvh,
       [&points, &positions, &radius](int idx, const ray3f& ray) {
-        auto& p = points[idx];
-        return intersect_point(ray, positions[p], radius[p]);
+        auto& p = points[(std::size_t)idx];
+        return intersect_point(
+            ray, positions[(std::size_t)p], radius[(std::size_t)p]);
       },
       ray, find_any);
 }
@@ -541,9 +553,10 @@ shape_intersection intersect_lines_bvh(const bvh_tree& bvh,
   return intersect_elements_bvh(
       bvh,
       [&lines, &positions, &radius](int idx, const ray3f& ray) {
-        auto& l = lines[idx];
-        return intersect_line(
-            ray, positions[l.x], positions[l.y], radius[l.x], radius[l.y]);
+        auto& l = lines[(std::size_t)idx];
+        return intersect_line(ray, positions[(std::size_t)l.x],
+            positions[(std::size_t)l.y], radius[(std::size_t)l.x],
+            radius[(std::size_t)l.y]);
       },
       ray, find_any);
 }
@@ -553,9 +566,9 @@ shape_intersection intersect_triangles_bvh(const bvh_tree& bvh,
   return intersect_elements_bvh(
       bvh,
       [&triangles, &positions](int idx, const ray3f& ray) {
-        auto& t = triangles[idx];
-        return intersect_triangle(
-            ray, positions[t.x], positions[t.y], positions[t.z]);
+        auto& t = triangles[(std::size_t)idx];
+        return intersect_triangle(ray, positions[(std::size_t)t.x],
+            positions[(std::size_t)t.y], positions[(std::size_t)t.z]);
       },
       ray, find_any);
 }
@@ -565,9 +578,10 @@ shape_intersection intersect_quads_bvh(const bvh_tree& bvh,
   return intersect_elements_bvh(
       bvh,
       [&quads, &positions](int idx, const ray3f& ray) {
-        auto& t = quads[idx];
-        return intersect_quad(ray, positions[t.x], positions[t.y],
-            positions[t.z], positions[t.w]);
+        auto& t = quads[(std::size_t)idx];
+        return intersect_quad(ray, positions[(std::size_t)t.x],
+            positions[(std::size_t)t.y], positions[(std::size_t)t.z],
+            positions[(std::size_t)t.w]);
       },
       ray, find_any);
 }
@@ -582,8 +596,9 @@ shape_intersection overlap_points_bvh(const bvh_tree& bvh,
   return overlap_elements_bvh(
       bvh,
       [&points, &positions, &radius](int idx, vec3f pos, float max_distance) {
-        auto& p = points[idx];
-        return overlap_point(pos, max_distance, positions[p], radius[p]);
+        auto& p = points[(std::size_t)idx];
+        return overlap_point(pos, max_distance, positions[(std::size_t)p],
+            radius[(std::size_t)p]);
       },
       pos, max_distance, find_any);
 }
@@ -593,9 +608,10 @@ shape_intersection overlap_lines_bvh(const bvh_tree& bvh,
   return overlap_elements_bvh(
       bvh,
       [&lines, &positions, &radius](int idx, vec3f pos, float max_distance) {
-        auto& l = lines[idx];
-        return overlap_line(pos, max_distance, positions[l.x], positions[l.y],
-            radius[l.x], radius[l.y]);
+        auto& l = lines[(std::size_t)idx];
+        return overlap_line(pos, max_distance, positions[(std::size_t)l.x],
+            positions[(std::size_t)l.y], radius[(std::size_t)l.x],
+            radius[(std::size_t)l.y]);
       },
       pos, max_distance, find_any);
 }
@@ -606,10 +622,11 @@ shape_intersection overlap_triangles_bvh(const bvh_tree& bvh,
       bvh,
       [&triangles, &positions, &radius](
           int idx, vec3f pos, float max_distance) {
-        auto& t = triangles[idx];
-        return overlap_triangle(pos, max_distance, positions[t.x],
-            positions[t.y], positions[t.z], radius[t.x], radius[t.y],
-            radius[t.z]);
+        auto& t = triangles[(std::size_t)idx];
+        return overlap_triangle(pos, max_distance, positions[(std::size_t)t.x],
+            positions[(std::size_t)t.y], positions[(std::size_t)t.z],
+            radius[(std::size_t)t.x], radius[(std::size_t)t.y],
+            radius[(std::size_t)t.z]);
       },
       pos, max_distance, find_any);
 }
@@ -619,10 +636,12 @@ shape_intersection overlap_quads_bvh(const bvh_tree& bvh,
   return overlap_elements_bvh(
       bvh,
       [&quads, &positions, &radius](int idx, vec3f pos, float max_distance) {
-        auto& q = quads[idx];
-        return overlap_quad(pos, max_distance, positions[q.x], positions[q.y],
-            positions[q.z], positions[q.w], radius[q.x], radius[q.y],
-            radius[q.z], radius[q.w]);
+        auto& q = quads[(std::size_t)idx];
+        return overlap_quad(pos, max_distance, positions[(std::size_t)q.x],
+            positions[(std::size_t)q.y], positions[(std::size_t)q.z],
+            positions[(std::size_t)q.w], radius[(std::size_t)q.x],
+            radius[(std::size_t)q.y], radius[(std::size_t)q.z],
+            radius[(std::size_t)q.w]);
       },
       pos, max_distance, find_any);
 }
@@ -644,29 +663,33 @@ shape_bvh make_shape_bvh(const shape_data& shape, bool highquality) {
     bboxes = vector<bbox3f>(shape.points.size());
     for (auto idx : range(shape.points.size())) {
       auto& point = shape.points[idx];
-      bboxes[idx] = point_bounds(shape.positions[point], shape.radius[point]);
+      bboxes[idx] = point_bounds(shape.positions[(std::size_t)point],
+          shape.radius[(std::size_t)point]);
     }
   } else if (!shape.lines.empty()) {
     bboxes = vector<bbox3f>(shape.lines.size());
     for (auto idx : range(shape.lines.size())) {
       auto& line  = shape.lines[idx];
-      bboxes[idx] = line_bounds(shape.positions[line.x],
-          shape.positions[line.y], shape.radius[line.x], shape.radius[line.y]);
+      bboxes[idx] = line_bounds(shape.positions[(std::size_t)line.x],
+          shape.positions[(std::size_t)line.y],
+          shape.radius[(std::size_t)line.x], shape.radius[(std::size_t)line.y]);
     }
   } else if (!shape.triangles.empty()) {
     bboxes = vector<bbox3f>(shape.triangles.size());
     for (auto idx : range(shape.triangles.size())) {
       auto& triangle = shape.triangles[idx];
-      bboxes[idx]    = triangle_bounds(shape.positions[triangle.x],
-             shape.positions[triangle.y], shape.positions[triangle.z]);
+      bboxes[idx]    = triangle_bounds(shape.positions[(std::size_t)triangle.x],
+             shape.positions[(std::size_t)triangle.y],
+             shape.positions[(std::size_t)triangle.z]);
     }
   } else if (!shape.quads.empty()) {
     bboxes = vector<bbox3f>(shape.quads.size());
     for (auto idx : range(shape.quads.size())) {
       auto& quad  = shape.quads[idx];
-      bboxes[idx] = quad_bounds(shape.positions[quad.x],
-          shape.positions[quad.y], shape.positions[quad.z],
-          shape.positions[quad.w]);
+      bboxes[idx] = quad_bounds(shape.positions[(std::size_t)quad.x],
+          shape.positions[(std::size_t)quad.y],
+          shape.positions[(std::size_t)quad.z],
+          shape.positions[(std::size_t)quad.w]);
     }
   }
 
@@ -698,10 +721,11 @@ scene_bvh make_scene_bvh(
   auto bboxes = vector<bbox3f>(scene.instances.size());
   for (auto idx : range(bboxes.size())) {
     auto& instance = scene.instances[idx];
-    bboxes[idx]    = sbvh.shapes[instance.shape].bvh.nodes.empty()
-                         ? invalidb3f
-                         : transform_bbox(instance.frame,
-                               sbvh.shapes[instance.shape].bvh.nodes[0].bbox);
+    bboxes[idx] =
+        sbvh.shapes[(std::size_t)instance.shape].bvh.nodes.empty()
+            ? invalidb3f
+            : transform_bbox(instance.frame,
+                  sbvh.shapes[(std::size_t)instance.shape].bvh.nodes[0].bbox);
   }
 
   // build nodes
@@ -718,28 +742,31 @@ void update_shape_bvh(shape_bvh& sbvh, const shape_data& shape) {
     bboxes = vector<bbox3f>(shape.points.size());
     for (auto idx : range(bboxes.size())) {
       auto& p     = shape.points[idx];
-      bboxes[idx] = point_bounds(shape.positions[p], shape.radius[p]);
+      bboxes[idx] = point_bounds(
+          shape.positions[(std::size_t)p], shape.radius[(std::size_t)p]);
     }
   } else if (!shape.lines.empty()) {
     bboxes = vector<bbox3f>(shape.lines.size());
     for (auto idx : range(bboxes.size())) {
       auto& l     = shape.lines[idx];
-      bboxes[idx] = line_bounds(shape.positions[l.x], shape.positions[l.y],
-          shape.radius[l.x], shape.radius[l.y]);
+      bboxes[idx] = line_bounds(shape.positions[(std::size_t)l.x],
+          shape.positions[(std::size_t)l.y], shape.radius[(std::size_t)l.x],
+          shape.radius[(std::size_t)l.y]);
     }
   } else if (!shape.triangles.empty()) {
     bboxes = vector<bbox3f>(shape.triangles.size());
     for (auto idx : range(bboxes.size())) {
       auto& t     = shape.triangles[idx];
-      bboxes[idx] = triangle_bounds(
-          shape.positions[t.x], shape.positions[t.y], shape.positions[t.z]);
+      bboxes[idx] = triangle_bounds(shape.positions[(std::size_t)t.x],
+          shape.positions[(std::size_t)t.y], shape.positions[(std::size_t)t.z]);
     }
   } else if (!shape.quads.empty()) {
     bboxes = vector<bbox3f>(shape.quads.size());
     for (auto idx : range(bboxes.size())) {
       auto& q     = shape.quads[idx];
-      bboxes[idx] = quad_bounds(shape.positions[q.x], shape.positions[q.y],
-          shape.positions[q.z], shape.positions[q.w]);
+      bboxes[idx] = quad_bounds(shape.positions[(std::size_t)q.x],
+          shape.positions[(std::size_t)q.y], shape.positions[(std::size_t)q.z],
+          shape.positions[(std::size_t)q.w]);
     }
   }
 
@@ -748,18 +775,19 @@ void update_shape_bvh(shape_bvh& sbvh, const shape_data& shape) {
 }
 
 void update_scene_bvh(scene_bvh& sbvh, const scene_data& scene,
-    const vector<int>& updated_instances, const vector<int>& updated_shapes) {
+    const vector<int>&, const vector<int>&               updated_shapes) {
   // update shapes
   for (auto shape : updated_shapes) {
-    update_shape_bvh(sbvh.shapes[shape], scene.shapes[shape]);
+    update_shape_bvh(
+        sbvh.shapes[(std::size_t)shape], scene.shapes[(std::size_t)shape]);
   }
 
   // handle instances
   auto bboxes = vector<bbox3f>(scene.instances.size());
   for (auto idx : range(bboxes.size())) {
     auto& instance = scene.instances[idx];
-    bboxes[idx]    = transform_bbox(
-        instance.frame, sbvh.shapes[instance.shape].bvh.nodes[0].bbox);
+    bboxes[idx]    = transform_bbox(instance.frame,
+           sbvh.shapes[(std::size_t)instance.shape].bvh.nodes[0].bbox);
   }
 
   // update nodes
@@ -782,9 +810,9 @@ shape_intersection intersect_shape_bvh(const shape_bvh& sbvh,
   if (bvh.nodes.empty()) return {};
 
   // node stack
-  auto node_stack        = array<int, 128>{};
-  auto node_cur          = 0;
-  node_stack[node_cur++] = 0;
+  auto node_stack                       = array<int, 128>{};
+  auto node_cur                         = 0;
+  node_stack[(std::size_t)(node_cur++)] = 0;
 
   // shared variables
   auto intersection = shape_intersection{};
@@ -800,7 +828,7 @@ shape_intersection intersect_shape_bvh(const shape_bvh& sbvh,
   // walking stack
   while (node_cur != 0) {
     // grab node
-    auto& node = bvh.nodes[node_stack[--node_cur]];
+    auto& node = bvh.nodes[(std::size_t)node_stack[(std::size_t)(--node_cur)]];
 
     // intersect bbox
     // if (!intersect_bbox(ray, ray_dinv, ray_dsign, node.bbox)) continue;
@@ -812,49 +840,57 @@ shape_intersection intersect_shape_bvh(const shape_bvh& sbvh,
       // for internal nodes, attempts to proceed along the
       // split axis from smallest to largest nodes
       if (ray_dsign[node.axis] != 0) {
-        node_stack[node_cur++] = node.start + 0;
-        node_stack[node_cur++] = node.start + 1;
+        node_stack[(std::size_t)(node_cur++)] = node.start + 0;
+        node_stack[(std::size_t)(node_cur++)] = node.start + 1;
       } else {
-        node_stack[node_cur++] = node.start + 1;
-        node_stack[node_cur++] = node.start + 0;
+        node_stack[(std::size_t)(node_cur++)] = node.start + 1;
+        node_stack[(std::size_t)(node_cur++)] = node.start + 0;
       }
     } else if (!shape.points.empty()) {
       for (auto idx = node.start; idx < node.start + node.num; idx++) {
-        auto& p             = shape.points[bvh.primitives[idx]];
+        auto& p = shape.points[(std::size_t)bvh.primitives[(std::size_t)idx]];
         auto  pintersection = intersect_point(
-            ray, shape.positions[p], shape.radius[p]);
+            ray, shape.positions[(std::size_t)p], shape.radius[(std::size_t)p]);
         if (!pintersection.hit) continue;
-        intersection = {bvh.primitives[idx], pintersection.uv,
+        intersection = {bvh.primitives[(std::size_t)idx], pintersection.uv,
             pintersection.distance, true};
         ray.tmax     = pintersection.distance;
       }
     } else if (!shape.lines.empty()) {
       for (auto idx = node.start; idx < node.start + node.num; idx++) {
-        auto& l             = shape.lines[bvh.primitives[idx]];
-        auto  pintersection = intersect_line(ray, shape.positions[l.x],
-             shape.positions[l.y], shape.radius[l.x], shape.radius[l.y]);
+        auto& l = shape.lines[(std::size_t)bvh.primitives[(std::size_t)idx]];
+        auto  pintersection = intersect_line(ray,
+             shape.positions[(std::size_t)l.x],
+             shape.positions[(std::size_t)l.y], shape.radius[(std::size_t)l.x],
+             shape.radius[(std::size_t)l.y]);
         if (!pintersection.hit) continue;
-        intersection = {bvh.primitives[idx], pintersection.uv,
+        intersection = {bvh.primitives[(std::size_t)idx], pintersection.uv,
             pintersection.distance, true};
         ray.tmax     = pintersection.distance;
       }
     } else if (!shape.triangles.empty()) {
       for (auto idx = node.start; idx < node.start + node.num; idx++) {
-        auto& t             = shape.triangles[bvh.primitives[idx]];
-        auto  pintersection = intersect_triangle(ray, shape.positions[t.x],
-             shape.positions[t.y], shape.positions[t.z]);
+        auto& t =
+            shape.triangles[(std::size_t)bvh.primitives[(std::size_t)idx]];
+        auto pintersection = intersect_triangle(ray,
+            shape.positions[(std::size_t)t.x],
+            shape.positions[(std::size_t)t.y],
+            shape.positions[(std::size_t)t.z]);
         if (!pintersection.hit) continue;
-        intersection = {bvh.primitives[idx], pintersection.uv,
+        intersection = {bvh.primitives[(std::size_t)idx], pintersection.uv,
             pintersection.distance, true};
         ray.tmax     = pintersection.distance;
       }
     } else if (!shape.quads.empty()) {
       for (auto idx = node.start; idx < node.start + node.num; idx++) {
-        auto& q             = shape.quads[bvh.primitives[idx]];
-        auto  pintersection = intersect_quad(ray, shape.positions[q.x],
-             shape.positions[q.y], shape.positions[q.z], shape.positions[q.w]);
+        auto& q = shape.quads[(std::size_t)bvh.primitives[(std::size_t)idx]];
+        auto  pintersection = intersect_quad(ray,
+             shape.positions[(std::size_t)q.x],
+             shape.positions[(std::size_t)q.y],
+             shape.positions[(std::size_t)q.z],
+             shape.positions[(std::size_t)q.w]);
         if (!pintersection.hit) continue;
-        intersection = {bvh.primitives[idx], pintersection.uv,
+        intersection = {bvh.primitives[(std::size_t)idx], pintersection.uv,
             pintersection.distance, true};
         ray.tmax     = pintersection.distance;
       }
@@ -876,9 +912,9 @@ scene_intersection intersect_scene_bvh(const scene_bvh& sbvh,
   if (bvh.nodes.empty()) return {};
 
   // node stack
-  auto node_stack        = array<int, 128>{};
-  auto node_cur          = 0;
-  node_stack[node_cur++] = 0;
+  auto node_stack                       = array<int, 128>{};
+  auto node_cur                         = 0;
+  node_stack[(std::size_t)(node_cur++)] = 0;
 
   // intersection
   auto intersection = scene_intersection{};
@@ -894,7 +930,7 @@ scene_intersection intersect_scene_bvh(const scene_bvh& sbvh,
   // walking stack
   while (node_cur != 0) {
     // grab node
-    auto& node = bvh.nodes[node_stack[--node_cur]];
+    auto& node = bvh.nodes[(std::size_t)node_stack[(std::size_t)(--node_cur)]];
 
     // intersect bbox
     // if (!intersect_bbox(ray, ray_dinv, ray_dsign, node.bbox)) continue;
@@ -906,20 +942,22 @@ scene_intersection intersect_scene_bvh(const scene_bvh& sbvh,
       // for internal nodes, attempts to proceed along the
       // split axis from smallest to largest nodes
       if (ray_dsign[node.axis] != 0) {
-        node_stack[node_cur++] = node.start + 0;
-        node_stack[node_cur++] = node.start + 1;
+        node_stack[(std::size_t)(node_cur++)] = node.start + 0;
+        node_stack[(std::size_t)(node_cur++)] = node.start + 1;
       } else {
-        node_stack[node_cur++] = node.start + 1;
-        node_stack[node_cur++] = node.start + 0;
+        node_stack[(std::size_t)(node_cur++)] = node.start + 1;
+        node_stack[(std::size_t)(node_cur++)] = node.start + 0;
       }
     } else {
       for (auto idx = node.start; idx < node.start + node.num; idx++) {
-        auto& instance_ = scene.instances[bvh.primitives[idx]];
-        auto  inv_ray   = transform_ray(inverse(instance_.frame, true), ray);
-        auto  sintersection = intersect_shape_bvh(sbvh.shapes[instance_.shape],
-             scene.shapes[instance_.shape], inv_ray, find_any);
+        auto& instance_ =
+            scene.instances[(std::size_t)bvh.primitives[(std::size_t)idx]];
+        auto inv_ray       = transform_ray(inverse(instance_.frame, true), ray);
+        auto sintersection = intersect_shape_bvh(
+            sbvh.shapes[(std::size_t)instance_.shape],
+            scene.shapes[(std::size_t)instance_.shape], inv_ray, find_any);
         if (!sintersection.hit) continue;
-        intersection = {bvh.primitives[idx], sintersection.element,
+        intersection = {bvh.primitives[(std::size_t)idx], sintersection.element,
             sintersection.uv, sintersection.distance, true};
         ray.tmax     = sintersection.distance;
       }
@@ -934,10 +972,11 @@ scene_intersection intersect_scene_bvh(const scene_bvh& sbvh,
 
 scene_intersection intersect_instance_bvh(const scene_bvh& sbvh,
     const scene_data& scene, int instance_, const ray3f& ray, bool find_any) {
-  auto& instance     = scene.instances[instance_];
+  auto& instance     = scene.instances[(std::size_t)instance_];
   auto  inv_ray      = transform_ray(inverse(instance.frame, true), ray);
-  auto  intersection = intersect_shape_bvh(sbvh.shapes[instance.shape],
-       scene.shapes[instance.shape], inv_ray, find_any);
+  auto  intersection = intersect_shape_bvh(
+      sbvh.shapes[(std::size_t)instance.shape],
+      scene.shapes[(std::size_t)instance.shape], inv_ray, find_any);
   if (!intersection.hit) return {};
   return {instance_, intersection.element, intersection.uv,
       intersection.distance, true};
@@ -960,9 +999,9 @@ shape_intersection overlap_shape_bvh(const shape_bvh& sbvh,
   if (bvh.nodes.empty()) return {};
 
   // node stack
-  auto node_stack        = array<int, 64>{};
-  auto node_cur          = 0;
-  node_stack[node_cur++] = 0;
+  auto node_stack                       = array<int, 64>{};
+  auto node_cur                         = 0;
+  node_stack[(std::size_t)(node_cur++)] = 0;
 
   // intersection
   auto intersection = shape_intersection{};
@@ -970,7 +1009,7 @@ shape_intersection overlap_shape_bvh(const shape_bvh& sbvh,
   // walking stack
   while (node_cur != 0) {
     // grab node
-    auto& node = bvh.nodes[node_stack[--node_cur]];
+    auto& node = bvh.nodes[(std::size_t)node_stack[(std::size_t)(--node_cur)]];
 
     // intersect bbox
     if (!overlap_bbox(pos, max_distance, node.bbox)) continue;
@@ -979,14 +1018,14 @@ shape_intersection overlap_shape_bvh(const shape_bvh& sbvh,
     // for each type, iterate over the the primitive list
     if (node.internal) {
       // internal node
-      node_stack[node_cur++] = node.start + 0;
-      node_stack[node_cur++] = node.start + 1;
+      node_stack[(std::size_t)(node_cur++)] = node.start + 0;
+      node_stack[(std::size_t)(node_cur++)] = node.start + 1;
     } else if (!shape.points.empty()) {
       for (auto idx : range(node.num)) {
-        auto  primitive     = bvh.primitives[node.start + idx];
-        auto& p             = shape.points[primitive];
-        auto  eintersection = overlap_point(
-            pos, max_distance, shape.positions[p], shape.radius[p]);
+        auto  primitive     = bvh.primitives[(std::size_t)(node.start + idx)];
+        auto& p             = shape.points[(std::size_t)primitive];
+        auto  eintersection = overlap_point(pos, max_distance,
+             shape.positions[(std::size_t)p], shape.radius[(std::size_t)p]);
         if (!eintersection.hit) continue;
         intersection = {
             primitive, eintersection.uv, eintersection.distance, true};
@@ -994,11 +1033,12 @@ shape_intersection overlap_shape_bvh(const shape_bvh& sbvh,
       }
     } else if (!shape.lines.empty()) {
       for (auto idx : range(node.num)) {
-        auto  primitive     = bvh.primitives[node.start + idx];
-        auto& l             = shape.lines[primitive];
+        auto  primitive     = bvh.primitives[(std::size_t)(node.start + idx)];
+        auto& l             = shape.lines[(std::size_t)primitive];
         auto  eintersection = overlap_line(pos, max_distance,
-             shape.positions[l.x], shape.positions[l.y], shape.radius[l.x],
-             shape.radius[l.y]);
+             shape.positions[(std::size_t)l.x],
+             shape.positions[(std::size_t)l.y], shape.radius[(std::size_t)l.x],
+             shape.radius[(std::size_t)l.y]);
         if (!eintersection.hit) continue;
         intersection = {
             primitive, eintersection.uv, eintersection.distance, true};
@@ -1006,11 +1046,13 @@ shape_intersection overlap_shape_bvh(const shape_bvh& sbvh,
       }
     } else if (!shape.triangles.empty()) {
       for (auto idx : range(node.num)) {
-        auto  primitive     = bvh.primitives[node.start + idx];
-        auto& t             = shape.triangles[primitive];
+        auto  primitive     = bvh.primitives[(std::size_t)(node.start + idx)];
+        auto& t             = shape.triangles[(std::size_t)primitive];
         auto  eintersection = overlap_triangle(pos, max_distance,
-             shape.positions[t.x], shape.positions[t.y], shape.positions[t.z],
-             shape.radius[t.x], shape.radius[t.y], shape.radius[t.z]);
+             shape.positions[(std::size_t)t.x],
+             shape.positions[(std::size_t)t.y],
+             shape.positions[(std::size_t)t.z], shape.radius[(std::size_t)t.x],
+             shape.radius[(std::size_t)t.y], shape.radius[(std::size_t)t.z]);
         if (!eintersection.hit) continue;
         intersection = {
             primitive, eintersection.uv, eintersection.distance, true};
@@ -1018,12 +1060,15 @@ shape_intersection overlap_shape_bvh(const shape_bvh& sbvh,
       }
     } else if (!shape.quads.empty()) {
       for (auto idx : range(node.num)) {
-        auto  primitive     = bvh.primitives[node.start + idx];
-        auto& q             = shape.quads[primitive];
+        auto  primitive     = bvh.primitives[(std::size_t)(node.start + idx)];
+        auto& q             = shape.quads[(std::size_t)primitive];
         auto  eintersection = overlap_quad(pos, max_distance,
-             shape.positions[q.x], shape.positions[q.y], shape.positions[q.z],
-             shape.positions[q.w], shape.radius[q.x], shape.radius[q.y],
-             shape.radius[q.z], shape.radius[q.w]);
+             shape.positions[(std::size_t)q.x],
+             shape.positions[(std::size_t)q.y],
+             shape.positions[(std::size_t)q.z],
+             shape.positions[(std::size_t)q.w], shape.radius[(std::size_t)q.x],
+             shape.radius[(std::size_t)q.y], shape.radius[(std::size_t)q.z],
+             shape.radius[(std::size_t)q.w]);
         if (!eintersection.hit) continue;
         intersection = {
             primitive, eintersection.uv, eintersection.distance, true};
@@ -1048,9 +1093,9 @@ scene_intersection overlap_scene_bvh(const scene_bvh& sbvh,
   if (bvh.nodes.empty()) return {};
 
   // node stack
-  auto node_stack        = array<int, 64>{};
-  auto node_cur          = 0;
-  node_stack[node_cur++] = 0;
+  auto node_stack                       = array<int, 64>{};
+  auto node_cur                         = 0;
+  node_stack[(std::size_t)(node_cur++)] = 0;
 
   // intersection
   auto intersection = scene_intersection{};
@@ -1058,7 +1103,7 @@ scene_intersection overlap_scene_bvh(const scene_bvh& sbvh,
   // walking stack
   while (node_cur != 0) {
     // grab node
-    auto& node = bvh.nodes[node_stack[--node_cur]];
+    auto& node = bvh.nodes[(std::size_t)node_stack[(std::size_t)(--node_cur)]];
 
     // intersect bbox
     if (!overlap_bbox(pos, max_distance, node.bbox)) continue;
@@ -1067,15 +1112,17 @@ scene_intersection overlap_scene_bvh(const scene_bvh& sbvh,
     // for each type, iterate over the the primitive list
     if (node.internal) {
       // internal node
-      node_stack[node_cur++] = node.start + 0;
-      node_stack[node_cur++] = node.start + 1;
+      node_stack[(std::size_t)(node_cur++)] = node.start + 0;
+      node_stack[(std::size_t)(node_cur++)] = node.start + 1;
     } else {
       for (auto idx : range(node.num)) {
-        auto  primitive = bvh.primitives[node.start + idx];
-        auto& instance_ = scene.instances[primitive];
+        auto  primitive = bvh.primitives[(std::size_t)(node.start + idx)];
+        auto& instance_ = scene.instances[(std::size_t)primitive];
         auto  inv_pos   = transform_point(inverse(instance_.frame, true), pos);
-        auto  sintersection = overlap_shape_bvh(sbvh.shapes[instance_.shape],
-             scene.shapes[instance_.shape], inv_pos, max_distance, find_any);
+        auto  sintersection = overlap_shape_bvh(
+            sbvh.shapes[(std::size_t)instance_.shape],
+            scene.shapes[(std::size_t)instance_.shape], inv_pos, max_distance,
+            find_any);
         if (!sintersection.hit) continue;
         intersection = {primitive, sintersection.element, sintersection.uv,
             sintersection.distance, true};

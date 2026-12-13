@@ -159,11 +159,11 @@ static vec3f eval_bsdfcos(const material_point& material, vec3f normal,
     return eval_transparent(material.color, material.ior, material.roughness,
         normal, outgoing, incoming);
   } else if (material.type == material_type::refractive) {
-    return eval_refractive(material.color, material.ior, material.roughness,
-        normal, outgoing, incoming);
+    return eval_refractive(
+        material.ior, material.roughness, normal, outgoing, incoming);
   } else if (material.type == material_type::subsurface) {
-    return eval_refractive(material.color, material.ior, material.roughness,
-        normal, outgoing, incoming);
+    return eval_refractive(
+        material.ior, material.roughness, normal, outgoing, incoming);
   } else if (material.type == material_type::gltfpbr) {
     return eval_gltfpbr(material.color, material.ior, material.roughness,
         material.metallic, normal, outgoing, incoming);
@@ -182,10 +182,9 @@ static vec3f eval_delta(const material_point& material, vec3f normal,
     return eval_transparent(
         material.color, material.ior, normal, outgoing, incoming);
   } else if (material.type == material_type::refractive) {
-    return eval_refractive(
-        material.color, material.ior, normal, outgoing, incoming);
+    return eval_refractive(material.ior, normal, outgoing, incoming);
   } else if (material.type == material_type::volumetric) {
-    return eval_passthrough(material.color, normal, outgoing, incoming);
+    return eval_passthrough(normal, outgoing, incoming);
   } else {
     return {0, 0, 0};
   }
@@ -197,22 +196,21 @@ static vec3f sample_bsdfcos(const material_point& material, vec3f normal,
   if (material.roughness == 0) return {0, 0, 0};
 
   if (material.type == material_type::matte) {
-    return sample_matte(material.color, normal, outgoing, rn);
+    return sample_matte(normal, outgoing, rn);
   } else if (material.type == material_type::glossy) {
-    return sample_glossy(material.color, material.ior, material.roughness,
-        normal, outgoing, rnl, rn);
+    return sample_glossy(
+        material.ior, material.roughness, normal, outgoing, rnl, rn);
   } else if (material.type == material_type::reflective) {
-    return sample_reflective(
-        material.color, material.roughness, normal, outgoing, rn);
+    return sample_reflective(material.roughness, normal, outgoing, rn);
   } else if (material.type == material_type::transparent) {
-    return sample_transparent(material.color, material.ior, material.roughness,
-        normal, outgoing, rnl, rn);
+    return sample_transparent(
+        material.ior, material.roughness, normal, outgoing, rnl, rn);
   } else if (material.type == material_type::refractive) {
-    return sample_refractive(material.color, material.ior, material.roughness,
-        normal, outgoing, rnl, rn);
+    return sample_refractive(
+        material.ior, material.roughness, normal, outgoing, rnl, rn);
   } else if (material.type == material_type::subsurface) {
-    return sample_refractive(material.color, material.ior, material.roughness,
-        normal, outgoing, rnl, rn);
+    return sample_refractive(
+        material.ior, material.roughness, normal, outgoing, rnl, rn);
   } else if (material.type == material_type::gltfpbr) {
     return sample_gltfpbr(material.color, material.ior, material.roughness,
         material.metallic, normal, outgoing, rnl, rn);
@@ -226,15 +224,13 @@ static vec3f sample_delta(
   if (material.roughness != 0) return {0, 0, 0};
 
   if (material.type == material_type::reflective) {
-    return sample_reflective(material.color, normal, outgoing);
+    return sample_reflective(normal, outgoing);
   } else if (material.type == material_type::transparent) {
-    return sample_transparent(
-        material.color, material.ior, normal, outgoing, rnl);
+    return sample_transparent(material.ior, normal, outgoing, rnl);
   } else if (material.type == material_type::refractive) {
-    return sample_refractive(
-        material.color, material.ior, normal, outgoing, rnl);
+    return sample_refractive(material.ior, normal, outgoing, rnl);
   } else if (material.type == material_type::volumetric) {
-    return sample_passthrough(material.color, normal, outgoing);
+    return sample_passthrough(outgoing);
   } else {
     return {0, 0, 0};
   }
@@ -246,22 +242,22 @@ static float sample_bsdfcos_pdf(const material_point& material, vec3f normal,
   if (material.roughness == 0) return 0;
 
   if (material.type == material_type::matte) {
-    return sample_matte_pdf(material.color, normal, outgoing, incoming);
+    return sample_matte_pdf(normal, outgoing, incoming);
   } else if (material.type == material_type::glossy) {
-    return sample_glossy_pdf(material.color, material.ior, material.roughness,
-        normal, outgoing, incoming);
+    return sample_glossy_pdf(
+        material.ior, material.roughness, normal, outgoing, incoming);
   } else if (material.type == material_type::reflective) {
     return sample_reflective_pdf(
-        material.color, material.roughness, normal, outgoing, incoming);
+        material.roughness, normal, outgoing, incoming);
   } else if (material.type == material_type::transparent) {
-    return sample_tranparent_pdf(material.color, material.ior,
-        material.roughness, normal, outgoing, incoming);
+    return sample_tranparent_pdf(
+        material.ior, material.roughness, normal, outgoing, incoming);
   } else if (material.type == material_type::refractive) {
-    return sample_refractive_pdf(material.color, material.ior,
-        material.roughness, normal, outgoing, incoming);
+    return sample_refractive_pdf(
+        material.ior, material.roughness, normal, outgoing, incoming);
   } else if (material.type == material_type::subsurface) {
-    return sample_refractive_pdf(material.color, material.ior,
-        material.roughness, normal, outgoing, incoming);
+    return sample_refractive_pdf(
+        material.ior, material.roughness, normal, outgoing, incoming);
   } else if (material.type == material_type::gltfpbr) {
     return sample_gltfpbr_pdf(material.color, material.ior, material.roughness,
         material.metallic, normal, outgoing, incoming);
@@ -275,15 +271,13 @@ static float sample_delta_pdf(const material_point& material, vec3f normal,
   if (material.roughness != 0) return 0;
 
   if (material.type == material_type::reflective) {
-    return sample_reflective_pdf(material.color, normal, outgoing, incoming);
+    return sample_reflective_pdf(normal, outgoing, incoming);
   } else if (material.type == material_type::transparent) {
-    return sample_tranparent_pdf(
-        material.color, material.ior, normal, outgoing, incoming);
+    return sample_tranparent_pdf(material.ior, normal, outgoing, incoming);
   } else if (material.type == material_type::refractive) {
-    return sample_refractive_pdf(
-        material.color, material.ior, normal, outgoing, incoming);
+    return sample_refractive_pdf(material.ior, normal, outgoing, incoming);
   } else if (material.type == material_type::volumetric) {
-    return sample_passthrough_pdf(material.color, normal, outgoing, incoming);
+    return sample_passthrough_pdf(normal, outgoing, incoming);
   } else {
     return 0;
   }
@@ -297,7 +291,7 @@ static vec3f eval_scattering(
 }
 
 static vec3f sample_scattering(
-    const material_point& material, vec3f outgoing, float rnl, vec2f rn) {
+    const material_point& material, vec3f outgoing, vec2f rn) {
   if (material.density == vec3f{0, 0, 0}) return {0, 0, 0};
   return sample_phasefunction(material.scanisotropy, outgoing, rn);
 }
@@ -312,8 +306,8 @@ static float sample_scattering_pdf(
 static ray3f sample_camera(const camera_data& camera, vec2i ij,
     vec2i image_size, vec2f puv, vec2f luv, bool tent) {
   if (!tent) {
-    auto uv = vec2f{
-        (ij.x + puv.x) / image_size.x, (ij.y + puv.y) / image_size.y};
+    auto uv = vec2f{((float)ij.x + puv.x) / (float)image_size.x,
+        ((float)ij.y + puv.y) / (float)image_size.y};
     return eval_camera(camera, uv, sample_disk(luv));
   } else {
     const auto width  = 2.0f;
@@ -325,8 +319,8 @@ static ray3f sample_camera(const camera_data& camera, vec2i ij,
                 puv.y < 0.5f ? sqrt(2 * puv.y) - 1 : 1 - sqrt(2 - 2 * puv.y),
             } +
         offset;
-    auto uv = vec2f{
-        (ij.x + fuv.x) / image_size.x, (ij.y + fuv.y) / image_size.y};
+    auto uv = vec2f{((float)ij.x + fuv.x) / (float)image_size.x,
+        ((float)ij.y + fuv.y) / (float)image_size.y};
     return eval_camera(camera, uv, sample_disk(luv));
   }
 }
@@ -335,22 +329,22 @@ static ray3f sample_camera(const camera_data& camera, vec2i ij,
 static vec3f sample_lights(const scene_data& scene, const trace_lights& lights,
     vec3f position, float rl, float rel, vec2f ruv) {
   auto  light_id = sample_uniform((int)lights.lights.size(), rl);
-  auto& light    = lights.lights[light_id];
+  auto& light    = lights.lights[(std::size_t)light_id];
   if (light.instance != invalidid) {
-    auto& instance  = scene.instances[light.instance];
-    auto& shape     = scene.shapes[instance.shape];
+    auto& instance  = scene.instances[(std::size_t)light.instance];
+    auto& shape     = scene.shapes[(std::size_t)instance.shape];
     auto  element   = sample_discrete(light.elements_cdf, rel);
     auto  uv        = (!shape.triangles.empty()) ? sample_triangle(ruv) : ruv;
     auto  lposition = eval_position(scene, instance, element, uv);
     return normalize(lposition - position);
   } else if (light.environment != invalidid) {
-    auto& environment = scene.environments[light.environment];
+    auto& environment = scene.environments[(std::size_t)light.environment];
     if (environment.emission_tex != invalidid) {
-      auto& texture = scene.textures[environment.emission_tex];
+      auto& texture = scene.textures[(std::size_t)environment.emission_tex];
       auto  idx     = sample_discrete(light.elements_cdf, rel);
       auto  size    = max(texture.pixelsf.size(), texture.pixelsb.size());
-      auto  uv      = vec2f{
-          ((idx % size.x) + 0.5f) / size.x, ((idx / size.x) + 0.5f) / size.y};
+      auto  uv      = vec2f{(((float)(idx % size.x)) + 0.5f) / (float)size.x,
+          (((float)(idx / size.x)) + 0.5f) / (float)size.y};
       return transform_direction(environment.frame,
           {cos(uv.x * 2 * pif) * sin(uv.y * pif), cos(uv.y * pif),
               sin(uv.x * 2 * pif) * sin(uv.y * pif)});
@@ -368,7 +362,7 @@ static float sample_lights_pdf(const scene_data& scene, const trace_bvh& bvh,
   auto pdf = 0.0f;
   for (auto& light : lights.lights) {
     if (light.instance != invalidid) {
-      auto& instance = scene.instances[light.instance];
+      auto& instance = scene.instances[(std::size_t)light.instance];
       // check all intersection
       auto lpdf          = 0.0f;
       auto next_position = position;
@@ -390,11 +384,12 @@ static float sample_lights_pdf(const scene_data& scene, const trace_bvh& bvh,
       }
       pdf += lpdf;
     } else if (light.environment != invalidid) {
-      auto& environment = scene.environments[light.environment];
+      auto& environment = scene.environments[(std::size_t)light.environment];
       if (environment.emission_tex != invalidid) {
-        auto& emission_tex = scene.textures[environment.emission_tex];
-        auto  wl = transform_direction(inverse(environment.frame), direction);
-        auto  texcoord = vec2f{atan2(wl.z, wl.x) / (2 * pif),
+        auto& emission_tex =
+            scene.textures[(std::size_t)environment.emission_tex];
+        auto wl = transform_direction(inverse(environment.frame), direction);
+        auto texcoord = vec2f{atan2(wl.z, wl.x) / (2 * pif),
             acos(clamp(wl.y, -1.0f, 1.0f)) / pif};
         if (texcoord.x < 0) texcoord.x += 1;
         auto size = max(
@@ -403,8 +398,8 @@ static float sample_lights_pdf(const scene_data& scene, const trace_bvh& bvh,
         auto prob = sample_discrete_pdf(
                         light.elements_cdf, ij.y * size.x + ij.x) /
                     light.elements_cdf.back();
-        auto angle = (2 * pif / size.x) * (pif / size.y) *
-                     sin(pif * (ij.y + 0.5f) / size.y);
+        auto angle = (2 * pif / (float)size.x) * (pif / (float)size.y) *
+                     sin(pif * ((float)ij.y + 0.5f) / (float)size.y);
         pdf += prob / angle;
       } else {
         pdf += 1 / (4 * pif);
@@ -464,7 +459,7 @@ static trace_result trace_path(const scene_data& scene, const trace_bvh& bvh,
     if (!in_volume) {
       // prepare shading point
       auto outgoing = -ray.d;
-      auto position = eval_shading_position(scene, intersection, outgoing);
+      auto position = eval_shading_position(scene, intersection);
       auto normal   = eval_shading_normal(scene, intersection, outgoing);
       auto material = eval_material(scene, intersection);
 
@@ -518,8 +513,8 @@ static trace_result trace_path(const scene_data& scene, const trace_bvh& bvh,
       if (is_volumetric(scene, intersection) &&
           dot(normal, outgoing) * dot(normal, incoming) < 0) {
         if (volume_stack.empty()) {
-          auto material = eval_material(scene, intersection);
-          volume_stack.push_back(material);
+          auto light_material = eval_material(scene, intersection);
+          volume_stack.push_back(light_material);
         } else {
           volume_stack.pop_back();
         }
@@ -539,7 +534,7 @@ static trace_result trace_path(const scene_data& scene, const trace_bvh& bvh,
       // next direction
       auto incoming = vec3f{0, 0, 0};
       if (rand1f(rng) < 0.5f) {
-        incoming = sample_scattering(vsdf, outgoing, rand1f(rng), rand2f(rng));
+        incoming = sample_scattering(vsdf, outgoing, rand2f(rng));
       } else {
         incoming = sample_lights(
             scene, lights, position, rand1f(rng), rand1f(rng), rand2f(rng));
@@ -611,7 +606,7 @@ static trace_result trace_pathdirect(const scene_data& scene,
     if (!in_volume) {
       // prepare shading point
       auto outgoing = -ray.d;
-      auto position = eval_shading_position(scene, intersection, outgoing);
+      auto position = eval_shading_position(scene, intersection);
       auto normal   = eval_shading_normal(scene, intersection, outgoing);
       auto material = eval_material(scene, intersection);
 
@@ -647,16 +642,21 @@ static trace_result trace_pathdirect(const scene_data& scene,
         auto pdf = sample_lights_pdf(scene, bvh, lights, position, incoming);
         auto bsdfcos = eval_bsdfcos(material, normal, outgoing, incoming);
         if (bsdfcos != vec3f{0, 0, 0} && pdf > 0) {
-          auto intersection = intersect_scene(bvh, scene, {position, incoming});
+          auto light_intersection = intersect_scene(
+              bvh, scene, {position, incoming});
           auto emission =
-              !intersection.hit
+              !light_intersection.hit
                   ? eval_environment(scene, incoming)
-                  : eval_emission(eval_material(scene,
-                                      scene.instances[intersection.instance],
-                                      intersection.element, intersection.uv),
+                  : eval_emission(
+                        eval_material(scene,
+                            scene.instances[(
+                                std::size_t)light_intersection.instance],
+                            light_intersection.element, light_intersection.uv),
                         eval_shading_normal(scene,
-                            scene.instances[intersection.instance],
-                            intersection.element, intersection.uv, -incoming),
+                            scene.instances[(
+                                std::size_t)light_intersection.instance],
+                            light_intersection.element, light_intersection.uv,
+                            -incoming),
                         -incoming);
           radiance += weight * bsdfcos * emission / pdf;
         }
@@ -692,8 +692,8 @@ static trace_result trace_pathdirect(const scene_data& scene,
       if (is_volumetric(scene, intersection) &&
           dot(normal, outgoing) * dot(normal, incoming) < 0) {
         if (volume_stack.empty()) {
-          auto material = eval_material(scene, intersection);
-          volume_stack.push_back(material);
+          auto light_material = eval_material(scene, intersection);
+          volume_stack.push_back(light_material);
         } else {
           volume_stack.pop_back();
         }
@@ -710,7 +710,7 @@ static trace_result trace_pathdirect(const scene_data& scene,
       // next direction
       auto incoming = vec3f{0, 0, 0};
       if (rand1f(rng) < 0.5f) {
-        incoming = sample_scattering(vsdf, outgoing, rand1f(rng), rand2f(rng));
+        incoming = sample_scattering(vsdf, outgoing, rand2f(rng));
       } else {
         incoming = sample_lights(
             scene, lights, position, rand1f(rng), rand1f(rng), rand2f(rng));
@@ -790,7 +790,7 @@ static trace_result trace_pathmis(const scene_data& scene, const trace_bvh& bvh,
     if (!in_volume) {
       // prepare shading point
       auto outgoing = -ray.d;
-      auto position = eval_shading_position(scene, intersection, outgoing);
+      auto position = eval_shading_position(scene, intersection);
       auto normal   = eval_shading_normal(scene, intersection, outgoing);
       auto material = eval_material(scene, intersection);
 
@@ -839,21 +839,22 @@ static trace_result trace_pathmis(const scene_data& scene, const trace_bvh& bvh,
                                 ? mis_heuristic(light_pdf, bsdf_pdf) / light_pdf
                                 : mis_heuristic(bsdf_pdf, light_pdf) / bsdf_pdf;
           if (bsdfcos != vec3f{0, 0, 0} && mis_weight != 0) {
-            auto intersection = intersect_scene(
+            auto light_intersection = intersect_scene(
                 bvh, scene, {position, incoming});
-            if (!sample_light) next_intersection = intersection;
+            if (!sample_light) next_intersection = light_intersection;
             auto emission = vec3f{0, 0, 0};
-            if (!intersection.hit) {
+            if (!light_intersection.hit) {
               emission = eval_environment(scene, incoming);
             } else {
-              auto material = eval_material(scene,
-                  scene.instances[intersection.instance], intersection.element,
-                  intersection.uv);
-              emission      = eval_emission(material,
-                       eval_shading_normal(scene,
-                           scene.instances[intersection.instance],
-                           intersection.element, intersection.uv, -incoming),
-                       -incoming);
+              auto light_material = eval_material(scene,
+                  scene.instances[(std::size_t)light_intersection.instance],
+                  light_intersection.element, light_intersection.uv);
+              emission            = eval_emission(light_material,
+                             eval_shading_normal(scene,
+                                 scene.instances[(std::size_t)light_intersection.instance],
+                                 light_intersection.element, light_intersection.uv,
+                                 -incoming),
+                             -incoming);
             }
             radiance += weight * bsdfcos * emission * mis_weight;
           }
@@ -874,8 +875,8 @@ static trace_result trace_pathmis(const scene_data& scene, const trace_bvh& bvh,
       if (is_volumetric(scene, intersection) &&
           dot(normal, outgoing) * dot(normal, incoming) < 0) {
         if (volume_stack.empty()) {
-          auto material = eval_material(scene, intersection);
-          volume_stack.push_back(material);
+          auto light_material = eval_material(scene, intersection);
+          volume_stack.push_back(light_material);
         } else {
           volume_stack.pop_back();
         }
@@ -892,7 +893,7 @@ static trace_result trace_pathmis(const scene_data& scene, const trace_bvh& bvh,
       // next direction
       auto incoming = vec3f{0, 0, 0};
       if (rand1f(rng) < 0.5f) {
-        incoming = sample_scattering(vsdf, outgoing, rand1f(rng), rand2f(rng));
+        incoming      = sample_scattering(vsdf, outgoing, rand2f(rng));
         next_emission = true;
       } else {
         incoming = sample_lights(
@@ -927,14 +928,12 @@ static trace_result trace_pathtest(const scene_data& scene,
     const trace_bvh& bvh, const trace_lights& lights, const ray3f& ray_,
     rng_state& rng, const trace_params& params) {
   // initialize
-  auto radiance      = vec3f{0, 0, 0};
-  auto weight        = vec3f{1, 1, 1};
-  auto ray           = ray_;
-  auto max_roughness = 0.0f;
-  auto hit           = false;
-  auto hit_albedo    = vec3f{0, 0, 0};
-  auto hit_normal    = vec3f{0, 0, 0};
-  auto opbounce      = 0;
+  auto radiance   = vec3f{0, 0, 0};
+  auto weight     = vec3f{1, 1, 1};
+  auto ray        = ray_;
+  auto hit        = false;
+  auto hit_albedo = vec3f{0, 0, 0};
+  auto hit_normal = vec3f{0, 0, 0};
 
   // trace  path
   for (auto bounce = 0; bounce < params.bounces; bounce++) {
@@ -948,7 +947,7 @@ static trace_result trace_pathtest(const scene_data& scene,
 
     // prepare shading point
     auto outgoing = -ray.d;
-    auto position = eval_shading_position(scene, intersection, outgoing);
+    auto position = eval_shading_position(scene, intersection);
     auto normal   = eval_shading_normal(scene, intersection, outgoing);
     auto material = eval_material(scene, intersection);
     material.type = material_type::matte;
@@ -1027,7 +1026,7 @@ static trace_result trace_lightsampling(const scene_data& scene,
 
     // prepare shading point
     auto outgoing = -ray.d;
-    auto position = eval_shading_position(scene, intersection, outgoing);
+    auto position = eval_shading_position(scene, intersection);
     auto normal   = eval_shading_normal(scene, intersection, outgoing);
     auto material = eval_material(scene, intersection);
 
@@ -1057,16 +1056,21 @@ static trace_result trace_lightsampling(const scene_data& scene,
       auto pdf     = sample_lights_pdf(scene, bvh, lights, position, incoming);
       auto bsdfcos = eval_bsdfcos(material, normal, outgoing, incoming);
       if (bsdfcos != vec3f{0, 0, 0} && pdf > 0) {
-        auto intersection = intersect_scene(bvh, scene, {position, incoming});
+        auto light_intersection = intersect_scene(
+            bvh, scene, {position, incoming});
         auto emission =
-            !intersection.hit
+            !light_intersection.hit
                 ? eval_environment(scene, incoming)
-                : eval_emission(eval_material(scene,
-                                    scene.instances[intersection.instance],
-                                    intersection.element, intersection.uv),
+                : eval_emission(
+                      eval_material(scene,
+                          scene.instances[(
+                              std::size_t)light_intersection.instance],
+                          light_intersection.element, light_intersection.uv),
                       eval_shading_normal(scene,
-                          scene.instances[intersection.instance],
-                          intersection.element, intersection.uv, -incoming),
+                          scene.instances[(
+                              std::size_t)light_intersection.instance],
+                          light_intersection.element, light_intersection.uv,
+                          -incoming),
                       -incoming);
         radiance += weight * bsdfcos * emission / pdf;
       }
@@ -1109,7 +1113,7 @@ static trace_result trace_lightsampling(const scene_data& scene,
 
 // Recursive path tracing.
 static trace_result trace_naive(const scene_data& scene, const trace_bvh& bvh,
-    const trace_lights& lights, const ray3f& ray_, rng_state& rng,
+    const trace_lights&, const ray3f& ray_, rng_state& rng,
     const trace_params& params) {
   // initialize
   auto radiance   = vec3f{0, 0, 0};
@@ -1132,7 +1136,7 @@ static trace_result trace_naive(const scene_data& scene, const trace_bvh& bvh,
 
     // prepare shading point
     auto outgoing = -ray.d;
-    auto position = eval_shading_position(scene, intersection, outgoing);
+    auto position = eval_shading_position(scene, intersection);
     auto normal   = eval_shading_normal(scene, intersection, outgoing);
     auto material = eval_material(scene, intersection);
 
@@ -1188,7 +1192,7 @@ static trace_result trace_naive(const scene_data& scene, const trace_bvh& bvh,
 
 // Eyelight for quick previewing.
 static trace_result trace_eyelight(const scene_data& scene,
-    const trace_bvh& bvh, const trace_lights& lights, const ray3f& ray_,
+    const trace_bvh& bvh, const trace_lights&, const ray3f& ray_,
     rng_state& rng, const trace_params& params) {
   // initialize
   auto radiance   = vec3f{0, 0, 0};
@@ -1211,7 +1215,7 @@ static trace_result trace_eyelight(const scene_data& scene,
 
     // prepare shading point
     auto outgoing = -ray.d;
-    auto position = eval_shading_position(scene, intersection, outgoing);
+    auto position = eval_shading_position(scene, intersection);
     auto normal   = eval_shading_normal(scene, intersection, outgoing);
     auto material = eval_material(scene, intersection);
 
@@ -1255,7 +1259,7 @@ static trace_result trace_eyelight(const scene_data& scene,
 
 // Furnace test.
 static trace_result trace_furnace(const scene_data& scene, const trace_bvh& bvh,
-    const trace_lights& lights, const ray3f& ray_, rng_state& rng,
+    const trace_lights&, const ray3f& ray_, rng_state& rng,
     const trace_params& params) {
   // initialize
   auto radiance   = vec3f{0, 0, 0};
@@ -1285,7 +1289,7 @@ static trace_result trace_furnace(const scene_data& scene, const trace_bvh& bvh,
 
     // prepare shading point
     auto  outgoing = -ray.d;
-    auto& instance = scene.instances[intersection.instance];
+    auto& instance = scene.instances[(std::size_t)intersection.instance];
     auto  element  = intersection.element;
     auto  uv       = intersection.uv;
     auto  position = eval_position(scene, instance, element, uv);
@@ -1349,15 +1353,15 @@ static trace_result trace_furnace(const scene_data& scene, const trace_bvh& bvh,
 
 // False color rendering
 static trace_result trace_falsecolor(const scene_data& scene,
-    const trace_bvh& bvh, const trace_lights& lights, const ray3f& ray,
-    rng_state& rng, const trace_params& params) {
+    const trace_bvh& bvh, const trace_lights&, const ray3f& ray, rng_state&,
+    const trace_params& params) {
   // intersect next point
   auto intersection = intersect_scene(bvh, scene, ray);
   if (!intersection.hit) return {};
 
   // prepare shading point
   auto outgoing = -ray.d;
-  auto position = eval_shading_position(scene, intersection, outgoing);
+  auto position = eval_shading_position(scene, intersection);
   auto normal   = eval_shading_normal(scene, intersection, outgoing);
   auto gnormal  = eval_element_normal(scene, intersection);
   auto texcoord = eval_texcoord(scene, intersection);
@@ -1410,10 +1414,12 @@ static trace_result trace_falsecolor(const scene_data& scene,
       result = hashed_color(intersection.instance);
       break;
     case trace_falsecolor_type::shape:
-      result = hashed_color(scene.instances[intersection.instance].shape);
+      result = hashed_color(
+          scene.instances[(std::size_t)intersection.instance].shape);
       break;
     case trace_falsecolor_type::material:
-      result = hashed_color(scene.instances[intersection.instance].material);
+      result = hashed_color(
+          scene.instances[(std::size_t)intersection.instance].material);
       break;
     case trace_falsecolor_type::highlight: {
       if (material.emission == vec3f{0, 0, 0})
@@ -1471,7 +1477,7 @@ bool is_sampler_lit(const trace_params& params) {
 void trace_sample(trace_state& state, const scene_data& scene,
     const trace_bvh& bvh, const trace_lights& lights, vec2i ij, int sample,
     const trace_params& params) {
-  auto& camera  = scene.cameras[params.camera];
+  auto& camera  = scene.cameras[(std::size_t)params.camera];
   auto  sampler = get_trace_sampler_func(params);
   auto  ray     = sample_camera(camera, ij, state.render.size(),
            rand2f(state.rngs[ij]), rand2f(state.rngs[ij]), params.tentfilter);
@@ -1480,7 +1486,7 @@ void trace_sample(trace_state& state, const scene_data& scene,
   if (!isfinite(radiance)) radiance = {0, 0, 0};
   if (max(radiance) > params.clamp)
     radiance = radiance * (params.clamp / max(radiance));
-  auto weight = 1.0f / (sample + 1);
+  auto weight = 1.0f / ((float)(sample + 1));
   if (hit) {
     state.render[ij] = lerp(
         state.render[ij], {radiance.x, radiance.y, radiance.z, 1}, weight);
@@ -1503,22 +1509,23 @@ void trace_sample(trace_state& state, const scene_data& scene,
 // Init a sequence of random number generators.
 trace_state make_trace_state(
     const scene_data& scene, const trace_params& params) {
-  auto& camera     = scene.cameras[params.camera];
-  auto  state      = trace_state{};
-  auto  resolution = (camera.aspect >= 1)
-                         ? vec2i{params.resolution,
-                              (int)round(params.resolution / camera.aspect)}
-                         : vec2i{(int)round(params.resolution * camera.aspect),
-                              params.resolution};
-  state.samples    = 0;
-  state.render     = image<vec4f>{resolution};
-  state.albedo     = image<vec3f>{resolution};
-  state.normal     = image<vec3f>{resolution};
-  state.hits       = image<int>{resolution};
-  state.rngs       = image<rng_state>{resolution};
-  auto rng_        = make_rng(1301081);
+  auto& camera = scene.cameras[(std::size_t)params.camera];
+  auto  state  = trace_state{};
+  auto  resolution =
+      (camera.aspect >= 1)
+           ? vec2i{params.resolution,
+                (int)round((float)params.resolution / camera.aspect)}
+           : vec2i{(int)round((float)params.resolution * camera.aspect),
+                params.resolution};
+  state.samples = 0;
+  state.render  = image<vec4f>{resolution};
+  state.albedo  = image<vec3f>{resolution};
+  state.normal  = image<vec3f>{resolution};
+  state.hits    = image<int>{resolution};
+  state.rngs    = image<rng_state>{resolution};
+  auto rng_     = make_rng(1301081);
   for (auto& rng : state.rngs) {
-    rng = make_rng(params.seed, rand1i(rng_, 1 << 31) / 2 + 1);
+    rng = make_rng(params.seed, (std::uint64_t)(rand1i(rng_, 1 << 31) / 2 + 1));
   }
   if (params.denoise) {
     state.denoised = image<vec4f>{resolution};
@@ -1532,15 +1539,14 @@ static trace_light& add_light(trace_lights& lights) {
 }
 
 // Init trace lights
-trace_lights make_trace_lights(
-    const scene_data& scene, const trace_params& params) {
+trace_lights make_trace_lights(const scene_data& scene) {
   auto lights = trace_lights{};
 
   for (auto handle : range(scene.instances.size())) {
     auto& instance = scene.instances[handle];
-    auto& material = scene.materials[instance.material];
+    auto& material = scene.materials[(std::size_t)instance.material];
     if (material.emission == vec3f{0, 0, 0}) continue;
-    auto& shape = scene.shapes[instance.shape];
+    auto& shape = scene.shapes[(std::size_t)instance.shape];
     if (shape.triangles.empty() && shape.quads.empty()) continue;
     auto& light       = add_light(lights);
     light.instance    = (int)handle;
@@ -1550,7 +1556,9 @@ trace_lights make_trace_lights(
       for (auto idx : range(light.elements_cdf.size())) {
         auto& t                 = shape.triangles[idx];
         light.elements_cdf[idx] = triangle_area(
-            shape.positions[t.x], shape.positions[t.y], shape.positions[t.z]);
+            shape.positions[(std::size_t)t.x],
+            shape.positions[(std::size_t)t.y],
+            shape.positions[(std::size_t)t.z]);
         if (idx != 0) light.elements_cdf[idx] += light.elements_cdf[idx - 1];
       }
     }
@@ -1558,8 +1566,10 @@ trace_lights make_trace_lights(
       light.elements_cdf = vector<float>(shape.quads.size());
       for (auto idx : range(light.elements_cdf.size())) {
         auto& t                 = shape.quads[idx];
-        light.elements_cdf[idx] = quad_area(shape.positions[t.x],
-            shape.positions[t.y], shape.positions[t.z], shape.positions[t.w]);
+        light.elements_cdf[idx] = quad_area(shape.positions[(std::size_t)t.x],
+            shape.positions[(std::size_t)t.y],
+            shape.positions[(std::size_t)t.z],
+            shape.positions[(std::size_t)t.w]);
         if (idx != 0) light.elements_cdf[idx] += light.elements_cdf[idx - 1];
       }
     }
@@ -1571,12 +1581,12 @@ trace_lights make_trace_lights(
     light.instance    = invalidid;
     light.environment = (int)handle;
     if (environment.emission_tex != invalidid) {
-      auto& texture      = scene.textures[environment.emission_tex];
-      auto  size         = max(texture.pixelsf.size(), texture.pixelsb.size());
-      light.elements_cdf = vector<float>(size.x * size.y);
+      auto& texture = scene.textures[(std::size_t)environment.emission_tex];
+      auto  size    = max(texture.pixelsf.size(), texture.pixelsb.size());
+      light.elements_cdf = vector<float>((std::size_t)(size.x * size.y));
       for (auto idx : range(light.elements_cdf.size())) {
         auto ij                 = vec2i{(int)idx % size.x, (int)idx / size.x};
-        auto th                 = (ij.y + 0.5f) * pif / size.y;
+        auto th                 = ((float)ij.y + 0.5f) * pif / (float)size.y;
         auto value              = lookup_texture(texture, ij);
         light.elements_cdf[idx] = max(value) * sin(th);
         if (idx != 0) light.elements_cdf[idx] += light.elements_cdf[idx - 1];
@@ -1597,7 +1607,7 @@ image<vec4f> trace_image(const scene_data& scene, trace_sampler_type type,
   params.samples    = samples;
   params.bounces    = bounces;
   auto bvh          = make_trace_bvh(scene, params);
-  auto lights       = make_trace_lights(scene, params);
+  auto lights       = make_trace_lights(scene);
   auto state        = make_trace_state(scene, params);
   for (auto sample = 0; sample < params.samples; sample++) {
     trace_samples(state, scene, bvh, lights, params);
@@ -1608,7 +1618,7 @@ image<vec4f> trace_image(const scene_data& scene, trace_sampler_type type,
 // Progressively computes an image.
 image<vec4f> trace_image(const scene_data& scene, const trace_params& params) {
   auto bvh    = make_trace_bvh(scene, params);
-  auto lights = make_trace_lights(scene, params);
+  auto lights = make_trace_lights(scene);
   auto state  = make_trace_state(scene, params);
   for (auto sample = 0; sample < params.samples; sample++) {
     trace_samples(state, scene, bvh, lights, params);
@@ -1641,9 +1651,7 @@ void trace_samples(trace_state& state, const scene_data& scene,
 }
 
 // Trace context
-trace_context make_trace_context(const trace_params& params) {
-  return {{}, false, false};
-}
+trace_context make_trace_context() { return {{}, false, false}; }
 
 // Async start
 void trace_start(trace_context& context, trace_state& state,
@@ -1678,9 +1686,9 @@ void trace_cancel(trace_context& context) {
 // Async done
 bool trace_done(const trace_context& context) { return context.done; }
 
-void trace_preview(image<vec4f>& image, trace_context& context,
-    trace_state& state, const scene_data& scene, const trace_bvh& bvh,
-    const trace_lights& lights, const trace_params& params) {
+void trace_preview(image<vec4f>& image, trace_state& state,
+    const scene_data& scene, const trace_bvh& bvh, const trace_lights& lights,
+    const trace_params& params) {
   // preview
   auto pparams = params;
   pparams.resolution /= params.pratio;

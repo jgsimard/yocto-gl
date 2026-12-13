@@ -124,8 +124,11 @@ endsolid numeric
         for (auto index = std::size_t{0}; index < ply_triangles.size();
             index++) {
           for (auto corner = 0; corner < 3; corner++) {
-            require(shape.positions[shape.triangles[index][corner]] ==
-                        ply_positions[ply_triangles[index][corner]],
+            require(
+                shape.positions[(
+                    std::size_t)shape.triangles[index][(std::size_t)corner]] ==
+                    ply_positions[(
+                        std::size_t)ply_triangles[index][(std::size_t)corner]],
                 "STL vertex deduplication changed geometry");
           }
         }
@@ -194,10 +197,11 @@ endsolid numeric
     auto textured_loaded   = load_scene(textured_name, true);
     auto textured_material = textured_loaded.instances.at(0).material;
     auto color_texture =
-        textured_loaded.materials.at(textured_material).color_tex;
-    require(color_texture >= 0 &&
-                textured_loaded.textures.at(color_texture).pixelsb ==
-                    textured.textures.front().pixelsb,
+        textured_loaded.materials.at((std::size_t)textured_material).color_tex;
+    require(
+        color_texture >= 0 &&
+            textured_loaded.textures.at((std::size_t)color_texture).pixelsb ==
+                textured.textures.front().pixelsb,
         "textured glTF round trip changed");
 
     // Exercise PBRT import independently of the existing exporter's partial
@@ -218,8 +222,8 @@ WorldEnd
                 imported.shapes[0].positions.size() == 3 &&
                 imported.shapes[0].triangles.size() == 1,
         "PBRT import changed");
-    require(imported.materials[imported.instances.front().material].color ==
-                    vec3f{0.8f, 0.5f, 0.2f} &&
+    require(imported.materials[(std::size_t)imported.instances.front().material]
+                        .color == vec3f{0.8f, 0.5f, 0.2f} &&
                 imported.shapes.front().positions.front() == vec3f{-1, -1, 0},
         "PBRT scientific notation changed");
     auto exported = (directory / "export.pbrt").string();

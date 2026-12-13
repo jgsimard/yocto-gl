@@ -647,7 +647,7 @@ inline color_space_params get_color_scape_params(color_space space) {
     return color_space_params{red, green, blue, white,
         rgb_to_xyz_mat(red, green, blue, white),
         inverse(rgb_to_xyz_mat(red, green, blue, white)),
-        color_space_params::curve_t::linear};
+        color_space_params::curve_t::linear, 1, {}};
   };
   static auto make_gamma_rgb_space = [](vec2f red, vec2f green, vec2f blue,
                                          vec2f white, float gamma,
@@ -657,14 +657,16 @@ inline color_space_params get_color_scape_params(color_space space) {
         inverse(rgb_to_xyz_mat(red, green, blue, white)),
         curve_abcd == vec4f{0, 0, 0, 0}
             ? color_space_params::curve_t::gamma
-            : color_space_params::curve_t::linear_gamma};
+            : color_space_params::curve_t::linear_gamma,
+        gamma, curve_abcd};
   };
   static auto make_other_rgb_space =
       [](vec2f red, vec2f green, vec2f blue, vec2f white,
           color_space_params::curve_t curve_type) {
         return color_space_params{red, green, blue, white,
             rgb_to_xyz_mat(red, green, blue, white),
-            inverse(rgb_to_xyz_mat(red, green, blue, white)), curve_type};
+            inverse(rgb_to_xyz_mat(red, green, blue, white)), curve_type, 1,
+            {}};
       };
 
   // color space parameters

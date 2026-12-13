@@ -115,11 +115,15 @@ string load_text(const string& filename) {
   // https://stackoverflow.com/questions/174531/how-to-read-the-content-of-a-file-to-a-string-in-c
   auto fs = fopen_utf8(filename.c_str(), "rb");
   if (fs == nullptr) throw io_error("cannot open " + filename);
-  fseek(fs, 0, SEEK_END);
-  auto length = ftell(fs);
-  fseek(fs, 0, SEEK_SET);
-  auto str = string(length, '\0');
-  if (fread(str.data(), 1, length, fs) != length) {
+  auto length = long{0};
+  if (fseek(fs, 0, SEEK_END) != 0 || (length = ftell(fs)) < 0 ||
+      fseek(fs, 0, SEEK_SET) != 0) {
+    fclose(fs);
+    throw io_error("cannot read " + filename);
+  }
+  auto byte_count = (std::size_t)length;
+  auto str        = string(byte_count, '\0');
+  if (fread(str.data(), 1, byte_count, fs) != byte_count) {
     fclose(fs);
     throw io_error("cannot read " + filename);
   }
@@ -143,11 +147,15 @@ vector<byte> load_binary(const string& filename) {
   // https://stackoverflow.com/questions/174531/how-to-read-the-content-of-a-file-to-a-string-in-c
   auto fs = fopen_utf8(filename.c_str(), "rb");
   if (fs == nullptr) throw io_error("cannot open " + filename);
-  fseek(fs, 0, SEEK_END);
-  auto length = ftell(fs);
-  fseek(fs, 0, SEEK_SET);
-  auto data = vector<byte>(length);
-  if (fread(data.data(), 1, length, fs) != length) {
+  auto length = long{0};
+  if (fseek(fs, 0, SEEK_END) != 0 || (length = ftell(fs)) < 0 ||
+      fseek(fs, 0, SEEK_SET) != 0) {
+    fclose(fs);
+    throw io_error("cannot read " + filename);
+  }
+  auto byte_count = (std::size_t)length;
+  auto data       = vector<byte>(byte_count);
+  if (fread(data.data(), 1, byte_count, fs) != byte_count) {
     fclose(fs);
     throw io_error("cannot read " + filename);
   }

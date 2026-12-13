@@ -121,7 +121,7 @@ struct test_params {
 };
 
 // Scene test
-scene_data make_test(const test_params& params) {
+scene_data make_test(const test_params&) {
   return {};
   // // cameras
   // switch (params.cameras) {
@@ -605,11 +605,11 @@ scene_data load_scene(const string& filename, bool noparallel) {
   } else if (ext == ".pbrt" || ext == ".PBRT") {
     return load_pbrt_scene(filename, noparallel);
   } else if (ext == ".xml" || ext == ".XML") {
-    return load_mitsuba_scene(filename, noparallel);
+    return load_mitsuba_scene(filename);
   } else if (ext == ".ply" || ext == ".PLY") {
-    return load_ply_scene(filename, noparallel);
+    return load_ply_scene(filename);
   } else if (ext == ".stl" || ext == ".STL") {
-    return load_stl_scene(filename, noparallel);
+    return load_stl_scene(filename);
   } else if (ext == ".ypreset" || ext == ".YPRESET") {
     return make_scene_preset(filename);
   } else {
@@ -632,9 +632,9 @@ void save_scene(
   } else if (ext == ".xml" || ext == ".XML") {
     return save_mitsuba_scene(filename, scene, noparallel);
   } else if (ext == ".ply" || ext == ".PLY") {
-    return save_ply_scene(filename, scene, noparallel);
+    return save_ply_scene(filename, scene);
   } else if (ext == ".stl" || ext == ".STL") {
-    return save_stl_scene(filename, scene, noparallel);
+    return save_stl_scene(filename, scene);
   } else {
     throw io_error("unsupported format " + filename);
   }
@@ -657,6 +657,8 @@ void add_environment(
     scene_data& scene, const string& name, const string& filename) {
   auto texture = load_texture(filename);
   scene.textures.push_back(std::move(texture));
+  scene.texture_names.push_back(name);
+  scene.environment_names.push_back(name);
   scene.environments.push_back({{{1, 0, 0}, {0, 1, 0}, {0, 0, 1}, {0, 0, 0}},
       {1, 1, 1}, (int)scene.textures.size() - 1});
 }

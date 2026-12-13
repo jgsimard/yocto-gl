@@ -60,15 +60,13 @@ void       save_obj_scene(
 
 // Load/save a scene from/to PLY. Loads/saves only one mesh with no other
 // data.
-scene_data load_ply_scene(const string& filename, bool noparallel);
-void       save_ply_scene(
-          const string& filename, const scene_data& scene, bool noparallel);
+scene_data load_ply_scene(const string& filename);
+void       save_ply_scene(const string& filename, const scene_data& scene);
 
 // Load/save a scene from/to STL. Loads/saves only one mesh with no other
 // data.
-scene_data load_stl_scene(const string& filename, bool noparallel);
-void       save_stl_scene(
-          const string& filename, const scene_data& scene, bool noparallel);
+scene_data load_stl_scene(const string& filename);
+void       save_stl_scene(const string& filename, const scene_data& scene);
 
 // Load/save a scene from/to glTF.
 scene_data load_gltf_scene(const string& filename, bool noparallel);
@@ -85,7 +83,7 @@ void       save_pbrt_scene(
 // Load/save a scene from/to mitsuba. This is not robust at all and only
 // works on scene that have been previously adapted since the two renderers
 // are too different to match. For now, only saving is allowed.
-scene_data load_mitsuba_scene(const string& filename, bool noparallel);
+scene_data load_mitsuba_scene(const string& filename);
 void       save_mitsuba_scene(
           const string& filename, const scene_data& scene, bool noparallel);
 
@@ -174,49 +172,49 @@ inline array<float, 12> to_array(const frame3f& value) {
   if (idx < 0) return "";
   if (scene.camera_names.empty())
     return get_element_name("camera", idx, scene.cameras.size());
-  return scene.camera_names[idx];
+  return scene.camera_names[(std::size_t)idx];
 }
 [[maybe_unused]] inline string get_environment_name(
     const scene_data& scene, int idx) {
   if (idx < 0) return "";
   if (scene.environment_names.empty())
     return get_element_name("environment", idx, scene.environments.size());
-  return scene.environment_names[idx];
+  return scene.environment_names[(std::size_t)idx];
 }
 [[maybe_unused]] inline string get_shape_name(
     const scene_data& scene, int idx) {
   if (idx < 0) return "";
-  if (scene.shape_names.empty() || scene.shape_names[idx].empty())
+  if (scene.shape_names.empty() || scene.shape_names[(std::size_t)idx].empty())
     return get_element_name("shape", idx, scene.shapes.size());
-  return scene.shape_names[idx];
+  return scene.shape_names[(std::size_t)idx];
 }
 [[maybe_unused]] inline string get_texture_name(
     const scene_data& scene, int idx) {
   if (idx < 0) return "";
   if (scene.texture_names.empty())
     return get_element_name("texture", idx, scene.textures.size());
-  return scene.texture_names[idx];
+  return scene.texture_names[(std::size_t)idx];
 }
 [[maybe_unused]] inline string get_instance_name(
     const scene_data& scene, int idx) {
   if (idx < 0) return "";
   if (scene.instance_names.empty())
     return get_element_name("instance", idx, scene.instances.size());
-  return scene.instance_names[idx];
+  return scene.instance_names[(std::size_t)idx];
 }
 [[maybe_unused]] inline string get_material_name(
     const scene_data& scene, int idx) {
   if (idx < 0) return "";
   if (scene.material_names.empty())
     return get_element_name("material", idx, scene.materials.size());
-  return scene.material_names[idx];
+  return scene.material_names[(std::size_t)idx];
 }
 [[maybe_unused]] inline string get_subdiv_name(
     const scene_data& scene, int idx) {
   if (idx < 0) return "";
   if (scene.subdiv_names.empty())
     return get_element_name("subdiv", idx, scene.subdivs.size());
-  return scene.subdiv_names[idx];
+  return scene.subdiv_names[(std::size_t)idx];
 }
 
 [[maybe_unused]] inline string get_camera_name(

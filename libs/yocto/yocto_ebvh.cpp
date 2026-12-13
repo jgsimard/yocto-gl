@@ -362,34 +362,33 @@ scene_intersection intersect_instance_ebvh(const scene_ebvh& sbvh,
 bool embree_supported() { return false; }
 
 // Not implemented
-shape_ebvh make_shape_ebvh(const shape_data& shape, bool highquality) {
+shape_ebvh make_shape_ebvh(const shape_data&, bool) {
   throw embree_error{"Embree not available"};
 }
-scene_ebvh make_scene_ebvh(
-    const scene_data& scene, bool highquality, bool noparallel) {
-  throw embree_error{"Embree not available"};
-}
-
-// Not implemented
-void update_shape_ebvh(shape_ebvh& sbvh, const shape_data& shape) {
-  throw embree_error{"Embree not available"};
-}
-void update_scene_ebvh(scene_ebvh& sbvh, const scene_data& scene,
-    const vector<int>& updated_instances, const vector<int>& updated_shapes) {
+scene_ebvh make_scene_ebvh(const scene_data&, bool, bool) {
   throw embree_error{"Embree not available"};
 }
 
 // Not implemented
-shape_intersection intersect_shape_ebvh(const shape_ebvh& sbvh,
-    const shape_data& shape, const ray3f& ray, bool find_any) {
+void update_shape_ebvh(shape_ebvh&, const shape_data&) {
   throw embree_error{"Embree not available"};
 }
-scene_intersection intersect_scene_ebvh(const scene_ebvh& sbvh,
-    const scene_data& scene, const ray3f& ray, bool find_any) {
+void update_scene_ebvh(
+    scene_ebvh&, const scene_data&, const vector<int>&, const vector<int>&) {
   throw embree_error{"Embree not available"};
 }
-scene_intersection intersect_instance_ebvh(const scene_ebvh& sbvh,
-    const scene_data& scene, int instance, const ray3f& ray, bool find_any) {
+
+// Not implemented
+shape_intersection intersect_shape_ebvh(
+    const shape_ebvh&, const shape_data&, const ray3f&, bool) {
+  throw embree_error{"Embree not available"};
+}
+scene_intersection intersect_scene_ebvh(
+    const scene_ebvh&, const scene_data&, const ray3f&, bool) {
+  throw embree_error{"Embree not available"};
+}
+scene_intersection intersect_instance_ebvh(
+    const scene_ebvh&, const scene_data&, int, const ray3f&, bool) {
   throw embree_error{"Embree not available"};
 }
 

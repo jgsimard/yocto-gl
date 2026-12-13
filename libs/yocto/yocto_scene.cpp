@@ -49,8 +49,8 @@ namespace yocto {
 // Image resolution from camera
 vec2i camera_resolution(const camera_data& camera, int resolution) {
   return (camera.aspect >= 1)
-             ? vec2i{resolution, (int)round(resolution / camera.aspect)}
-             : vec2i{(int)round(resolution * camera.aspect), resolution};
+             ? vec2i{resolution, (int)round((float)resolution / camera.aspect)}
+             : vec2i{(int)round((float)resolution * camera.aspect), resolution};
 }
 
 // Generates a ray from a camera for yimg::image plane coordinate uv and
@@ -140,7 +140,7 @@ vec4f eval_texture(const texture_data& texture, vec2f uv, bool ldr_as_linear) {
 vec4f eval_texture(
     const scene_data& scene, int texture, vec2f uv, bool ldr_as_linear) {
   if (texture == invalidid) return {1, 1, 1, 1};
-  return eval_texture(scene.textures[texture], uv, ldr_as_linear);
+  return eval_texture(scene.textures[(std::size_t)texture], uv, ldr_as_linear);
 }
 
 // conversion from image
@@ -249,24 +249,28 @@ namespace yocto {
 // Eval position
 vec3f eval_position(const scene_data& scene, const instance_data& instance,
     int element, vec2f uv) {
-  auto& shape = scene.shapes[instance.shape];
+  auto& shape = scene.shapes[(std::size_t)instance.shape];
   if (!shape.triangles.empty()) {
-    auto t = shape.triangles[element];
+    auto t = shape.triangles[(std::size_t)element];
     return transform_point(
-        instance.frame, interpolate_triangle(shape.positions[t.x],
-                            shape.positions[t.y], shape.positions[t.z], uv));
+        instance.frame, interpolate_triangle(shape.positions[(std::size_t)t.x],
+                            shape.positions[(std::size_t)t.y],
+                            shape.positions[(std::size_t)t.z], uv));
   } else if (!shape.quads.empty()) {
-    auto q = shape.quads[element];
-    return transform_point(instance.frame,
-        interpolate_quad(shape.positions[q.x], shape.positions[q.y],
-            shape.positions[q.z], shape.positions[q.w], uv));
-  } else if (!shape.lines.empty()) {
-    auto l = shape.lines[element];
-    return transform_point(instance.frame,
-        interpolate_line(shape.positions[l.x], shape.positions[l.y], uv.x));
-  } else if (!shape.points.empty()) {
+    auto q = shape.quads[(std::size_t)element];
     return transform_point(
-        instance.frame, shape.positions[shape.points[element]]);
+        instance.frame, interpolate_quad(shape.positions[(std::size_t)q.x],
+                            shape.positions[(std::size_t)q.y],
+                            shape.positions[(std::size_t)q.z],
+                            shape.positions[(std::size_t)q.w], uv));
+  } else if (!shape.lines.empty()) {
+    auto l = shape.lines[(std::size_t)element];
+    return transform_point(
+        instance.frame, interpolate_line(shape.positions[(std::size_t)l.x],
+                            shape.positions[(std::size_t)l.y], uv.x));
+  } else if (!shape.points.empty()) {
+    return transform_point(instance.frame,
+        shape.positions[(std::size_t)shape.points[(std::size_t)element]]);
   } else {
     return {0, 0, 0};
   }
@@ -275,21 +279,25 @@ vec3f eval_position(const scene_data& scene, const instance_data& instance,
 // Shape element normal.
 vec3f eval_element_normal(
     const scene_data& scene, const instance_data& instance, int element) {
-  auto& shape = scene.shapes[instance.shape];
+  auto& shape = scene.shapes[(std::size_t)instance.shape];
   if (!shape.triangles.empty()) {
-    auto t = shape.triangles[element];
+    auto t = shape.triangles[(std::size_t)element];
     return transform_normal(
-        instance.frame, triangle_normal(shape.positions[t.x],
-                            shape.positions[t.y], shape.positions[t.z]));
+        instance.frame, triangle_normal(shape.positions[(std::size_t)t.x],
+                            shape.positions[(std::size_t)t.y],
+                            shape.positions[(std::size_t)t.z]));
   } else if (!shape.quads.empty()) {
-    auto q = shape.quads[element];
+    auto q = shape.quads[(std::size_t)element];
     return transform_normal(
-        instance.frame, quad_normal(shape.positions[q.x], shape.positions[q.y],
-                            shape.positions[q.z], shape.positions[q.w]));
+        instance.frame, quad_normal(shape.positions[(std::size_t)q.x],
+                            shape.positions[(std::size_t)q.y],
+                            shape.positions[(std::size_t)q.z],
+                            shape.positions[(std::size_t)q.w]));
   } else if (!shape.lines.empty()) {
-    auto l = shape.lines[element];
-    return transform_normal(instance.frame,
-        line_tangent(shape.positions[l.x], shape.positions[l.y]));
+    auto l = shape.lines[(std::size_t)element];
+    return transform_normal(
+        instance.frame, line_tangent(shape.positions[(std::size_t)l.x],
+                            shape.positions[(std::size_t)l.y]));
   } else if (!shape.points.empty()) {
     return {0, 0, 1};
   } else {
@@ -300,27 +308,30 @@ vec3f eval_element_normal(
 // Eval normal
 vec3f eval_normal(const scene_data& scene, const instance_data& instance,
     int element, vec2f uv) {
-  auto& shape = scene.shapes[instance.shape];
+  auto& shape = scene.shapes[(std::size_t)instance.shape];
   if (shape.normals.empty())
     return eval_element_normal(scene, instance, element);
   if (!shape.triangles.empty()) {
-    auto t = shape.triangles[element];
-    return transform_normal(
-        instance.frame, normalize(interpolate_triangle(shape.normals[t.x],
-                            shape.normals[t.y], shape.normals[t.z], uv)));
-  } else if (!shape.quads.empty()) {
-    auto q = shape.quads[element];
+    auto t = shape.triangles[(std::size_t)element];
     return transform_normal(instance.frame,
-        normalize(interpolate_quad(shape.normals[q.x], shape.normals[q.y],
-            shape.normals[q.z], shape.normals[q.w], uv)));
+        normalize(interpolate_triangle(shape.normals[(std::size_t)t.x],
+            shape.normals[(std::size_t)t.y], shape.normals[(std::size_t)t.z],
+            uv)));
+  } else if (!shape.quads.empty()) {
+    auto q = shape.quads[(std::size_t)element];
+    return transform_normal(instance.frame,
+        normalize(interpolate_quad(shape.normals[(std::size_t)q.x],
+            shape.normals[(std::size_t)q.y], shape.normals[(std::size_t)q.z],
+            shape.normals[(std::size_t)q.w], uv)));
   } else if (!shape.lines.empty()) {
-    auto l = shape.lines[element];
+    auto l = shape.lines[(std::size_t)element];
+    return transform_normal(instance.frame,
+        normalize(interpolate_line(shape.normals[(std::size_t)l.x],
+            shape.normals[(std::size_t)l.y], uv.x)));
+  } else if (!shape.points.empty()) {
     return transform_normal(instance.frame,
         normalize(
-            interpolate_line(shape.normals[l.x], shape.normals[l.y], uv.x)));
-  } else if (!shape.points.empty()) {
-    return transform_normal(
-        instance.frame, normalize(shape.normals[shape.points[element]]));
+            shape.normals[(std::size_t)shape.points[(std::size_t)element]]));
   } else {
     return {0, 0, 0};
   }
@@ -329,21 +340,24 @@ vec3f eval_normal(const scene_data& scene, const instance_data& instance,
 // Eval texcoord
 vec2f eval_texcoord(const scene_data& scene, const instance_data& instance,
     int element, vec2f uv) {
-  auto& shape = scene.shapes[instance.shape];
+  auto& shape = scene.shapes[(std::size_t)instance.shape];
   if (shape.texcoords.empty()) return uv;
   if (!shape.triangles.empty()) {
-    auto t = shape.triangles[element];
-    return interpolate_triangle(
-        shape.texcoords[t.x], shape.texcoords[t.y], shape.texcoords[t.z], uv);
+    auto t = shape.triangles[(std::size_t)element];
+    return interpolate_triangle(shape.texcoords[(std::size_t)t.x],
+        shape.texcoords[(std::size_t)t.y], shape.texcoords[(std::size_t)t.z],
+        uv);
   } else if (!shape.quads.empty()) {
-    auto q = shape.quads[element];
-    return interpolate_quad(shape.texcoords[q.x], shape.texcoords[q.y],
-        shape.texcoords[q.z], shape.texcoords[q.w], uv);
+    auto q = shape.quads[(std::size_t)element];
+    return interpolate_quad(shape.texcoords[(std::size_t)q.x],
+        shape.texcoords[(std::size_t)q.y], shape.texcoords[(std::size_t)q.z],
+        shape.texcoords[(std::size_t)q.w], uv);
   } else if (!shape.lines.empty()) {
-    auto l = shape.lines[element];
-    return interpolate_line(shape.texcoords[l.x], shape.texcoords[l.y], uv.x);
+    auto l = shape.lines[(std::size_t)element];
+    return interpolate_line(shape.texcoords[(std::size_t)l.x],
+        shape.texcoords[(std::size_t)l.y], uv.x);
   } else if (!shape.points.empty()) {
-    return shape.texcoords[shape.points[element]];
+    return shape.texcoords[(std::size_t)shape.points[(std::size_t)element]];
   } else {
     return vec2f{0, 0};
   }
@@ -384,20 +398,22 @@ static pair<vec3f, vec3f> eval_tangents(
 // Shape element normal.
 pair<vec3f, vec3f> eval_element_tangents(
     const scene_data& scene, const instance_data& instance, int element) {
-  auto& shape = scene.shapes[instance.shape];
+  auto& shape = scene.shapes[(std::size_t)instance.shape];
   if (!shape.triangles.empty() && !shape.texcoords.empty()) {
-    auto t        = shape.triangles[element];
-    auto [tu, tv] = triangle_tangents_fromuv(shape.positions[t.x],
-        shape.positions[t.y], shape.positions[t.z], shape.texcoords[t.x],
-        shape.texcoords[t.y], shape.texcoords[t.z]);
+    auto t        = shape.triangles[(std::size_t)element];
+    auto [tu, tv] = triangle_tangents_fromuv(shape.positions[(std::size_t)t.x],
+        shape.positions[(std::size_t)t.y], shape.positions[(std::size_t)t.z],
+        shape.texcoords[(std::size_t)t.x], shape.texcoords[(std::size_t)t.y],
+        shape.texcoords[(std::size_t)t.z]);
     return {transform_direction(instance.frame, tu),
         transform_direction(instance.frame, tv)};
   } else if (!shape.quads.empty() && !shape.texcoords.empty()) {
-    auto q        = shape.quads[element];
-    auto [tu, tv] = quad_tangents_fromuv(shape.positions[q.x],
-        shape.positions[q.y], shape.positions[q.z], shape.positions[q.w],
-        shape.texcoords[q.x], shape.texcoords[q.y], shape.texcoords[q.z],
-        shape.texcoords[q.w], {0, 0});
+    auto q        = shape.quads[(std::size_t)element];
+    auto [tu, tv] = quad_tangents_fromuv(shape.positions[(std::size_t)q.x],
+        shape.positions[(std::size_t)q.y], shape.positions[(std::size_t)q.z],
+        shape.positions[(std::size_t)q.w], shape.texcoords[(std::size_t)q.x],
+        shape.texcoords[(std::size_t)q.y], shape.texcoords[(std::size_t)q.z],
+        shape.texcoords[(std::size_t)q.w], {0, 0});
     return {transform_direction(instance.frame, tu),
         transform_direction(instance.frame, tv)};
   } else {
@@ -407,14 +423,14 @@ pair<vec3f, vec3f> eval_element_tangents(
 
 vec3f eval_normalmap(const scene_data& scene, const instance_data& instance,
     int element, vec2f uv) {
-  auto& shape    = scene.shapes[instance.shape];
-  auto& material = scene.materials[instance.material];
+  auto& shape    = scene.shapes[(std::size_t)instance.shape];
+  auto& material = scene.materials[(std::size_t)instance.material];
   // apply normal mapping
   auto normal   = eval_normal(scene, instance, element, uv);
   auto texcoord = eval_texcoord(scene, instance, element, uv);
   if (material.normal_tex != invalidid &&
       (!shape.triangles.empty() || !shape.quads.empty())) {
-    auto& normal_tex = scene.textures[material.normal_tex];
+    auto& normal_tex = scene.textures[(std::size_t)material.normal_tex];
     auto  normalmap  = -1 + 2 * xyz(eval_texture(normal_tex, texcoord, true));
     auto [tu, tv]    = eval_element_tangents(scene, instance, element);
     auto frame       = frame3f{tu, tv, normal, {0, 0, 0}};
@@ -429,8 +445,8 @@ vec3f eval_normalmap(const scene_data& scene, const instance_data& instance,
 
 // Eval shading position
 vec3f eval_shading_position(const scene_data& scene,
-    const instance_data& instance, int element, vec2f uv, vec3f outgoing) {
-  auto& shape = scene.shapes[instance.shape];
+    const instance_data& instance, int element, vec2f uv) {
+  auto& shape = scene.shapes[(std::size_t)instance.shape];
   if (!shape.triangles.empty() || !shape.quads.empty()) {
     return eval_position(scene, instance, element, uv);
   } else if (!shape.lines.empty()) {
@@ -445,8 +461,8 @@ vec3f eval_shading_position(const scene_data& scene,
 // Eval shading normal
 vec3f eval_shading_normal(const scene_data& scene,
     const instance_data& instance, int element, vec2f uv, vec3f outgoing) {
-  auto& shape    = scene.shapes[instance.shape];
-  auto& material = scene.materials[instance.material];
+  auto& shape    = scene.shapes[(std::size_t)instance.shape];
+  auto& material = scene.materials[(std::size_t)instance.material];
   if (!shape.triangles.empty() || !shape.quads.empty()) {
     auto normal = eval_normal(scene, instance, element, uv);
     if (material.normal_tex != invalidid) {
@@ -467,21 +483,23 @@ vec3f eval_shading_normal(const scene_data& scene,
 // Eval color
 vec4f eval_color(const scene_data& scene, const instance_data& instance,
     int element, vec2f uv) {
-  auto& shape = scene.shapes[instance.shape];
+  auto& shape = scene.shapes[(std::size_t)instance.shape];
   if (shape.colors.empty()) return {1, 1, 1, 1};
   if (!shape.triangles.empty()) {
-    auto t = shape.triangles[element];
-    return interpolate_triangle(
-        shape.colors[t.x], shape.colors[t.y], shape.colors[t.z], uv);
+    auto t = shape.triangles[(std::size_t)element];
+    return interpolate_triangle(shape.colors[(std::size_t)t.x],
+        shape.colors[(std::size_t)t.y], shape.colors[(std::size_t)t.z], uv);
   } else if (!shape.quads.empty()) {
-    auto q = shape.quads[element];
-    return interpolate_quad(shape.colors[q.x], shape.colors[q.y],
-        shape.colors[q.z], shape.colors[q.w], uv);
+    auto q = shape.quads[(std::size_t)element];
+    return interpolate_quad(shape.colors[(std::size_t)q.x],
+        shape.colors[(std::size_t)q.y], shape.colors[(std::size_t)q.z],
+        shape.colors[(std::size_t)q.w], uv);
   } else if (!shape.lines.empty()) {
-    auto l = shape.lines[element];
-    return interpolate_line(shape.colors[l.x], shape.colors[l.y], uv.x);
+    auto l = shape.lines[(std::size_t)element];
+    return interpolate_line(
+        shape.colors[(std::size_t)l.x], shape.colors[(std::size_t)l.y], uv.x);
   } else if (!shape.points.empty()) {
-    return shape.colors[shape.points[element]];
+    return shape.colors[(std::size_t)shape.points[(std::size_t)element]];
   } else {
     return {0, 0, 0, 0};
   }
@@ -490,7 +508,7 @@ vec4f eval_color(const scene_data& scene, const instance_data& instance,
 // Evaluate material
 material_point eval_material(const scene_data& scene,
     const instance_data& instance, int element, vec2f uv) {
-  auto& material = scene.materials[instance.material];
+  auto& material = scene.materials[(std::size_t)instance.material];
   auto  texcoord = eval_texcoord(scene, instance, element, uv);
 
   // evaluate textures
@@ -540,7 +558,7 @@ material_point eval_material(const scene_data& scene,
 
 // check if an instance is volumetric
 bool is_volumetric(const scene_data& scene, const instance_data& instance) {
-  return is_volumetric(scene.materials[instance.material]);
+  return is_volumetric(scene.materials[(std::size_t)instance.material]);
 }
 
 }  // namespace yocto
@@ -638,9 +656,9 @@ bool has_lights(const scene_data& scene) {
     if (environment.emission != vec3f{0, 0, 0}) return true;
   }
   for (auto& instance : scene.instances) {
-    auto& shape = scene.shapes[instance.shape];
+    auto& shape = scene.shapes[(std::size_t)instance.shape];
     if (shape.triangles.empty() || shape.quads.empty()) continue;
-    auto& material = scene.materials[instance.material];
+    auto& material = scene.materials[(std::size_t)instance.material];
     if (material.emission != vec3f{0, 0, 0}) return true;
   }
   return false;
@@ -681,7 +699,7 @@ bbox3f compute_bounds(const scene_data& scene) {
     for (auto p : shape.positions) sbvh = merge(sbvh, p);
   }
   for (auto& instance : scene.instances) {
-    auto& sbvh = shape_bbox[instance.shape];
+    auto& sbvh = shape_bbox[(std::size_t)instance.shape];
     bbox       = merge(bbox, transform_bbox(instance.frame, sbvh));
   }
   return bbox;
@@ -820,6 +838,7 @@ int add_environment(scene_data& scene, const string& name, const frame3f& frame,
 int add_texture(scene_data& scene, const string& name,
     const image<vec4f>& texture, bool linear) {
   if (texture.empty()) return invalidid;
+  scene.texture_names.push_back(name);
   if (linear) {
     scene.textures.push_back({.pixelsf = texture});
   } else {
@@ -832,6 +851,7 @@ int add_texture(scene_data& scene, const string& name,
 int add_texture(scene_data& scene, const string& name,
     const image<vec4b>& texture, bool linear) {
   if (texture.empty()) return invalidid;
+  scene.texture_names.push_back(name);
   if (linear) {
     scene.textures.push_back({.pixelsf = srgbb_to_rgb(texture)});
   } else {
@@ -892,12 +912,13 @@ void tesselate_subdiv(
       auto qpos = subdiv.quadspos[fid];
       auto qtxt = subdiv.quadstexcoord[fid];
       for (auto i : range(4)) {
-        auto& displacement_tex = scene.textures[subdiv.displacement_tex];
-        auto  disp             = mean(
-            eval_texture(displacement_tex, subdiv.texcoords[qtxt[i]], false));
+        auto& displacement_tex =
+            scene.textures[(std::size_t)subdiv.displacement_tex];
+        auto disp = mean(eval_texture(
+            displacement_tex, subdiv.texcoords[(std::size_t)qtxt[i]], false));
         if (!displacement_tex.pixelsb.empty()) disp -= 0.5f;
-        offset[qpos[i]] += subdiv.displacement * disp;
-        count[qpos[i]] += 1;
+        offset[(std::size_t)qpos[i]] += subdiv.displacement * disp;
+        count[(std::size_t)qpos[i]] += 1;
       }
     }
     auto normals = quads_normals(subdiv.quadspos, subdiv.positions);
@@ -918,7 +939,7 @@ void tesselate_subdiv(
 void tesselate_subdivs(scene_data& scene) {
   // tesselate shapes
   for (auto& subdiv : scene.subdivs) {
-    tesselate_subdiv(scene.shapes[subdiv.shape], subdiv, scene);
+    tesselate_subdiv(scene.shapes[(std::size_t)subdiv.shape], subdiv, scene);
   }
 }
 

@@ -151,14 +151,15 @@ image<vec4f> resize_image(const image<vec4f>& img, vec2i resize) {
     throw std::invalid_argument{"bad image size in resize"};
   }
   if (resize.y == 0) {
-    resize.y = (int)round(resize.x * (double)size.y / (double)size.x);
+    resize.y = (int)round((float)(resize.x * (double)size.y / (double)size.x));
   } else if (resize.x == 0) {
-    resize.x = (int)round(resize.y * (double)size.x / (double)size.y);
+    resize.x = (int)round((float)(resize.y * (double)size.x / (double)size.y));
   }
   auto res = image<vec4f>{resize};
   stbir_resize_float_linear((float*)img.data(), size.x, size.y,
-      sizeof(vec4f) * size.x, (float*)res.data(), resize.x, resize.y,
-      sizeof(vec4f) * resize.x, STBIR_RGBA);
+      (int)(sizeof(vec4f) * (unsigned long)size.x), (float*)res.data(),
+      resize.x, resize.y, (int)(sizeof(vec4f) * (unsigned long)resize.x),
+      STBIR_RGBA);
   return res;
 }
 image<vec4b> resize_image(const image<vec4b>& img, vec2i resize) {
@@ -167,14 +168,14 @@ image<vec4b> resize_image(const image<vec4b>& img, vec2i resize) {
     throw std::invalid_argument{"bad image size in resize"};
   }
   if (resize.y == 0) {
-    resize.y = (int)round(resize.x * (double)size.y / (double)size.x);
+    resize.y = (int)round((float)(resize.x * (double)size.y / (double)size.x));
   } else if (resize.x == 0) {
-    resize.x = (int)round(resize.y * (double)size.x / (double)size.y);
+    resize.x = (int)round((float)(resize.y * (double)size.x / (double)size.y));
   }
   auto res = image<vec4b>{resize};
   stbir_resize_uint8_linear((byte*)img.data(), size.x, size.y,
-      sizeof(vec4b) * size.x, (byte*)res.data(), resize.x, resize.y,
-      sizeof(vec4b) * resize.x, STBIR_RGBA);
+      (int)(sizeof(vec4b) * (unsigned long)size.x), (byte*)res.data(), resize.x,
+      resize.y, (int)(sizeof(vec4b) * (unsigned long)resize.x), STBIR_RGBA);
   return res;
 }
 
@@ -189,7 +190,7 @@ namespace yocto {
 void bump_to_normal(
     image<vec4f>& normalmap, const image<vec4f>& bumpmap, float scale) {
   if (normalmap.size() != bumpmap.size()) normalmap = {bumpmap.size()};
-  auto dx = 1.0f / bumpmap.size().x, dy = 1.0f / bumpmap.size().y;
+  auto dx = 1.0f / (float)bumpmap.size().x, dy = 1.0f / (float)bumpmap.size().y;
   auto size = bumpmap.size();
   for (auto [i, j] : range(size)) {
     auto i1 = (i + 1) % size.x, j1 = (j + 1) % size.y;
@@ -214,7 +215,7 @@ image<vec4f> bump_to_normal(const image<vec4f>& bumpmap, float scale) {
 template <typename Shader>
 static image<vec4f> make_proc_image(vec2i size, Shader&& shader) {
   auto image_ = image<vec4f>{size};
-  auto scale  = 1.0f / max(size);
+  auto scale  = 1.0f / (float)max(size);
   for (auto ij : range(size)) {
     image_[ij] = shader((vec2f)ij * scale);
   }
@@ -297,8 +298,8 @@ image<vec4f> make_uvgrid(vec2i size, float scale, bool colored) {
     uv -= vec2f{(float)(int)uv.x, (float)(int)uv.y};
     uv.y     = 1 - uv.y;
     auto hsv = vec3f{0, 0, 0};
-    hsv.x    = (clamp((int)(uv.x * 8), 0, 7) +
-                (clamp((int)(uv.y * 8), 0, 7) + 5) % 8 * 8) /
+    hsv.x    = ((float)(clamp((int)(uv.x * 8), 0, 7) +
+                     (clamp((int)(uv.y * 8), 0, 7) + 5) % 8 * 8)) /
             64.0f;
     auto vuv = uv * 4;
     vuv -= vec2f{(float)(int)vuv.x, (float)(int)vuv.y};
@@ -340,11 +341,12 @@ image<vec4f> make_colormapramp(vec2i size, float scale) {
 // Add image border
 image<vec4f> add_border(const image<vec4f>& image, float width, vec4f color) {
   auto result = image;
-  auto scale  = 1.0f / max(image.size());
+  auto scale  = 1.0f / (float)max(image.size());
   for (auto ij : range(image.size())) {
     auto uv = (vec2f)ij * scale;
-    if (uv.x < width || uv.y < width || uv.x > image.size().x * scale - width ||
-        uv.y > image.size().y * scale - width) {
+    if (uv.x < width || uv.y < width ||
+        uv.x > (float)image.size().x * scale - width ||
+        uv.y > (float)image.size().y * scale - width) {
       result[ij] = color;
     }
   }
@@ -431,12 +433,12 @@ image<vec4f> make_sunsky(vec2i size, float theta_sun, float turbidity,
   // the minimum 5 pixel diamater
   auto sun_angular_radius = 9.35e-03f / 2;  // Wikipedia
   sun_angular_radius *= sun_radius;
-  sun_angular_radius = max(sun_angular_radius, 2 * pif / size.y);
+  sun_angular_radius = max(sun_angular_radius, 2 * pif / (float)size.y);
 
   // sun direction
   auto sun_direction = vec3f{0, cos(theta_sun), sin(theta_sun)};
 
-  auto sun = [has_sun, sun_angular_radius, sun_le](auto theta, auto gamma) {
+  auto sun = [has_sun, sun_angular_radius, sun_le](auto gamma) {
     return (has_sun && gamma < sun_angular_radius) ? sun_le / 10000
                                                    : vec3f{0, 0, 0};
   };
@@ -444,14 +446,14 @@ image<vec4f> make_sunsky(vec2i size, float theta_sun, float turbidity,
   // Make the sun sky image
   auto img = image<vec4f>{size};
   for (auto j = 0; j < size.y / 2; j++) {
-    auto theta = pif * ((j + 0.5f) / size.y);
+    auto theta = pif * (((float)j + 0.5f) / (float)size.y);
     theta      = clamp(theta, 0.0f, pif / 2 - flt_eps);
     for (int i = 0; i < size.x; i++) {
-      auto phi = 2 * pif * (float(i + 0.5f) / size.x);
+      auto phi = 2 * pif * (float((float)i + 0.5f) / (float)size.x);
       auto w = vec3f{cos(phi) * sin(theta), cos(theta), sin(phi) * sin(theta)};
       auto gamma   = acos(clamp(dot(w, sun_direction), -1.0f, 1.0f));
       auto sky_col = sky(theta, gamma, theta_sun);
-      auto sun_col = sun(theta, gamma);
+      auto sun_col = sun(gamma);
       auto col     = sky_col + sun_col;
       img[{i, j}]  = {col.x, col.y, col.z, 1};
     }
@@ -460,11 +462,11 @@ image<vec4f> make_sunsky(vec2i size, float theta_sun, float turbidity,
   if (ground_albedo != vec3f{0, 0, 0}) {
     auto ground = vec3f{0, 0, 0};
     for (auto j = 0; j < size.y / 2; j++) {
-      auto theta = pif * ((j + 0.5f) / size.y);
+      auto theta = pif * (((float)j + 0.5f) / (float)size.y);
       for (int i = 0; i < size.x; i++) {
         auto pxl   = img[{i, j}];
         auto le    = vec3f{pxl.x, pxl.y, pxl.z};
-        auto angle = sin(theta) * 4 * pif / (size.x * size.y);
+        auto angle = sin(theta) * 4 * pif / ((float)(size.x * size.y));
         ground += le * (ground_albedo / pif) * cos(theta) * angle;
       }
     }
@@ -490,14 +492,14 @@ image<vec4f> make_lights(vec2i size, vec3f le, int nlights, float langle,
     float lwidth, float lheight) {
   auto img = image<vec4f>{size};
   for (auto j = 0; j < size.y / 2; j++) {
-    auto theta = pif * ((j + 0.5f) / size.y);
+    auto theta = pif * (((float)j + 0.5f) / (float)size.y);
     theta      = clamp(theta, 0.0f, pif / 2 - 0.00001f);
     if (fabs(theta - langle) > lheight / 2) continue;
     for (int i = 0; i < size.x; i++) {
-      auto phi     = 2 * pif * (float(i + 0.5f) / size.x);
+      auto phi     = 2 * pif * (float((float)i + 0.5f) / (float)size.x);
       auto inlight = false;
       for (auto l : range(nlights)) {
-        auto lphi = 2 * pif * (l + 0.5f) / nlights;
+        auto lphi = 2 * pif * ((float)l + 0.5f) / (float)nlights;
         inlight   = inlight || fabs(phi - lphi) < lwidth / 2;
       }
       img[{i, j}] = {le.x, le.y, le.z, 1};

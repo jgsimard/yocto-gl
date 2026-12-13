@@ -1252,7 +1252,7 @@ inline const float& vec4f::operator[](int i) const { return (&x)[i]; }
 inline vec3f xyz(vec4f a) { return {a.x, a.y, a.z}; }
 
 // Vector sequence operations.
-inline int          size(const vec2f& a) { return 2; }
+inline int          size(const vec2f&) { return 2; }
 inline const float* begin(const vec2f& a) { return &a.x; }
 inline const float* end(const vec2f& a) { return &a.x + 2; }
 inline float*       begin(vec2f& a) { return &a.x; }
@@ -1348,7 +1348,7 @@ inline vec2f gain(vec2f a, float b) { return {gain(a.x, b), gain(a.y, b)}; }
 inline void  swap(vec2f& a, vec2f& b) { std::swap(a, b); }
 
 // Vector sequence operations.
-inline int          size(const vec3f& a) { return 3; }
+inline int          size(const vec3f&) { return 3; }
 inline const float* begin(const vec3f& a) { return &a.x; }
 inline const float* end(const vec3f& a) { return &a.x + 3; }
 inline float*       begin(vec3f& a) { return &a.x; }
@@ -1499,7 +1499,7 @@ inline bool isfinite(vec3f a) {
 inline void swap(vec3f& a, vec3f& b) { std::swap(a, b); }
 
 // Vector sequence operations.
-inline int          size(const vec4f& a) { return 4; }
+inline int          size(const vec4f&) { return 4; }
 inline const float* begin(const vec4f& a) { return &a.x; }
 inline const float* end(const vec4f& a) { return &a.x + 4; }
 inline float*       begin(vec4f& a) { return &a.x; }
@@ -1718,7 +1718,7 @@ inline const byte& vec4b::operator[](int i) const { return (&x)[i]; }
 inline vec3i xyz(vec4i a) { return {a.x, a.y, a.z}; }
 
 // Vector sequence operations.
-inline int        size(const vec2i& a) { return 2; }
+inline int        size(const vec2i&) { return 2; }
 inline const int* begin(const vec2i& a) { return &a.x; }
 inline const int* end(const vec2i& a) { return &a.x + 2; }
 inline int*       begin(vec2i& a) { return &a.x; }
@@ -1781,7 +1781,7 @@ inline vec2i abs(vec2i a) { return {abs(a.x), abs(a.y)}; }
 inline void  swap(vec2i& a, vec2i& b) { std::swap(a, b); }
 
 // Vector sequence operations.
-inline int        size(const vec3i& a) { return 3; }
+inline int        size(const vec3i&) { return 3; }
 inline const int* begin(const vec3i& a) { return &a.x; }
 inline const int* end(const vec3i& a) { return &a.x + 3; }
 inline int*       begin(vec3i& a) { return &a.x; }
@@ -1872,7 +1872,7 @@ inline vec3i abs(vec3i a) { return {abs(a.x), abs(a.y), abs(a.z)}; }
 inline void  swap(vec3i& a, vec3i& b) { std::swap(a, b); }
 
 // Vector sequence operations.
-inline int        size(const vec4i& a) { return 4; }
+inline int        size(const vec4i&) { return 4; }
 inline const int* begin(const vec4i& a) { return &a.x; }
 inline const int* end(const vec4i& a) { return &a.x + 4; }
 inline int*       begin(vec4i& a) { return &a.x; }
@@ -2493,8 +2493,8 @@ namespace yocto {
 inline vec2i image_coords(
     vec2f mouse_pos, vec2f center, float scale, vec2i txt_size) {
   auto xyf = (mouse_pos - center) / scale;
-  return vec2i{(int)round(xyf.x + txt_size.x / 2.0f),
-      (int)round(xyf.y + txt_size.y / 2.0f)};
+  return vec2i{(int)round(xyf.x + (float)txt_size.x / 2.0f),
+      (int)round(xyf.y + (float)txt_size.y / 2.0f)};
 }
 
 // Center image and autofit. Returns center and scale.
@@ -2502,11 +2502,14 @@ inline pair<vec2f, float> camera_imview(
     vec2f center, float scale, vec2i imsize, vec2i winsize, bool zoom_to_fit) {
   if (zoom_to_fit) {
     return {{(float)winsize.x / 2, (float)winsize.y / 2},
-        min(winsize.x / (float)imsize.x, winsize.y / (float)imsize.y)};
+        min((float)winsize.x / (float)imsize.x,
+            (float)winsize.y / (float)imsize.y)};
   } else {
     return {
-        {(winsize.x >= imsize.x * scale) ? (float)winsize.x / 2 : center.x,
-            (winsize.y >= imsize.y * scale) ? (float)winsize.y / 2 : center.y},
+        {((float)winsize.x >= (float)imsize.x * scale) ? (float)winsize.x / 2
+                                                       : center.x,
+            ((float)winsize.y >= (float)imsize.y * scale) ? (float)winsize.y / 2
+                                                          : center.y},
         scale};
   }
 }
@@ -2607,19 +2610,22 @@ inline frame3f camera_fpscam(const frame3f& frame, vec3f transl, vec2f rotate) {
 inline vec2i get_image_coords(
     vec2f mouse_pos, vec2f center, float scale, vec2i txt_size) {
   auto xyf = (mouse_pos - center) / scale;
-  return vec2i{(int)round(xyf.x + txt_size.x / 2.0f),
-      (int)round(xyf.y + txt_size.y / 2.0f)};
+  return vec2i{(int)round(xyf.x + (float)txt_size.x / 2.0f),
+      (int)round(xyf.y + (float)txt_size.y / 2.0f)};
 }
 
 // Center image and autofit.
 inline void update_imview(vec2f& center, float& scale, vec2i imsize,
     vec2i winsize, bool zoom_to_fit) {
   if (zoom_to_fit) {
-    scale  = min(winsize.x / (float)imsize.x, winsize.y / (float)imsize.y);
+    scale = min(
+        (float)winsize.x / (float)imsize.x, (float)winsize.y / (float)imsize.y);
     center = {(float)winsize.x / 2, (float)winsize.y / 2};
   } else {
-    if (winsize.x >= imsize.x * scale) center.x = (float)winsize.x / 2;
-    if (winsize.y >= imsize.y * scale) center.y = (float)winsize.y / 2;
+    if ((float)winsize.x >= (float)imsize.x * scale)
+      center.x = (float)winsize.x / 2;
+    if ((float)winsize.y >= (float)imsize.y * scale)
+      center.y = (float)winsize.y / 2;
   }
 }
 
@@ -2870,7 +2876,7 @@ constexpr auto enumerate(const Sequence& sequence, T start) {
     T        index;
     Iterator iterator;
     bool     operator!=(const enumerate_iterator& other) const {
-      return index != other.index;
+      return iterator != other.iterator;
     }
     void operator++() {
       ++index;
@@ -2880,11 +2886,13 @@ constexpr auto enumerate(const Sequence& sequence, T start) {
   };
   struct enumerate_helper {
     const Sequence& sequence;
-    T               begin_, end_;
-    auto begin() { return enumerate_iterator{begin_, std::begin(sequence)}; }
-    auto end() { return enumerate_iterator{end_, std::end(sequence)}; }
+    T               first_index;
+    auto            begin() {
+      return enumerate_iterator{first_index, std::begin(sequence)};
+    }
+    auto end() { return enumerate_iterator{first_index, std::end(sequence)}; }
   };
-  return enumerate_helper{sequence, 0, size(sequence)};
+  return enumerate_helper{sequence, start};
 }
 
 // Python enumerate
@@ -2896,7 +2904,7 @@ constexpr auto enumerate(Sequence& sequence, T start) {
     T        index;
     Iterator iterator;
     bool     operator!=(const enumerate_iterator& other) const {
-      return index != other.index;
+      return iterator != other.iterator;
     }
     void operator++() {
       ++index;
@@ -2906,11 +2914,13 @@ constexpr auto enumerate(Sequence& sequence, T start) {
   };
   struct enumerate_helper {
     Sequence& sequence;
-    T         begin_, end_;
-    auto begin() { return enumerate_iterator{begin_, std::begin(sequence)}; }
-    auto end() { return enumerate_iterator{end_, std::end(sequence)}; }
+    T         first_index;
+    auto      begin() {
+      return enumerate_iterator{first_index, std::begin(sequence)};
+    }
+    auto end() { return enumerate_iterator{first_index, std::end(sequence)}; }
   };
-  return enumerate_helper{sequence, 0, size(sequence)};
+  return enumerate_helper{sequence, start};
 }
 
 // Python zip

@@ -133,7 +133,7 @@ export extern "C++" {
   void merge_shape_inplace(shape_data& shape, const shape_data& merge);
 
   // Shape statistics
-  vector<string> shape_stats(const shape_data& shape, bool verbose = false);
+  vector<string> shape_stats(const shape_data& shape);
 
   }  // namespace yocto
 
@@ -189,7 +189,7 @@ export extern "C++" {
   fvshape_data add_normals(const fvshape_data& shape);
 
   // Shape statistics
-  vector<string> fvshape_stats(const fvshape_data& shape, bool verbose = false);
+  vector<string> fvshape_stats(const fvshape_data& shape);
 
   }  // namespace yocto
 
@@ -296,8 +296,9 @@ export extern "C++" {
 
   // Grow hairs around a shape
   shape_data make_random_hairs(const shape_data& shape, int num = 65536,
-      int steps = 8, vec2f length = {1, 1}, vec2f radius = {0.01, 0.01},
-      float noise = 0, float gravity = 0.05, uint64_t seed = 7);
+      int steps = 8, vec2f length = {1, 1},
+      vec2f radius = {(float)(0.01), (float)(0.01)}, float noise = 0,
+      float gravity = (float)(0.05), uint64_t seed = 7);
 
   // Grow points around a shape
   shape_data make_random_points(const shape_data& shape, int num = 65536,
@@ -338,40 +339,44 @@ export extern "C++" {
   template <typename PFunc, typename TFunc>
   inline shape_data make_lines(int steps, PFunc&& position, TFunc&& tangent) {
     auto shape      = shape_data{};
-    shape.positions = vector<vec3f>(steps + 1);
-    shape.normals   = vector<vec3f>(steps + 1);
-    shape.texcoords = vector<vec2f>(steps + 1);
+    shape.positions = vector<vec3f>((std::size_t)(steps + 1));
+    shape.normals   = vector<vec3f>((std::size_t)(steps + 1));
+    shape.texcoords = vector<vec2f>((std::size_t)(steps + 1));
     for (auto idx : range(steps + 1)) {
-      auto u               = (float)idx / (float)steps;
-      shape.positions[idx] = position(u);
-      shape.normals[idx]   = tangent(u);
-      shape.texcoords[idx] = {u, 0};
+      auto u                            = (float)idx / (float)steps;
+      shape.positions[idx]              = position(u);
+      shape.normals[idx]                = tangent(u);
+      shape.texcoords[(std::size_t)idx] = {u, 0};
     }
-    shape.lines = vector<vec2i>(steps);
-    for (auto idx : range(steps)) shape.lines[idx] = {idx, idx + 1};
+    shape.lines = vector<vec2i>((std::size_t)steps);
+    for (auto idx : range(steps))
+      shape.lines[(std::size_t)idx] = {idx, idx + 1};
     return shape;
   }
   template <typename PFunc, typename NFunc>
   inline shape_data make_quads(vec2i steps, PFunc&& position, NFunc&& normal) {
     auto shape      = shape_data{};
-    shape.positions = vector<vec3f>((steps.x + 1) * (steps.y + 1));
-    shape.normals   = vector<vec3f>((steps.x + 1) * (steps.y + 1));
-    shape.texcoords = vector<vec2f>((steps.x + 1) * (steps.y + 1));
+    shape.positions = vector<vec3f>(
+        (std::size_t)((steps.x + 1) * (steps.y + 1)));
+    shape.normals = vector<vec3f>((std::size_t)((steps.x + 1) * (steps.y + 1)));
+    shape.texcoords = vector<vec2f>(
+        (std::size_t)((steps.x + 1) * (steps.y + 1)));
     for (auto j : range(steps.y + 1)) {
       for (auto i : range(steps.x + 1)) {
-        auto uv              = vec2f{i / (float)steps.x, j / (float)steps.y};
-        auto idx             = j * (steps.x + 1) + i;
-        shape.positions[idx] = position(uv);
-        shape.normals[idx]   = normal(uv);
-        shape.texcoords[idx] = {uv.x, 1 - uv.y};
+        auto uv  = vec2f{(float)i / (float)steps.x, (float)j / (float)steps.y};
+        auto idx = j * (steps.x + 1) + i;
+        shape.positions[idx]              = position(uv);
+        shape.normals[idx]                = normal(uv);
+        shape.texcoords[(std::size_t)idx] = {uv.x, 1 - uv.y};
       }
     }
-    shape.quads = vector<vec4i>(steps.x * steps.y);
+    shape.quads = vector<vec4i>((std::size_t)(steps.x * steps.y));
     for (auto j : range(steps.y)) {
       for (auto i : range(steps.x)) {
-        auto idx         = j * steps.x + i;
-        shape.quads[idx] = {j * (steps.x + 1) + i, j * (steps.x + 1) + i + 1,
-            (j + 1) * (steps.x + 1) + i + 1, (j + 1) * (steps.x + 1) + i};
+        auto idx                      = j * steps.x + i;
+        shape.quads[(std::size_t)idx] = {j * (steps.x + 1) + i,
+            j * (steps.x + 1) + i + 1, (j + 1) * (steps.x + 1) + i + 1,
+            (j + 1) * (steps.x + 1) + i};
       }
     }
     return shape;

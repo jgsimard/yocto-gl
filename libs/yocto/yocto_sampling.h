@@ -112,7 +112,7 @@ inline float sample_hemisphere_pdf(vec3f normal, vec3f direction);
 
 // Sample a spherical direction with uniform distribution.
 inline vec3f sample_sphere(vec2f ruv);
-inline float sample_sphere_pdf(vec3f w);
+inline float sample_sphere_pdf();
 
 // Sample an hemispherical direction with cosine distribution.
 inline vec3f sample_hemisphere_cos(vec2f ruv);
@@ -138,7 +138,7 @@ inline float sample_disk_pdf(vec2f point);
 
 // Sample a point uniformly on a cylinder, without caps.
 inline vec3f sample_cylinder(vec2f ruv);
-inline float sample_cylinder_pdf(vec3f point);
+inline float sample_cylinder_pdf();
 
 // Sample a point uniformly on a triangle returning the baricentric coordinates.
 inline vec2f sample_triangle(vec2f ruv);
@@ -232,15 +232,17 @@ inline rng_state make_rng(uint64_t seed, uint64_t seq) {
 // Init a sequence of random number generators.
 inline vector<rng_state> make_rngs(int num, uint64_t seed1, uint64_t seed2) {
   auto rng_ = make_rng(seed2);
-  auto rngs = vector<rng_state>(num);
+  auto rngs = vector<rng_state>((std::size_t)num);
   for (auto& rng : rngs) {
-    rng = make_rng(seed1, rand1i(rng_, 1 << 31) / 2 + 1);
+    rng = make_rng(seed1, (std::uint64_t)(rand1i(rng_, 1 << 31) / 2 + 1));
   }
   return rngs;
 }
 
 // Next random numbers: floats in [0,1), ints in [0,n).
-inline int   rand1i(rng_state& rng, int n) { return _advance_rng(rng) % n; }
+inline int rand1i(rng_state& rng, int n) {
+  return (int)(_advance_rng(rng) % (std::uint32_t)n);
+}
 inline float rand1f(rng_state& rng) {
   union {
     uint32_t u;
@@ -313,7 +315,7 @@ inline vec3f sample_sphere(vec2f ruv) {
   auto phi = 2 * pif * ruv.x;
   return {r * cos(phi), r * sin(phi), z};
 }
-inline float sample_sphere_pdf(vec3f w) { return 1 / (4 * pif); }
+inline float sample_sphere_pdf() { return 1 / (4 * pif); }
 
 // Sample an hemispherical direction with cosine distribution.
 inline vec3f sample_hemisphere_cos(vec2f ruv) {
@@ -380,7 +382,7 @@ inline vec3f sample_cylinder(vec2f ruv) {
   auto phi = 2 * pif * ruv.x;
   return {sin(phi), cos(phi), ruv.y * 2 - 1};
 }
-inline float sample_cylinder_pdf(vec3f point) { return 1 / pif; }
+inline float sample_cylinder_pdf() { return 1 / pif; }
 
 // Sample a point uniformly on a triangle returning the baricentric coordinates.
 inline vec2f sample_triangle(vec2f ruv) {
@@ -399,7 +401,7 @@ inline float sample_triangle_pdf(vec3f p0, vec3f p1, vec3f p2) {
 
 // Sample an index with uniform distribution.
 inline int sample_uniform(int size, float r) {
-  return clamp((int)(r * size), 0, size - 1);
+  return clamp((int)(r * (float)size), 0, size - 1);
 }
 inline float sample_uniform_pdf(int size) { return (float)1 / (float)size; }
 
@@ -407,11 +409,11 @@ inline float sample_uniform_pdf(int size) { return (float)1 / (float)size; }
 inline float sample_uniform(const vector<float>& elements, float r) {
   if (elements.empty()) return {};
   auto size = (int)elements.size();
-  return elements[clamp((int)(r * size), 0, size - 1)];
+  return elements[(std::size_t)clamp((int)(r * (float)size), 0, size - 1)];
 }
 inline float sample_uniform_pdf(const vector<float>& elements) {
   if (elements.empty()) return 0;
-  return 1.0f / (int)elements.size();
+  return 1.0f / (float)((int)elements.size());
 }
 
 // Sample a discrete distribution represented by its cdf.
@@ -424,7 +426,7 @@ inline int sample_discrete(const vector<float>& cdf, float r) {
 // Pdf for uniform discrete distribution sampling.
 inline float sample_discrete_pdf(const vector<float>& cdf, int idx) {
   if (idx == 0) return cdf[0];
-  return cdf[idx] - cdf[idx - 1];
+  return cdf[(std::size_t)idx] - cdf[(std::size_t)(idx - 1)];
 }
 
 }  // namespace yocto
@@ -442,7 +444,7 @@ inline int sample_points(const vector<float>& cdf, float re) {
   return sample_discrete(cdf, re);
 }
 inline vector<float> sample_points_cdf(int npoints) {
-  auto cdf = vector<float>(npoints);
+  auto cdf = vector<float>((std::size_t)npoints);
   for (auto i : range(cdf.size())) cdf[i] = 1 + (i != 0 ? cdf[i - 1] : 0);
   return cdf;
 }
@@ -457,8 +459,9 @@ inline vector<float> sample_lines_cdf(
   auto cdf = vector<float>(lines.size());
   for (auto i : range(cdf.size())) {
     auto& l = lines[i];
-    auto  w = line_length(positions[l.x], positions[l.y]);
-    cdf[i]  = w + (i != 0 ? cdf[i - 1] : 0);
+    auto  w = line_length(
+        positions[(std::size_t)l.x], positions[(std::size_t)l.y]);
+    cdf[i] = w + (i != 0 ? cdf[i - 1] : 0);
   }
   return cdf;
 }
@@ -473,7 +476,8 @@ inline vector<float> sample_triangles_cdf(
   auto cdf = vector<float>(triangles.size());
   for (auto i : range(cdf.size())) {
     auto& t = triangles[i];
-    auto  w = triangle_area(positions[t.x], positions[t.y], positions[t.z]);
+    auto  w = triangle_area(positions[(std::size_t)t.x],
+         positions[(std::size_t)t.y], positions[(std::size_t)t.z]);
     cdf[i]  = w + (i != 0 ? cdf[i - 1] : 0);
   }
   return cdf;
@@ -487,7 +491,7 @@ inline pair<int, vec2f> sample_quads(
 inline pair<int, vec2f> sample_quads(
     const vector<vec4i>& quads, const vector<float>& cdf, float re, vec2f ruv) {
   auto element = sample_discrete(cdf, re);
-  if (quads[element].z == quads[element].w) {
+  if (quads[(std::size_t)element].z == quads[(std::size_t)element].w) {
     return {element, sample_triangle(ruv)};
   } else {
     return {element, ruv};
@@ -498,8 +502,8 @@ inline vector<float> sample_quads_cdf(
   auto cdf = vector<float>(quads.size());
   for (auto i : range(cdf.size())) {
     auto& q = quads[i];
-    auto  w = quad_area(
-        positions[q.x], positions[q.y], positions[q.z], positions[q.w]);
+    auto w = quad_area(positions[(std::size_t)q.x], positions[(std::size_t)q.y],
+        positions[(std::size_t)q.z], positions[(std::size_t)q.w]);
     cdf[i] = w + (i ? cdf[i - 1] : 0);
   }
   return cdf;

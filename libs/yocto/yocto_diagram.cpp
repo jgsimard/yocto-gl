@@ -82,23 +82,24 @@ static void merge_dshape_inplace(shape_data& shape, const shape_data& merge) {
 static shape_data make_dquads(vec2i steps, vec2f scale, vec2f uvscale) {
   auto shape = shape_data{};
 
-  shape.positions.resize((steps.x + 1) * (steps.y + 1));
-  shape.normals.resize((steps.x + 1) * (steps.y + 1));
-  shape.texcoords.resize((steps.x + 1) * (steps.y + 1));
+  shape.positions.resize((std::size_t)((steps.x + 1) * (steps.y + 1)));
+  shape.normals.resize((std::size_t)((steps.x + 1) * (steps.y + 1)));
+  shape.texcoords.resize((std::size_t)((steps.x + 1) * (steps.y + 1)));
   for (auto j : range(steps.y + 1)) {
     for (auto i : range(steps.x + 1)) {
-      auto uv = vec2f{i / (float)steps.x, j / (float)steps.y};
-      shape.positions[j * (steps.x + 1) + i] = {
+      auto uv = vec2f{(float)i / (float)steps.x, (float)j / (float)steps.y};
+      shape.positions[(std::size_t)(j * (steps.x + 1) + i)] = {
           (2 * uv.x - 1) * scale.x, (2 * uv.y - 1) * scale.y, 0};
-      shape.normals[j * (steps.x + 1) + i]   = {0, 0, 1};
-      shape.texcoords[j * (steps.x + 1) + i] = vec2f{uv.x, 1 - uv.y} * uvscale;
+      shape.normals[(std::size_t)(j * (steps.x + 1) + i)] = {0, 0, 1};
+      shape.texcoords[(std::size_t)(j * (steps.x + 1) + i)] =
+          vec2f{uv.x, 1 - uv.y} * uvscale;
     }
   }
 
-  shape.quads.resize(steps.x * steps.y);
+  shape.quads.resize((std::size_t)(steps.x * steps.y));
   for (auto j : range(steps.y)) {
     for (auto i : range(steps.x)) {
-      shape.quads[j * steps.x + i] = {j * (steps.x + 1) + i,
+      shape.quads[(std::size_t)(j * steps.x + i)] = {j * (steps.x + 1) + i,
           j * (steps.x + 1) + i + 1, (j + 1) * (steps.x + 1) + i + 1,
           (j + 1) * (steps.x + 1) + i};
     }
@@ -536,28 +537,31 @@ void add_shape(diagram_scene& diagram, const diagram_frame& frame,
   }
   for (auto&& [label, line] : zip_labels(labels_.llabels, shape.lines)) {
     labels.labels.push_back(label);
-    labels.positions.push_back(
-        (shape.positions[line.x] + shape.positions[line.y]) / 2);
+    labels.positions.push_back((shape.positions[(std::size_t)line.x] +
+                                   shape.positions[(std::size_t)line.y]) /
+                               2);
   }
   for (auto&& [label, arrow] : zip_labels(labels_.llabels, shape.arrows)) {
     labels.labels.push_back(label);
-    labels.positions.push_back(
-        (shape.positions[arrow.x] + shape.positions[arrow.y]) / 2);
+    labels.positions.push_back((shape.positions[(std::size_t)arrow.x] +
+                                   shape.positions[(std::size_t)arrow.y]) /
+                               2);
   }
   for (auto&& [label, triangle] :
       zip_labels(labels_.flabels, shape.triangles)) {
     labels.labels.push_back(label);
-    labels.positions.push_back(
-        (shape.positions[triangle.x] + shape.positions[triangle.y] +
-            shape.positions[triangle.z]) /
-        3);
+    labels.positions.push_back((shape.positions[(std::size_t)triangle.x] +
+                                   shape.positions[(std::size_t)triangle.y] +
+                                   shape.positions[(std::size_t)triangle.z]) /
+                               3);
   }
   for (auto&& [label, quad] : zip_labels(labels_.flabels, shape.quads)) {
     labels.labels.push_back(label);
-    labels.positions.push_back(
-        (shape.positions[quad.x] + shape.positions[quad.y] +
-            shape.positions[quad.z] + shape.positions[quad.w]) /
-        4);
+    labels.positions.push_back((shape.positions[(std::size_t)quad.x] +
+                                   shape.positions[(std::size_t)quad.y] +
+                                   shape.positions[(std::size_t)quad.z] +
+                                   shape.positions[(std::size_t)quad.w]) /
+                               4);
   }
   if (!labels_.clabels.empty()) {
     auto bbox = invalidb3f;
@@ -661,7 +665,7 @@ diagram_shape dcvectors(const vector<vec3f>& vectors) {
   shape.positions.push_back({0, 0, 0});
   for (auto idx : range((int)vectors.size()))
     shape.arrows.push_back({(int)vectors.size(), idx});
-  shape.connect = 0.3;
+  shape.connect = (float)(0.3);
   return shape;
 }
 
@@ -734,7 +738,7 @@ diagram_shape dtriangles(
   auto triangles = vector<vec3i>{};
   for (auto idx : range((int)positions.size() / 3))
     triangles.push_back({idx * 3 + 0, idx * 3 + 1, idx * 3 + 2});
-  return dtriangles(triangles, positions, {});
+  return dtriangles(triangles, positions, texcoords);
 }
 diagram_shape dtriangles(const vector<vec3i>& triangles,
     const vector<vec3f>& positions, const vector<vec2f>& texcoords) {
@@ -829,7 +833,7 @@ diagram_shape drect(vec2f aspect) {
 diagram_shape ddisk(int steps) {
   auto positions_ = vector<vec3f>{};
   for (auto idx : range(steps)) {
-    auto theta = 2 * pif * idx / (float)steps;
+    auto theta = 2 * pif * (float)idx / (float)steps;
     positions_.push_back({cos(theta), sin(theta), 0});
   }
   positions_.push_back({0, 0, 0});
@@ -851,7 +855,7 @@ diagram_shape ddisk(int steps) {
 diagram_shape dhalfdisk(int steps) {
   auto positions_ = vector<vec3f>{};
   for (auto idx : range(steps + 1)) {
-    auto theta = pif * idx / (float)steps;
+    auto theta = pif * (float)idx / (float)steps;
     positions_.push_back({cos(theta), sin(theta), 0});
   }
   positions_.push_back({0, 0, 0});
@@ -883,7 +887,7 @@ diagram_shape darc(vec3f from, vec3f to, vec3f center, int steps) {
 
   auto positions_ = vector<vec3f>{};
   for (auto idx : range(steps + 1)) {
-    auto theta = angle * idx / (float)steps;
+    auto theta = angle * (float)idx / (float)steps;
     positions_.push_back(transform_point(frame, {cos(theta), sin(theta), 0}));
   }
   auto shape      = diagram_shape{};
@@ -906,7 +910,7 @@ diagram_shape dqbeziers(const vector<vec3f>& positions, int steps) {
     for (auto idx : range(steps + 1)) {
       positions_.push_back(
           qbezier_point(positions[0 + segment * 3], positions[1 + segment * 3],
-              positions[2 + segment * 3], idx / (float)steps));
+              positions[2 + segment * 3], (float)idx / (float)steps));
     }
   }
 
@@ -924,7 +928,7 @@ diagram_shape dbeziers(const vector<vec3f>& positions, int steps) {
     for (auto idx : range(steps + 1)) {
       positions_.push_back(bezier_point(positions[0 + segment * 4],
           positions[1 + segment * 4], positions[2 + segment * 4],
-          positions[3 + segment * 4], idx / (float)steps));
+          positions[3 + segment * 4], (float)idx / (float)steps));
     }
   }
 
@@ -968,7 +972,7 @@ diagram_shape dsphere(int steps, bool isolines) {
     for (auto frame : {identity3x4f, xup3x4f, yup3x4f}) {
       auto offset = (int)shape.positions.size();
       for (auto idx = 0; idx < steps * 2; idx++) {
-        auto u = 2 * pif * idx / float(steps * 2);
+        auto u = 2 * pif * (float)idx / float(steps * 2);
         shape.positions.push_back(
             transform_point(frame, vec3f{cos(u), sin(u), 0}));
       }
@@ -996,7 +1000,7 @@ diagram_shape duvsphere(int steps, bool isolines) {
     for (auto frame : {identity3x4f, xup3x4f, yup3x4f}) {
       auto offset = (int)shape.positions.size();
       for (auto idx = 0; idx < steps * 2; idx++) {
-        auto u = 2 * pif * idx / float(steps * 2);
+        auto u = 2 * pif * (float)idx / float(steps * 2);
         shape.positions.push_back(
             transform_point(frame, vec3f{cos(u), sin(u), 0}));
       }
@@ -1025,17 +1029,17 @@ diagram_shape dhemisphere(int steps, bool isolines) {
     using dconstants::yup3x4f;
     auto offset = (int)shape.positions.size();
     for (auto idx = 0; idx < steps * 2; idx++) {
-      auto u = 2 * pif * idx / float(steps * 2);
+      auto u = 2 * pif * (float)idx / float(steps * 2);
       shape.positions.push_back({cos(u), sin(u), 0});
       shape.lines.push_back({offset + idx, offset + (idx + 1) % (steps * 2)});
     }
     for (auto frame : {yup3x4f, drotation({1, 0, 0}, 90) * xup3x4f}) {
-      auto offset = (int)shape.positions.size();
+      auto line_offset = (int)shape.positions.size();
       for (auto idx = 0; idx < steps + 1; idx++) {
-        auto u = pif * idx / float(steps);
+        auto u = pif * (float)idx / float(steps);
         shape.positions.push_back(transform_point(frame, {cos(u), sin(u), 0}));
         if (idx != steps)
-          shape.lines.push_back({offset + idx, offset + (idx + 1)});
+          shape.lines.push_back({line_offset + idx, line_offset + (idx + 1)});
       }
     }
   } else {
@@ -1057,7 +1061,7 @@ diagram_shape dcone(int steps, bool isolines) {
   if (isolines) {
     auto offset = (int)shape.positions.size();
     for (auto idx = 0; idx < steps * 2; idx++) {
-      auto u = 2 * pif * idx / float(steps * 2);
+      auto u = 2 * pif * (float)idx / float(steps * 2);
       shape.positions.push_back({cos(u), sin(u), 0});
     }
     for (auto idx = 0; idx < steps * 2; idx++) {
@@ -1070,8 +1074,7 @@ diagram_shape dcone(int steps, bool isolines) {
 }
 
 // Cylinder
-diagram_shape duvcylinder(
-    float hscale, int rsteps, int hsteps, int csteps, bool isolines) {
+diagram_shape duvcylinder(float hscale, int rsteps, int hsteps, int csteps) {
   auto shape_     = make_duvcylinder({rsteps, hsteps, csteps}, {1, hscale});
   auto shape      = diagram_shape{};
   shape.positions = shape_.positions;
@@ -1086,8 +1089,7 @@ diagram_shape duvcylinder(
 }
 
 // Capsule
-diagram_shape duvcapsule(
-    float hscale, int rsteps, int hsteps, int csteps, bool isolines) {
+diagram_shape duvcapsule(float hscale, int rsteps, int hsteps, int csteps) {
   auto shape_     = make_duvcapsule({rsteps, hsteps, csteps}, {1, hscale});
   auto shape      = diagram_shape{};
   shape.positions = shape_.positions;
@@ -1126,10 +1128,11 @@ diagram_shape ddotgrid(vec2i steps) {
   auto shape_     = make_drect({steps.x, steps.y}, {ratio, 1});
   auto positions_ = vector<vec3f>{};
   for (auto& quad : shape_.quads) {
-    positions_.push_back(
-        (shape_.positions[quad.x] + shape_.positions[quad.y] +
-            shape_.positions[quad.z] + shape_.positions[quad.w]) /
-        4);
+    positions_.push_back((shape_.positions[(std::size_t)quad.x] +
+                             shape_.positions[(std::size_t)quad.y] +
+                             shape_.positions[(std::size_t)quad.z] +
+                             shape_.positions[(std::size_t)quad.w]) /
+                         4);
   }
   auto shape      = diagram_shape{};
   shape.positions = positions_;
@@ -1158,9 +1161,9 @@ diagram_shape ddiskgrid(vec2i steps, int dsteps) {
   auto shape = diagram_shape{};
   for (auto idxr : range(steps.x)) {
     auto offset = (int)shape.positions.size();
-    auto radius = (idxr + 1) / (float)steps.x;
+    auto radius = ((float)(idxr + 1)) / (float)steps.x;
     for (auto idx : range(dsteps * 2)) {
-      auto u = 2 * pif * idx / float(dsteps * 2);
+      auto u = 2 * pif * (float)idx / float(dsteps * 2);
       shape.positions.push_back({radius * cos(u), radius * sin(u), 0});
       shape.lines.push_back({offset + idx, offset + (idx + 1) % (dsteps * 2)});
     }
@@ -1168,7 +1171,7 @@ diagram_shape ddiskgrid(vec2i steps, int dsteps) {
 
   for (auto idx : range(steps.y)) {
     auto offset = (int)shape.positions.size();
-    auto theta  = 2 * pif * idx / (float)steps.y;
+    auto theta  = 2 * pif * (float)idx / (float)steps.y;
     shape.positions.push_back({cos(theta), sin(theta), 0});
     shape.positions.push_back({cos(theta + pif), sin(theta + pif), 0});
     shape.lines.push_back({offset + 0, offset + 1});
@@ -1180,9 +1183,9 @@ diagram_shape dudiskgrid(vec2i steps, int dsteps) {
   auto shape = diagram_shape{};
   for (auto idxr : range(steps.x)) {
     auto offset = (int)shape.positions.size();
-    auto radius = sqrt((idxr + 1) / (float)steps.x);
+    auto radius = sqrt(((float)(idxr + 1)) / (float)steps.x);
     for (auto idx : range(dsteps * 2)) {
-      auto u = 2 * pif * idx / float(dsteps * 2);
+      auto u = 2 * pif * (float)idx / float(dsteps * 2);
       shape.positions.push_back({radius * cos(u), radius * sin(u), 0});
       shape.lines.push_back({offset + idx, offset + (idx + 1) % (dsteps * 2)});
     }
@@ -1190,7 +1193,7 @@ diagram_shape dudiskgrid(vec2i steps, int dsteps) {
 
   for (auto idx : range(steps.y)) {
     auto offset = (int)shape.positions.size();
-    auto theta  = 2 * pif * idx / (float)steps.y;
+    auto theta  = 2 * pif * (float)idx / (float)steps.y;
     shape.positions.push_back({cos(theta), sin(theta), 0});
     shape.positions.push_back({cos(theta + pif), sin(theta + pif), 0});
     shape.lines.push_back({offset + 0, offset + 1});
@@ -1250,9 +1253,10 @@ diagram_shape dimagegrid(const image<vec4f>& img) {
 
 // Add image label
 diagram_shape dimagelabel(vec2i size, float scale) {
-  auto ratio      = (float)size.x / (float)size.y;
-  auto oscale     = vec3f{3 * scale, 1, 1} * 0.1f;
-  auto ocenter    = vec3f{ratio, -1, 0} + vec3f{-0.40, +0.175, +0.01};
+  auto ratio   = (float)size.x / (float)size.y;
+  auto oscale  = vec3f{3 * scale, 1, 1} * 0.1f;
+  auto ocenter = vec3f{ratio, -1, 0} +
+                 vec3f{(float)(-0.40), (float)(+0.175), (float)(+0.01)};
   auto opositions = dconstants::quad_positions;
   for (auto& oposition : opositions) oposition = oposition * oscale + ocenter;
   return {
@@ -1274,9 +1278,10 @@ diagram_shape drandompoints(drandompoints_type type, int num, bool stratified) {
   auto positions_ = vector<vec3f>{};
   auto ssteps     = int(round(sqrt((float)num)));
   for (auto idx : range(num)) {
-    auto uv = !stratified ? rand2f(rng)
-                          : vec2f{(idx % ssteps + rand1f(rng)) / ssteps,
-                                (idx / ssteps + rand1f(rng)) / ssteps};
+    auto uv = !stratified
+                  ? rand2f(rng)
+                  : vec2f{((float)(idx % ssteps) + rand1f(rng)) / (float)ssteps,
+                        ((float)(idx / ssteps) + rand1f(rng)) / (float)ssteps};
     switch (type) {
       case drandompoints_type::quad: {
         positions_.push_back({2 * uv.x - 1, 2 * uv.y - 1, 0});
@@ -1330,7 +1335,7 @@ diagram_shape drandompoints3(
   auto rng        = make_rng(187291);
   auto positions_ = vector<vec3f>{};
   if (!stratified) {
-    for (auto idx : range(num)) {
+    for (auto _ : range(num)) {
       auto uv = rand3f(rng);
       switch (type) {
         case drandompoints3_type::cube: {
@@ -1353,7 +1358,7 @@ diagram_shape drandompoints3(
       for (auto j : range(ssteps)) {
         for (auto i : range(ssteps)) {
           auto idx = vec3i{i, j, k};
-          auto uv  = ((vec3f)idx + rand3f(rng)) / ssteps;
+          auto uv  = ((vec3f)idx + rand3f(rng)) / (float)ssteps;
           switch (type) {
             case drandompoints3_type::cube: {
               positions_.push_back(2 * uv - 1);
@@ -1389,9 +1394,10 @@ diagram_shape drandomlines(drandomlines_type type, int num, bool stratified) {
   auto ssteps     = int(round(sqrt((float)num)));
   auto positions_ = vector<vec3f>{};
   for (auto idx : range(num)) {
-    auto uv = !stratified ? rand2f(rng)
-                          : vec2f{(idx % ssteps + rand1f(rng)) / ssteps,
-                                (idx / ssteps + rand1f(rng)) / ssteps};
+    auto uv = !stratified
+                  ? rand2f(rng)
+                  : vec2f{((float)(idx % ssteps) + rand1f(rng)) / (float)ssteps,
+                        ((float)(idx / ssteps) + rand1f(rng)) / (float)ssteps};
     switch (type) {
       case drandomlines_type::hemi:
         positions_.push_back({0, 0, 0});
@@ -1506,35 +1512,39 @@ diagram_shape dplotarrows(const vector<vec2f>& points) {
 }
 vector<vec2f> dplotfunc(
     const function<float(float)>& func, vec2f range_, int samples) {
-  auto points = vector<vec2f>(samples);
+  auto points = vector<vec2f>((std::size_t)samples);
   for (auto idx : range(samples)) {
-    auto x      = lerp(range_.x, range_.y, (float)idx / (float)(samples - 1));
-    points[idx] = {x, func(x)};
+    auto x = lerp(range_.x, range_.y, (float)idx / (float)(samples - 1));
+    points[(std::size_t)idx] = {x, func(x)};
   }
   return points;
 }
 vector<vec2f> dplotpfunc(const function<float(float)>& func, int samples) {
-  auto points = vector<vec2f>(samples + 1);
+  auto points = vector<vec2f>((std::size_t)(samples + 1));
   for (auto idx : range(samples)) {
-    auto theta  = lerp(0, 2 * pif, (float)idx / (float)(samples));
-    auto radius = func(theta);
-    points[idx] = {radius * cos(theta), radius * sin(theta)};
+    auto theta               = lerp(0, 2 * pif, (float)idx / (float)(samples));
+    auto radius              = func(theta);
+    points[(std::size_t)idx] = {radius * cos(theta), radius * sin(theta)};
   }
-  points[samples] = points[0];
+  points[(std::size_t)samples] = points[0];
   return points;
 }
 vector<vec2f> dplotcurve(const vector<float>& curve, bool center) {
   auto size   = (int)curve.size();
-  auto points = vector<vec2f>(size);
+  auto points = vector<vec2f>((std::size_t)size);
   for (auto i : range(size))
-    points[i] = {center ? ((i + 0.5f) / size) : (float(i) / size), curve[i]};
+    points[(std::size_t)i] = {
+        center ? (((float)i + 0.5f) / (float)size) : (float(i) / (float)size),
+        curve[(std::size_t)i]};
   return points;
 }
 vector<vec2f> dplotcurve(const vector<float>& curve, vec2f range) {
   auto size   = (int)curve.size();
   auto points = vector<vec2f>(curve.size());
   for (auto i : yocto::range(size))
-    points[i] = {lerp(range.x, range.y, i / (float)(size - 1)), curve[i]};
+    points[(std::size_t)i] = {
+        lerp(range.x, range.y, (float)i / (float)(size - 1)),
+        curve[(std::size_t)i]};
   return points;
 }
 
@@ -1548,8 +1558,7 @@ diagram_scene& add_plot3(diagram_data& diagram, const string& title, vec2f size,
 diagram_scene& add_plotaxes3(diagram_scene& diagram, const bbox3f& bounds,
     vec3f size, const vector<pair<float, string>>& xticks,
     const vector<pair<float, string>>& yticks,
-    const vector<pair<float, string>>& zticks, const diagram_style& style,
-    const diagram_style& lstyle) {
+    const vector<pair<float, string>>& zticks, const diagram_style& style) {
   // set frame
   auto min = bounds.min, max = bounds.max;
   auto center = (max + min) / 2, diagonal = (max - min);
@@ -1613,25 +1622,26 @@ diagram_shape dplotsurface(const function<float(vec2f)>& func, vec2f xrange,
   auto stepsp1 = vec2i{steps.x + 1, steps.y + 1};
 
   // vertices
-  shape.positions = vector<vec3f>(stepsp1.x * stepsp1.y);
-  shape.texcoords = vector<vec2f>(stepsp1.x * stepsp1.y);
+  shape.positions = vector<vec3f>((std::size_t)(stepsp1.x * stepsp1.y));
+  shape.texcoords = vector<vec2f>((std::size_t)(stepsp1.x * stepsp1.y));
   for (auto j : range(stepsp1.y)) {
     for (auto i : range(stepsp1.x)) {
-      auto uv = vec2f{i / (float)steps.x, j / (float)steps.y};
+      auto uv = vec2f{(float)i / (float)steps.x, (float)j / (float)steps.y};
       auto x  = lerp(xrange.x, xrange.y, uv.x);
       auto y  = lerp(yrange.x, yrange.y, uv.y);
       auto z  = func({x, y});
-      shape.positions[j * stepsp1.x + i] = {x, y, z};
-      shape.texcoords[j * stepsp1.x + i] = uv;
+      shape.positions[(std::size_t)(j * stepsp1.x + i)] = {x, y, z};
+      shape.texcoords[(std::size_t)(j * stepsp1.x + i)] = uv;
     }
   }
 
   // faces
-  shape.quads = vector<vec4i>(steps.x * steps.y);
+  shape.quads = vector<vec4i>((std::size_t)(steps.x * steps.y));
   for (auto j : range(steps.y)) {
     for (auto i : range(steps.x)) {
-      shape.quads[j * steps.x + i] = {j * stepsp1.x + i, j * stepsp1.x + i + 1,
-          (j + 1) * stepsp1.x + i + 1, (j + 1) * stepsp1.x + i};
+      shape.quads[(std::size_t)(j * steps.x + i)] = {j * stepsp1.x + i,
+          j * stepsp1.x + i + 1, (j + 1) * stepsp1.x + i + 1,
+          (j + 1) * stepsp1.x + i};
     }
   }
 
@@ -1700,7 +1710,7 @@ static texture_data make_text_texture(const string& text) {
     auto hash = (unsigned long)5381;
     auto c    = (int)*str++;
     while (c) {
-      hash = ((hash << 5) + hash) + c;  // hash * 33 + c
+      hash = ((hash << 5) + hash) + (unsigned long)c;  // hash * 33 + c
       c    = (int)*str++;
     }
     return std::to_string(hash);
@@ -1743,8 +1753,8 @@ static texture_data make_text_texture(const string& text) {
 }
 
 // Text shape
-static shape_data make_text_shape(const string& text, vec3f offset,
-    const texture_data& texture, float scale) {
+static shape_data make_text_shape(
+    vec3f offset, const texture_data& texture, float scale) {
   auto size            = max(texture.pixelsf.size(), texture.pixelsb.size());
   auto [width, height] = scale * (vec2f)size / 72.0f;
   auto offset_         = vec3f{scale * 144 / 72.0f, scale * 144 / 72.0f, 1};
@@ -1765,8 +1775,7 @@ static shape_data make_text_shape(const string& text, vec3f offset,
 }
 
 // Text offset
-static frame3f make_text_frame(const string& text, const texture_data& texture,
-    vec3f camera, vec3f position, float scale) {
+static frame3f make_text_frame(vec3f camera, vec3f position) {
   return lookat_frame(position, camera, {0, 1, 0}, true);
 }
 
@@ -1881,7 +1890,8 @@ static shape_data make_points_shape(const vector<int>& points,
 
   auto nshape = shape_data{};
   for (auto& point : points) {
-    merge_shape_inplace(nshape, make_sphere(positions[point], radius));
+    merge_shape_inplace(
+        nshape, make_sphere(positions[(std::size_t)point], radius));
   }
   return nshape;
 }
@@ -1907,12 +1917,13 @@ static shape_data make_lines_shape(const vector<vec2i>& lines,
   auto nshape = shape_data{};
   for (auto& line : lines) {
     if (connect <= 0) {
-      merge_shape_inplace(
-          nshape, make_capsule(positions[line.x], positions[line.y], radius));
+      merge_shape_inplace(nshape, make_capsule(positions[(std::size_t)line.x],
+                                      positions[(std::size_t)line.y], radius));
     } else {
-      auto position1 = positions[line.x], position2 = positions[line.y];
-      auto middle = (position1 + position2) / 2;
-      auto offset = max(0.0f, length(position2 - position1) - connect) *
+      auto position1 = positions[(std::size_t)line.x],
+           position2 = positions[(std::size_t)line.y];
+      auto middle    = (position1 + position2) / 2;
+      auto offset    = max(0.0f, length(position2 - position1) - connect) *
                     normalize(position2 - position1) / 2;
       merge_shape_inplace(
           nshape, make_capsule(middle - offset, middle + offset, radius));
@@ -1925,16 +1936,6 @@ static shape_data make_lines_shape(const vector<vec2i>& lines,
 static shape_data make_arrows_shape(const vector<vec2i>& lines,
     const vector<vec3f>& positions_, const frame3f& frame, float radius,
     float connect) {
-  auto make_capsule = [](vec3f position1, vec3f position2, float radius) {
-    auto axis           = position2 - position1;
-    auto rotation_axis  = normalize(normalize(axis) + vec3f{0, 0, 1});
-    auto rotation_angle = pif;
-    auto frame          = translation_frame((position1 + position2) / 2) *
-                 rotation_frame(rotation_axis, rotation_angle);
-    auto capsule = make_duvcapsule({16, 8, 8}, {radius, length(axis) / 2});
-    for (auto& p : capsule.positions) p = transform_point(frame, p);
-    return capsule;
-  };
   auto make_arrow = [](vec3f position1, vec3f position2, float radius) {
     auto nshape         = shape_data{};
     auto axis           = position2 - position1;
@@ -1959,12 +1960,13 @@ static shape_data make_arrows_shape(const vector<vec2i>& lines,
   auto nshape = shape_data{};
   for (auto& line : lines) {
     if (connect <= 0) {
-      merge_shape_inplace(
-          nshape, make_arrow(positions[line.x], positions[line.y], radius));
+      merge_shape_inplace(nshape, make_arrow(positions[(std::size_t)line.x],
+                                      positions[(std::size_t)line.y], radius));
     } else {
-      auto position1 = positions[line.x], position2 = positions[line.y];
-      auto middle = (position1 + position2) / 2;
-      auto offset = max(0.0f, length(position2 - position1) - connect) *
+      auto position1 = positions[(std::size_t)line.x],
+           position2 = positions[(std::size_t)line.y];
+      auto middle    = (position1 + position2) / 2;
+      auto offset    = max(0.0f, length(position2 - position1) - connect) *
                     normalize(position2 - position1) / 2;
       merge_shape_inplace(
           nshape, make_arrow(middle - offset, middle + offset, radius));
@@ -2076,17 +2078,16 @@ static void add_object(scene_data& scene, const diagram_object& object) {
     auto offsets   = make_text_offsets(labels.labels);
     auto texts     = make_text_labels(labels.labels);
     for (auto idx = 0; idx < (int)texts.size(); idx++) {
-      if (texts[idx].empty()) continue;
+      if (texts[(std::size_t)idx].empty()) continue;
       auto& texture = scene.textures.emplace_back(
-          make_text_texture(texts[idx]));
+          make_text_texture(texts[(std::size_t)idx]));
       scene.materials.push_back(
           make_text_material(style.text, (int)scene.textures.size() - 1));
       scene.shapes.push_back(
-          make_text_shape(texts[idx], offsets[idx], texture, style.textscale));
+          make_text_shape(offsets[(std::size_t)idx], texture, style.textscale));
       auto& ninstance    = scene.instances.emplace_back();
-      ninstance.frame    = make_text_frame(texts[idx], texture,
-             scene.cameras.front().frame.o,
-             transform_point(frame.frame, positions[idx]), style.textscale);
+      ninstance.frame    = make_text_frame(scene.cameras.front().frame.o,
+             transform_point(frame.frame, positions[(std::size_t)idx]));
       ninstance.material = (int)scene.materials.size() - 1;
       ninstance.shape    = (int)scene.shapes.size() - 1;
     }
@@ -2196,11 +2197,11 @@ image<vec4f> render_diagram(const diagram_data& diagram, int resolution,
     };
 
     // composite
-    auto size    = (vec2i)(scene.size * resolution / 9.0f);
-    auto margin  = (vec2i)(scene.margin * resolution / 9.0f);
+    auto size    = (vec2i)(scene.size * (float)resolution / 9.0f);
+    auto margin  = (vec2i)(scene.margin * (float)resolution / 9.0f);
     auto icenter = render.size() / 2;
     auto ccenter = composite.size() / 2 +
-                   (vec2i)(scene.offset * resolution / 9.0f);
+                   (vec2i)(scene.offset * (float)resolution / 9.0f);
 
     copy_quad(composite, render, ccenter, icenter, size + margin);
     if (boxes) {
@@ -2301,7 +2302,6 @@ static vec4f render_ray(
     }
 
     // prepare shading point
-    auto outgoing = -ray.d;
     auto position = eval_position(scene, intersection);
     auto normal   = eval_normal(scene, intersection);
     auto material = eval_material(scene, intersection);
@@ -2330,7 +2330,7 @@ static image<vec4f> render_image(
   // Camera
   auto& camera = scene.cameras[0];
   // Image
-  auto size   = vec2i{resolution, (int)round(resolution / camera.aspect)};
+  auto size = vec2i{resolution, (int)round((float)resolution / camera.aspect)};
   auto render = image<vec4f>{size, {0, 0, 0, 0}};
   // Start rendering
   auto nsamples = (int)round(sqrt((float)samples));
@@ -2343,7 +2343,7 @@ static image<vec4f> render_image(
         auto color = render_ray(scene, bvh, ray);
         render[ij] += isfinite(color) ? color : vec4f{1, 1, 1, 1};
       }
-      render[ij] /= nsamples * nsamples;
+      render[ij] /= (float)(nsamples * nsamples);
     }
   } else {
     parallel_for_batch(size, [&](vec2i ij) {
@@ -2354,7 +2354,7 @@ static image<vec4f> render_image(
         auto color = render_ray(scene, bvh, ray);
         render[ij] += isfinite(color) ? color : vec4f{1, 1, 1, 1};
       }
-      render[ij] /= nsamples * nsamples;
+      render[ij] /= (float)(nsamples * nsamples);
     });
   }
 
@@ -2376,7 +2376,8 @@ diagram_shape clip_lines(
   auto nshape = shape;
   nshape.lines.clear();
   for (auto line : shape.lines) {
-    if (inside.at(line.x) && inside.at(line.y)) nshape.lines.push_back(line);
+    if (inside.at((std::size_t)line.x) && inside.at((std::size_t)line.y))
+      nshape.lines.push_back(line);
   }
   return nshape;
 }

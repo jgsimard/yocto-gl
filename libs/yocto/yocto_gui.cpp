@@ -85,8 +85,7 @@ bool uiupdate_image_params(const gui_input& input, glimage_params& glparams) {
   return false;
 }
 
-bool draw_tonemap_widgets(
-    const gui_input& input, float& exposure, bool& filmic) {
+bool draw_tonemap_widgets(float& exposure, bool& filmic) {
   auto edited = 0;
   if (draw_gui_header("tonemap")) {
     edited += draw_gui_slider("exposure", exposure, -5, 5);
@@ -110,7 +109,7 @@ bool draw_image_widgets(const gui_input& input, const image<vec4f>& source,
     if (ij.x >= 0 && ij.x < source.size().x && ij.y >= 0 &&
         ij.y < source.size().y) {
       image_pixel   = source[ij];
-      display_pixel = source[ij];
+      display_pixel = display[ij];
     }
     draw_gui_coloredit("image", image_pixel);
     draw_gui_coloredit("display", display_pixel);
@@ -169,18 +168,18 @@ void show_image_gui(const string& title, const string& name,
 
   // callbacks
   auto callbacks = gui_callbacks{};
-  callbacks.init = [&](const gui_input& input) {
+  callbacks.init = [&](const gui_input&) {
     init_image(glimage);
     set_image(glimage, display);
   };
-  callbacks.clear = [&](const gui_input& input) { clear_image(glimage); };
+  callbacks.clear = [&](const gui_input&) { clear_image(glimage); };
   callbacks.draw  = [&](const gui_input& input) {
     update_image_params(input, image, glparams);
     draw_image(glimage, glparams);
   };
   callbacks.widgets = [&](const gui_input& input) {
     draw_gui_combobox("name", selected, names);
-    if (draw_tonemap_widgets(input, exposure, filmic)) {
+    if (draw_tonemap_widgets(exposure, filmic)) {
       if (linear) tonemap_image(display, image, exposure, filmic);
       set_image(glimage, display);
     }
@@ -202,9 +201,10 @@ void show_image_gui(const string& title, const vector<string>& names,
   auto exposures = vector<float>(images.size(), 0);
   auto filmics   = vector<bool>(images.size(), false);
   for (auto idx : range((int)images.size())) {
-    displays[idx] = images[idx];
-    if (linears[idx])
-      tonemap_image(displays[idx], images[idx], exposures[idx], filmics[idx]);
+    displays[(std::size_t)idx] = images[(std::size_t)idx];
+    if (linears[(std::size_t)idx])
+      tonemap_image(displays[(std::size_t)idx], images[(std::size_t)idx],
+          exposures[(std::size_t)idx], filmics[(std::size_t)idx]);
   }
 
   // opengl image
@@ -216,36 +216,40 @@ void show_image_gui(const string& title, const vector<string>& names,
 
   // callbacks
   auto callbacks = gui_callbacks{};
-  callbacks.init = [&](const gui_input& input) {
+  callbacks.init = [&](const gui_input&) {
     for (auto idx : range(images.size())) {
       init_image(glimages[idx]);
       set_image(glimages[idx], displays[idx]);
     }
   };
-  callbacks.clear = [&](const gui_input& input) {
+  callbacks.clear = [&](const gui_input&) {
     for (auto idx : range(images.size())) {
       clear_image(glimages[idx]);
     }
   };
   callbacks.draw = [&](const gui_input& input) {
-    update_image_params(input, displays[selected], glparamss[selected]);
-    draw_image(glimages[selected], glparamss[selected]);
+    update_image_params(input, displays[(std::size_t)selected],
+        glparamss[(std::size_t)selected]);
+    draw_image(
+        glimages[(std::size_t)selected], glparamss[(std::size_t)selected]);
   };
   callbacks.widgets = [&](const gui_input& input) {
     draw_gui_combobox("name", selected, names);
-    auto filmic = (bool)filmics[selected];  // vector of bool ...
-    if (draw_tonemap_widgets(input, exposures[selected], filmic)) {
-      filmics[selected] = filmic;
-      if (linears[selected])
-        tonemap_image(displays[selected], images[selected], exposures[selected],
-            filmics[selected]);
-      set_image(glimages[selected], displays[selected]);
+    auto filmic = (bool)filmics[(std::size_t)selected];  // vector of bool ...
+    if (draw_tonemap_widgets(exposures[(std::size_t)selected], filmic)) {
+      filmics[(std::size_t)selected] = filmic;
+      if (linears[(std::size_t)selected])
+        tonemap_image(displays[(std::size_t)selected],
+            images[(std::size_t)selected], exposures[(std::size_t)selected],
+            filmics[(std::size_t)selected]);
+      set_image(
+          glimages[(std::size_t)selected], displays[(std::size_t)selected]);
     }
-    draw_image_widgets(
-        input, images[selected], displays[selected], glparamss[selected]);
+    draw_image_widgets(input, images[(std::size_t)selected],
+        displays[(std::size_t)selected], glparamss[(std::size_t)selected]);
   };
   callbacks.uiupdate = [&](const gui_input& input) {
-    uiupdate_image_params(input, glparamss[selected]);
+    uiupdate_image_params(input, glparamss[(std::size_t)selected]);
   };
 
   // run ui
@@ -272,11 +276,11 @@ void show_colorgrade_gui(const string& title, const string& name,
 
   // callbacks
   auto callbacks = gui_callbacks{};
-  callbacks.init = [&](const gui_input& input) {
+  callbacks.init = [&](const gui_input&) {
     init_image(glimage);
     set_image(glimage, display);
   };
-  callbacks.clear = [&](const gui_input& input) { clear_image(glimage); };
+  callbacks.clear = [&](const gui_input&) { clear_image(glimage); };
   callbacks.draw  = [&](const gui_input& input) {
     update_image_params(input, image, glparams);
     draw_image(glimage, glparams);
@@ -628,24 +632,23 @@ void show_gui_window(vec2i size, const string& title,
     draw_window(state);
     glfwSwapBuffers(window);
   });
-  glfwSetWindowSizeCallback(
-      window, [](GLFWwindow* window, int width, int height) {
-        auto& state = *(glwindow_state*)glfwGetWindowUserPointer(window);
-        glfwGetWindowSize(window, &state.input.window.x, &state.input.window.y);
-        if (state.widgets_width) state.input.window.x -= state.widgets_width;
-        glfwGetFramebufferSize(
-            window, &state.input.framebuffer.z, &state.input.framebuffer.w);
-        state.input.framebuffer.x = 0;
-        state.input.framebuffer.y = 0;
-        if (state.widgets_width) {
-          auto win_size = vec2i{0, 0};
-          glfwGetWindowSize(window, &win_size.x, &win_size.y);
-          auto offset = (int)(state.widgets_width *
-                              (float)state.input.framebuffer.z / win_size.x);
-          state.input.framebuffer.z -= offset;
-          if (state.widgets_left) state.input.framebuffer.x += offset;
-        }
-      });
+  glfwSetWindowSizeCallback(window, [](GLFWwindow* window, int, int) {
+    auto& state = *(glwindow_state*)glfwGetWindowUserPointer(window);
+    glfwGetWindowSize(window, &state.input.window.x, &state.input.window.y);
+    if (state.widgets_width) state.input.window.x -= state.widgets_width;
+    glfwGetFramebufferSize(
+        window, &state.input.framebuffer.z, &state.input.framebuffer.w);
+    state.input.framebuffer.x = 0;
+    state.input.framebuffer.y = 0;
+    if (state.widgets_width) {
+      auto win_size = vec2i{0, 0};
+      glfwGetWindowSize(window, &win_size.x, &win_size.y);
+      auto offset = (int)((float)state.widgets_width *
+                          (float)state.input.framebuffer.z / (float)win_size.x);
+      state.input.framebuffer.z -= offset;
+      if (state.widgets_left) state.input.framebuffer.x += offset;
+    }
+  });
 
   // init gl extensions
   if (!gladLoadGL(glfwGetProcAddress))
@@ -679,7 +682,7 @@ void show_gui_window(vec2i size, const string& title,
     glfwGetCursorPos(window, &mouse_posx, &mouse_posy);
     state.input.cursor = vec2f{(float)mouse_posx, (float)mouse_posy};
     if (state.widgets_width && state.widgets_left)
-      state.input.cursor.x -= state.widgets_width;
+      state.input.cursor.x -= (float)state.widgets_width;
     state.input.mouse = {
         glfwGetMouseButton(window, GLFW_MOUSE_BUTTON_LEFT) == GLFW_PRESS ? 1
                                                                          : 0,
@@ -710,8 +713,8 @@ void show_gui_window(vec2i size, const string& title,
     if (state.widgets_width) {
       auto win_size = vec2i{0, 0};
       glfwGetWindowSize(window, &win_size.x, &win_size.y);
-      auto offset = (int)(state.widgets_width *
-                          (float)state.input.framebuffer.z / win_size.x);
+      auto offset = (int)((float)state.widgets_width *
+                          (float)state.input.framebuffer.z / (float)win_size.x);
       state.input.framebuffer.z -= offset;
       if (state.widgets_left) state.input.framebuffer.x += offset;
     }
@@ -788,8 +791,8 @@ void continue_gui_line() { ImGui::SameLine(); }
 bool draw_gui_textinput(const char* lbl, string& value) {
   auto buffer = array<char, 4096>{};
   auto num    = 0;
-  for (auto c : value) buffer[num++] = c;
-  buffer[num] = 0;
+  for (auto c : value) buffer[(std::size_t)(num++)] = c;
+  buffer[(std::size_t)num] = 0;
   auto edited = ImGui::InputText(lbl, buffer.data(), buffer.size());
   if (edited) value = buffer.data();
   return edited;
@@ -956,7 +959,8 @@ bool draw_gui_coloredit(const char* lbl, vec4b& value) {
 
 bool draw_gui_combobox(const char* lbl, int& value,
     const vector<string>& labels, bool include_null) {
-  if (!ImGui::BeginCombo(lbl, value >= 0 ? labels.at(value).c_str() : "<none>"))
+  if (!ImGui::BeginCombo(
+          lbl, value >= 0 ? labels.at((std::size_t)value).c_str() : "<none>"))
     return false;
   auto old_val = value;
   if (include_null) {
@@ -967,7 +971,8 @@ bool draw_gui_combobox(const char* lbl, int& value,
   }
   for (auto i : range((int)labels.size())) {
     ImGui::PushID(i);
-    if (ImGui::Selectable(labels[i].c_str(), value == i)) value = i;
+    if (ImGui::Selectable(labels[(std::size_t)i].c_str(), value == i))
+      value = i;
     if (value == i) ImGui::SetItemDefaultFocus();
     ImGui::PopID();
   }
@@ -1022,7 +1027,7 @@ void draw_gui_progressbar(const char* lbl, float fraction) {
   ImGui::PushStyleColor(ImGuiCol_PlotHistogram, ImVec4(0.5, 0.5, 1, 0.25));
   ImGui::ProgressBar(fraction, ImVec2(0.0f, 0.0f));
   ImGui::SameLine(0.0f, ImGui::GetStyle().ItemInnerSpacing.x);
-  ImGui::Text(lbl, ImVec2(0.0f, 0.0f));
+  ImGui::TextUnformatted(lbl);
   ImGui::PopStyleColor(1);
 }
 
@@ -1032,7 +1037,7 @@ void draw_gui_progressbar(const char* lbl, int current, int total) {
   ImGui::ProgressBar(
       (float)current / (float)total, ImVec2(0.0f, 0.0f), overlay.c_str());
   ImGui::SameLine(0.0f, ImGui::GetStyle().ItemInnerSpacing.x);
-  ImGui::Text(lbl, ImVec2(0.0f, 0.0f));
+  ImGui::TextUnformatted(lbl);
   ImGui::PopStyleColor(1);
 }
 
@@ -1226,8 +1231,8 @@ struct glwidgets_param {
   }
 
   // type checking
-  void check_type(glwidgets_param_type type) const {
-    if (type != this->type) throw std::invalid_argument{"bad gui type"};
+  void check_type(glwidgets_param_type expected_type) const {
+    if (expected_type != type) throw std::invalid_argument{"bad gui type"};
   }
 
   // value
@@ -1448,8 +1453,8 @@ bool draw_gui_param(const string& name, glwidgets_param& param) {
 bool draw_gui_params(const string& name, glwidgets_params& params) {
   auto edited = false;
   if (draw_gui_header(name.c_str())) {
-    for (auto& [name, param] : params) {
-      auto pedited = draw_gui_param(name, param);
+    for (auto& [param_name, param] : params) {
+      auto pedited = draw_gui_param(param_name, param);
       edited       = edited || pedited;
     }
     end_gui_header();

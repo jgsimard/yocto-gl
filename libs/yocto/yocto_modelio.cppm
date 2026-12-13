@@ -863,7 +863,8 @@ export extern "C++" {
         return false;
       colors = vector<array<T, 4>>(colors3.size());
       for (auto i = 0; i < (int)colors.size(); i++)
-        colors[i] = {colors3[i][0], colors3[i][1], colors3[i][2], 1};
+        colors[(std::size_t)i] = {colors3[(std::size_t)i][0],
+            colors3[(std::size_t)i][1], colors3[(std::size_t)i][2], 1};
       return true;
     }
   }

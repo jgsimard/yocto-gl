@@ -66,9 +66,10 @@ static void make_unique_vertices(stl_shape& shape) {
   for (auto& triangle : shape.triangles) {
     for (auto& vertex_id : triangle) {
       auto [vertex_it, inserted] = vertex_map.try_emplace(
-          shape.positions[vertex_id], (int)unique_positions.size());
+          shape.positions[(std::size_t)vertex_id],
+          (int)unique_positions.size());
       if (inserted) {
-        unique_positions.push_back(shape.positions[vertex_id]);
+        unique_positions.push_back(shape.positions[(std::size_t)vertex_id]);
       }
       vertex_id = vertex_it->second;
     }
@@ -112,10 +113,10 @@ bool load_stl(const string& filename, stl_model& stl, string& error,
   // switch on type
   if (binary) {
     // Parse the buffer already read for format detection.
-    auto data_view = string_view{(const char*)data.data(), data.size()};
+    data_view = string_view{(const char*)data.data(), data.size()};
 
     // skip header
-    auto header = array<char, 80>{};
+    header = {};
     if (!read_value(data_view, header)) return read_error();
 
     // read shapes until the end
@@ -135,15 +136,18 @@ bool load_stl(const string& filename, stl_model& stl, string& error,
       // read all data
       for (auto triangle_id = 0; triangle_id < (int)ntriangles; triangle_id++) {
         // read triangle data
-        if (!read_value(data_view, shape.fnormals[triangle_id]))
+        if (!read_value(data_view, shape.fnormals[(std::size_t)triangle_id]))
           return read_error();
-        if (!read_value(data_view, shape.positions[triangle_id * 3 + 0]))
+        if (!read_value(
+                data_view, shape.positions[(std::size_t)(triangle_id * 3 + 0)]))
           return read_error();
-        if (!read_value(data_view, shape.positions[triangle_id * 3 + 1]))
+        if (!read_value(
+                data_view, shape.positions[(std::size_t)(triangle_id * 3 + 1)]))
           return read_error();
-        if (!read_value(data_view, shape.positions[triangle_id * 3 + 2]))
+        if (!read_value(
+                data_view, shape.positions[(std::size_t)(triangle_id * 3 + 2)]))
           return read_error();
-        shape.triangles[triangle_id] = {
+        shape.triangles[(std::size_t)triangle_id] = {
             triangle_id * 3 + 0, triangle_id * 3 + 1, triangle_id * 3 + 2};
         // read unused attrobute count
         auto attribute_count = (uint16_t)0;
@@ -158,7 +162,7 @@ bool load_stl(const string& filename, stl_model& stl, string& error,
     auto in_solid = false, in_facet = false, in_loop = false;
 
     // read all lines
-    auto data_view   = string_view{(const char*)data.data(), data.size()};
+    data_view        = string_view{(const char*)data.data(), data.size()};
     auto str         = string_view{};
     auto parse_error = [&filename, &error]() {
       error = "cannot parse " + filename;
@@ -251,16 +255,17 @@ bool save_stl(
       write_value(buffer, ntriangles);
       for (auto triangle_idx = 0; triangle_idx < (int)shape.triangles.size();
           triangle_idx++) {
-        auto& triangle = shape.triangles[triangle_idx];
+        auto& triangle = shape.triangles[(std::size_t)triangle_idx];
         auto  fnormal  = !shape.fnormals.empty()
-                             ? shape.fnormals[triangle_idx]
-                             : triangle_normal(shape.positions[triangle[0]],
-                                   shape.positions[triangle[1]],
-                                   shape.positions[triangle[2]]);
+                             ? shape.fnormals[(std::size_t)triangle_idx]
+                             : triangle_normal(
+                                 shape.positions[(std::size_t)triangle[0]],
+                                 shape.positions[(std::size_t)triangle[1]],
+                                 shape.positions[(std::size_t)triangle[2]]);
         write_value(buffer, fnormal);
-        write_value(buffer, shape.positions[triangle[0]]);
-        write_value(buffer, shape.positions[triangle[1]]);
-        write_value(buffer, shape.positions[triangle[2]]);
+        write_value(buffer, shape.positions[(std::size_t)triangle[0]]);
+        write_value(buffer, shape.positions[(std::size_t)triangle[1]]);
+        write_value(buffer, shape.positions[(std::size_t)triangle[2]]);
         auto attribute_count = (uint16_t)0;
         write_value(buffer, attribute_count);
       }
@@ -276,17 +281,21 @@ bool save_stl(
       format_values(buffer, "solid \n");
       for (auto triangle_idx = 0; triangle_idx < (int)shape.triangles.size();
           triangle_idx++) {
-        auto& triangle = shape.triangles[triangle_idx];
+        auto& triangle = shape.triangles[(std::size_t)triangle_idx];
         auto  fnormal  = !shape.fnormals.empty()
-                             ? shape.fnormals[triangle_idx]
-                             : triangle_normal(shape.positions[triangle[0]],
-                                   shape.positions[triangle[1]],
-                                   shape.positions[triangle[2]]);
+                             ? shape.fnormals[(std::size_t)triangle_idx]
+                             : triangle_normal(
+                                 shape.positions[(std::size_t)triangle[0]],
+                                 shape.positions[(std::size_t)triangle[1]],
+                                 shape.positions[(std::size_t)triangle[2]]);
         format_values(buffer, "facet normal {}\n", fnormal);
         format_values(buffer, "outer loop\n");
-        format_values(buffer, "vertex {}\n", shape.positions[triangle[0]]);
-        format_values(buffer, "vertex {}\n", shape.positions[triangle[1]]);
-        format_values(buffer, "vertex {}\n", shape.positions[triangle[2]]);
+        format_values(
+            buffer, "vertex {}\n", shape.positions[(std::size_t)triangle[0]]);
+        format_values(
+            buffer, "vertex {}\n", shape.positions[(std::size_t)triangle[1]]);
+        format_values(
+            buffer, "vertex {}\n", shape.positions[(std::size_t)triangle[2]]);
         format_values(buffer, "endloop\n");
         format_values(buffer, "endfacet\n");
       }
@@ -306,7 +315,7 @@ bool get_triangles(const stl_model& stl, int shape_id,
     vector<array<int, 3>>& triangles, vector<array<float, 3>>& positions,
     vector<array<float, 3>>& fnormals) {
   if (shape_id < 0 || shape_id >= (int)stl.shapes.size()) return false;
-  auto& shape = stl.shapes.at(shape_id);
+  auto& shape = stl.shapes.at((std::size_t)shape_id);
   triangles   = shape.triangles;
   positions   = shape.positions;
   fnormals    = shape.fnormals;

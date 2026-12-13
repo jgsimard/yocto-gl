@@ -465,17 +465,25 @@ export extern "C++" {
     auto skinned_normals   = vector<vec3f>{positions.size()};
     for (auto i : range(positions.size())) {
       skinned_positions[i] =
-          transform_point(xforms[joints[i].x], positions[i]) * weights[i].x +
-          transform_point(xforms[joints[i].y], positions[i]) * weights[i].y +
-          transform_point(xforms[joints[i].z], positions[i]) * weights[i].z +
-          transform_point(xforms[joints[i].w], positions[i]) * weights[i].w;
+          transform_point(xforms[(std::size_t)joints[i].x], positions[i]) *
+              weights[i].x +
+          transform_point(xforms[(std::size_t)joints[i].y], positions[i]) *
+              weights[i].y +
+          transform_point(xforms[(std::size_t)joints[i].z], positions[i]) *
+              weights[i].z +
+          transform_point(xforms[(std::size_t)joints[i].w], positions[i]) *
+              weights[i].w;
     }
     for (auto i : range(normals.size())) {
       skinned_normals[i] = normalize(
-          transform_direction(xforms[joints[i].x], normals[i]) * weights[i].x +
-          transform_direction(xforms[joints[i].y], normals[i]) * weights[i].y +
-          transform_direction(xforms[joints[i].z], normals[i]) * weights[i].z +
-          transform_direction(xforms[joints[i].w], normals[i]) * weights[i].w);
+          transform_direction(xforms[(std::size_t)joints[i].x], normals[i]) *
+              weights[i].x +
+          transform_direction(xforms[(std::size_t)joints[i].y], normals[i]) *
+              weights[i].y +
+          transform_direction(xforms[(std::size_t)joints[i].z], normals[i]) *
+              weights[i].z +
+          transform_direction(xforms[(std::size_t)joints[i].w], normals[i]) *
+              weights[i].w);
     }
     return {skinned_positions, skinned_normals};
   }
@@ -491,17 +499,25 @@ export extern "C++" {
     }
     for (auto i : range(positions.size())) {
       skinned_positions[i] =
-          transform_point(xforms[joints[i].x], positions[i]) * weights[i].x +
-          transform_point(xforms[joints[i].y], positions[i]) * weights[i].y +
-          transform_point(xforms[joints[i].z], positions[i]) * weights[i].z +
-          transform_point(xforms[joints[i].w], positions[i]) * weights[i].w;
+          transform_point(xforms[(std::size_t)joints[i].x], positions[i]) *
+              weights[i].x +
+          transform_point(xforms[(std::size_t)joints[i].y], positions[i]) *
+              weights[i].y +
+          transform_point(xforms[(std::size_t)joints[i].z], positions[i]) *
+              weights[i].z +
+          transform_point(xforms[(std::size_t)joints[i].w], positions[i]) *
+              weights[i].w;
     }
     for (auto i : range(normals.size())) {
       skinned_normals[i] = normalize(
-          transform_direction(xforms[joints[i].x], normals[i]) * weights[i].x +
-          transform_direction(xforms[joints[i].y], normals[i]) * weights[i].y +
-          transform_direction(xforms[joints[i].z], normals[i]) * weights[i].z +
-          transform_direction(xforms[joints[i].w], normals[i]) * weights[i].w);
+          transform_direction(xforms[(std::size_t)joints[i].x], normals[i]) *
+              weights[i].x +
+          transform_direction(xforms[(std::size_t)joints[i].y], normals[i]) *
+              weights[i].y +
+          transform_direction(xforms[(std::size_t)joints[i].z], normals[i]) *
+              weights[i].z +
+          transform_direction(xforms[(std::size_t)joints[i].w], normals[i]) *
+              weights[i].w);
     }
   }
 
@@ -513,10 +529,11 @@ export extern "C++" {
     auto skinned_positions = vector<vec3f>{positions.size()};
     auto skinned_normals   = vector<vec3f>{positions.size()};
     for (auto i : range(positions.size())) {
-      auto dualquat        = normalize(xforms[joints[i].x] * weights[i].x +
-                                       xforms[joints[i].y] * weights[i].y +
-                                       xforms[joints[i].z] * weights[i].z +
-                                       xforms[joints[i].w] * weights[i].w);
+      auto dualquat = normalize(
+          xforms[(std::size_t)joints[i].x] * weights[i].x +
+          xforms[(std::size_t)joints[i].y] * weights[i].y +
+          xforms[(std::size_t)joints[i].z] * weights[i].z +
+          xforms[(std::size_t)joints[i].w] * weights[i].w);
       skinned_positions[i] = transform_point(dualquat, positions[i]);
       if (!normals.empty())
         skinned_normals[i] = transform_direction(dualquat, normals[i]);
@@ -534,10 +551,11 @@ export extern "C++" {
       throw std::out_of_range("arrays should be the same size");
     }
     for (auto i : range(positions.size())) {
-      auto dualquat        = normalize(xforms[joints[i].x] * weights[i].x +
-                                       xforms[joints[i].y] * weights[i].y +
-                                       xforms[joints[i].z] * weights[i].z +
-                                       xforms[joints[i].w] * weights[i].w);
+      auto dualquat = normalize(
+          xforms[(std::size_t)joints[i].x] * weights[i].x +
+          xforms[(std::size_t)joints[i].y] * weights[i].y +
+          xforms[(std::size_t)joints[i].z] * weights[i].z +
+          xforms[(std::size_t)joints[i].w] * weights[i].w);
       skinned_positions[i] = transform_point(dualquat, positions[i]);
       if (!normals.empty())
         skinned_normals[i] = transform_direction(dualquat, normals[i]);
@@ -552,10 +570,10 @@ export extern "C++" {
     auto skinned_positions = vector<vec3f>{positions.size()};
     auto skinned_normals   = vector<vec3f>{positions.size()};
     for (auto i : range(positions.size())) {
-      auto xform = xforms[joints[i].x] * weights[i].x +
-                   xforms[joints[i].y] * weights[i].y +
-                   xforms[joints[i].z] * weights[i].z +
-                   xforms[joints[i].w] * weights[i].w;
+      auto xform = xforms[(std::size_t)joints[i].x] * weights[i].x +
+                   xforms[(std::size_t)joints[i].y] * weights[i].y +
+                   xforms[(std::size_t)joints[i].z] * weights[i].z +
+                   xforms[(std::size_t)joints[i].w] * weights[i].w;
       skinned_positions[i] = transform_point(xform, positions[i]);
       skinned_normals[i]   = normalize(transform_direction(xform, normals[i]));
     }
@@ -572,10 +590,10 @@ export extern "C++" {
       throw std::out_of_range("arrays should be the same size");
     }
     for (auto i : range(positions.size())) {
-      auto xform = xforms[joints[i].x] * weights[i].x +
-                   xforms[joints[i].y] * weights[i].y +
-                   xforms[joints[i].z] * weights[i].z +
-                   xforms[joints[i].w] * weights[i].w;
+      auto xform = xforms[(std::size_t)joints[i].x] * weights[i].x +
+                   xforms[(std::size_t)joints[i].y] * weights[i].y +
+                   xforms[(std::size_t)joints[i].z] * weights[i].z +
+                   xforms[(std::size_t)joints[i].w] * weights[i].w;
       skinned_positions[i] = transform_point(xform, positions[i]);
       skinned_normals[i]   = normalize(transform_direction(xform, normals[i]));
     }
@@ -614,8 +632,9 @@ export extern "C++" {
     if (time >= times.back()) return vals.back();
     time     = clamp(time, times.front(), times.back() - 0.001f);
     auto idx = keyframe_index(times, time);
-    auto t   = (time - times.at(idx - 1)) / (times.at(idx) - times.at(idx - 1));
-    return slerp(vals.at(idx - 1), vals.at(idx), t);
+    auto t   = (time - times.at((std::size_t)(idx - 1))) /
+             (times.at((std::size_t)idx) - times.at((std::size_t)(idx - 1)));
+    return slerp(vals.at((std::size_t)(idx - 1)), vals.at((std::size_t)idx), t);
   }
 
   // Evaluates a keyframed value using linear interpolation.
@@ -626,7 +645,8 @@ export extern "C++" {
     if (time >= times.back()) return vals.back();
     time     = clamp(time, times.front(), times.back() - 0.001f);
     auto idx = keyframe_index(times, time);
-    auto t   = (time - times.at(idx - 1)) / (times.at(idx) - times.at(idx - 1));
+    auto t   = (time - times.at((std::size_t)(idx - 1))) /
+             (times.at((std::size_t)idx) - times.at((std::size_t)(idx - 1)));
     return vals.at(idx - 1) * (1 - t) + vals.at(idx) * t;
   }
 
@@ -638,7 +658,8 @@ export extern "C++" {
     if (time >= times.back()) return vals.back();
     time     = clamp(time, times.front(), times.back() - 0.001f);
     auto idx = keyframe_index(times, time);
-    auto t   = (time - times.at(idx - 1)) / (times.at(idx) - times.at(idx - 1));
+    auto t   = (time - times.at((std::size_t)(idx - 1))) /
+             (times.at((std::size_t)idx) - times.at((std::size_t)(idx - 1)));
     return interpolate_bezier(
         vals.at(idx - 3), vals.at(idx - 2), vals.at(idx - 1), vals.at(idx), t);
   }

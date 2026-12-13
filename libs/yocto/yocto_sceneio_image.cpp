@@ -103,12 +103,18 @@ struct exr_file {
 };
 struct exr_decoder {
   exr_const_context_t   context;
-  exr_decode_pipeline_t pipeline = EXR_DECODE_PIPELINE_INITIALIZER;
+  exr_decode_pipeline_t pipeline = {};
+  explicit exr_decoder(exr_const_context_t ctx) : context{ctx} {
+    pipeline.pipe_size = sizeof(pipeline);
+  }
   ~exr_decoder() { exr_decoding_destroy(context, &pipeline); }
 };
 struct exr_encoder {
   exr_const_context_t   context;
-  exr_encode_pipeline_t pipeline = EXR_ENCODE_PIPELINE_INITIALIZER;
+  exr_encode_pipeline_t pipeline = {};
+  explicit exr_encoder(exr_const_context_t ctx) : context{ctx} {
+    pipeline.pipe_size = sizeof(pipeline);
+  }
   ~exr_encoder() { exr_encoding_destroy(context, &pipeline); }
 };
 
@@ -160,10 +166,11 @@ static image<vec4f> load_exr_image(const string& filename) {
       channel.user_bytes_per_element = sizeof(float);
       channel.user_data_type         = EXR_PIXEL_FLOAT;
       channel.user_pixel_stride      = sizeof(vec4f);
-      channel.user_line_stride       = (int)width * sizeof(vec4f);
+      channel.user_line_stride =
+          (std::int32_t)((unsigned long)((int)width) * sizeof(vec4f));
       channel.decode_to_ptr =
-          (uint8_t*)(pixels.data() + (size_t)y * width + x) +
-          offset * sizeof(float);
+          (uint8_t*)(pixels.data() + (size_t)y * (std::size_t)width + x) +
+          (unsigned long)offset * sizeof(float);
     }
     if (!grayscale && rgb != 7)
       throw io_error{"missing EXR RGB channels " + filename};
@@ -242,10 +249,11 @@ static void save_exr_image(const string& filename, const image<vec4f>& pixels) {
         channel.user_bytes_per_element = sizeof(float);
         channel.user_data_type         = EXR_PIXEL_FLOAT;
         channel.user_pixel_stride      = sizeof(vec4f);
-        channel.user_line_stride       = width * sizeof(vec4f);
+        channel.user_line_stride =
+            (std::int32_t)((unsigned long)width * sizeof(vec4f));
         channel.encode_from_ptr =
-            (const uint8_t*)(pixels.data() + (size_t)y * width) +
-            offset * sizeof(float);
+            (const uint8_t*)(pixels.data() + (size_t)y * (std::size_t)width) +
+            (unsigned long)offset * sizeof(float);
       }
       if (!initialized) {
         check(exr_encoding_choose_default_routines(

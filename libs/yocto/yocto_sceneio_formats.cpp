@@ -218,7 +218,7 @@ void save_obj_scene(
 
   // convert objects
   for (auto& instance : scene.instances) {
-    auto& shape     = scene.shapes[instance.shape];
+    auto& shape     = scene.shapes[(std::size_t)instance.shape];
     auto  positions = shape.positions, normals = shape.normals;
     for (auto& p : positions) p = transform_point(instance.frame, p);
     for (auto& n : normals) n = transform_normal(instance.frame, n);
@@ -377,14 +377,15 @@ scene_data load_pbrt_scene(const string& filename, bool noparallel) {
   try {
     // load shapes
     parallel_foreach(scene.shapes, noparallel, [&](auto& shape) {
-      auto& path = shapes_paths[&shape - &scene.shapes.front()];
+      auto& path = shapes_paths[(std::size_t)(&shape - &scene.shapes.front())];
       if (path.empty()) return;
       shape = load_shape(path_join(dirname, path));
     });
     // load textures
     parallel_foreach(scene.textures, noparallel, [&](auto& texture) {
-      auto& path = texture_paths[&texture - &scene.textures.front()];
-      texture    = load_texture(path_join(dirname, path));
+      auto& path =
+          texture_paths[(std::size_t)(&texture - &scene.textures.front())];
+      texture = load_texture(path_join(dirname, path));
     });
   } catch (std::exception& except) {
     throw io_error(
@@ -492,7 +493,7 @@ void save_pbrt_scene(
 namespace yocto::sceneio_detail {
 
 // load mitsuba scenes
-scene_data load_mitsuba_scene(const string& filename, bool noparallel) {
+scene_data load_mitsuba_scene(const string& filename) {
   // not implemented
   throw io_error(
       "cannot load " + filename + " since format is not supported for reading");
@@ -670,7 +671,7 @@ void save_mitsuba_scene(
   // environments
   for (auto& environment : scene.environments) {
     if (environment.emission_tex != invalidid) {
-      auto& texture = scene.textures.at(environment.emission_tex);
+      auto& texture = scene.textures.at((std::size_t)environment.emission_tex);
       xml_begin(xml, indent, "emitter", "type", "envmap");
       xml_property(xml, indent, "scale", mean(environment.emission));
       xml_property(xml, indent, "filename",
@@ -783,8 +784,8 @@ void save_mitsuba_scene(
 
   // flattened instances
   for (auto& instance : scene.instances) {
-    auto& shape    = scene.shapes[instance.shape];
-    auto& material = scene.materials[instance.material];
+    auto& shape    = scene.shapes[(std::size_t)instance.shape];
+    auto& material = scene.materials[(std::size_t)instance.material];
     xml_begin(xml, indent, "shape", "type", "ply");
     xml_property(xml, indent, "filename",
         "shapes/" + get_shape_name(scene, shape) + ".ply");

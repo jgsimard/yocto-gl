@@ -301,7 +301,7 @@ export extern "C++" {
   vec3f eval_normalmap(const scene_data& scene, const instance_data& instance,
       int element, vec2f uv);
   vec3f eval_shading_position(const scene_data& scene,
-      const instance_data& instance, int element, vec2f uv, vec3f outgoing);
+      const instance_data& instance, int element, vec2f uv);
   vec3f eval_shading_normal(const scene_data& scene,
       const instance_data& instance, int element, vec2f uv, vec3f outgoing);
   vec4f eval_color(const scene_data& scene, const instance_data& instance,

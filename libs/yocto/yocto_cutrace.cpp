@@ -961,7 +961,7 @@ void reset_cutrace_state(cutrace_context& context, cutrace_state& state,
 // Init trace lights
 cutrace_lights make_cutrace_lights(cutrace_context& context,
     const scene_data& scene, const trace_params& params) {
-  auto lights    = make_trace_lights(scene, (const trace_params&)params);
+  auto lights    = make_trace_lights(scene);
   auto culights_ = vector<cutrace_light>{};
   for (auto& light : lights.lights) {
     auto& culight        = culights_.emplace_back();

@@ -118,14 +118,14 @@ template <typename T>
     skip_whitespace(str);
     auto result = std::from_chars(str.data(), str.data() + str.size(), value);
     if (result.ptr == str.data()) return false;
-    str.remove_prefix(result.ptr - str.data());
+    str.remove_prefix((std::size_t)(result.ptr - str.data()));
     return true;
   }
 }
 template <typename T, size_t N>
 [[nodiscard]] static bool parse_value(string_view& str, array<T, N>& value) {
-  for (auto i = 0; i < N; i++)
-    if (!parse_value(str, value[i])) return false;
+  for (auto i = std::size_t{0}; i < N; i++)
+    if (!parse_value(str, value[(std::size_t)i])) return false;
   return true;
 }
 
@@ -187,7 +187,8 @@ static bool get_pbrt_value(
     if (pbrt.vector1f.empty() || (pbrt.vector1f.size() % 2) != 0) return false;
     val = vector<array<float, 2>>(pbrt.vector1f.size() / 2);
     for (auto i = 0; i < (int)val.size(); i++)
-      val[i] = {pbrt.vector1f[i * 2 + 0], pbrt.vector1f[i * 2 + 1]};
+      val[(std::size_t)i] = {pbrt.vector1f[(std::size_t)(i * 2 + 0)],
+          pbrt.vector1f[(std::size_t)(i * 2 + 1)]};
     return true;
   } else {
     return false;
@@ -207,8 +208,9 @@ static bool get_pbrt_value(
     if (pbrt.vector1f.empty() || (pbrt.vector1f.size() % 3) != 0) return false;
     val = vector<array<float, 3>>(pbrt.vector1f.size() / 3);
     for (auto i = 0; i < (int)val.size(); i++)
-      val[i] = {pbrt.vector1f[i * 3 + 0], pbrt.vector1f[i * 3 + 1],
-          pbrt.vector1f[i * 3 + 2]};
+      val[(std::size_t)i] = {pbrt.vector1f[(std::size_t)(i * 3 + 0)],
+          pbrt.vector1f[(std::size_t)(i * 3 + 1)],
+          pbrt.vector1f[(std::size_t)(i * 3 + 2)]};
     return true;
   } else {
     return false;
@@ -220,8 +222,9 @@ static bool get_pbrt_value(const pbrt_value& pbrt, vector<array<int, 3>>& val) {
     if (pbrt.vector1i.empty() || (pbrt.vector1i.size() % 3) != 0) return false;
     val = vector<array<int, 3>>(pbrt.vector1i.size() / 3);
     for (auto i = 0; i < (int)val.size(); i++)
-      val[i] = {pbrt.vector1i[i * 3 + 0], pbrt.vector1i[i * 3 + 1],
-          pbrt.vector1i[i * 3 + 2]};
+      val[(std::size_t)i] = {pbrt.vector1i[(std::size_t)(i * 3 + 0)],
+          pbrt.vector1i[(std::size_t)(i * 3 + 1)],
+          pbrt.vector1i[(std::size_t)(i * 3 + 2)]};
     return true;
   } else {
     return false;
@@ -772,8 +775,8 @@ struct pbrt_medium {
 };
 
 // convert pbrt films
-[[nodiscard]] static bool convert_film(pbrt_film& film,
-    const pbrt_command& command, const string& filename, bool verbose = false) {
+[[nodiscard]] static bool convert_film(
+    pbrt_film& film, const pbrt_command& command) {
   if (command.type == "image") {
     film.resolution = {512, 512};
     get_pbrt_value(command.values, "xresolution", film.resolution[0]);
@@ -794,8 +797,7 @@ struct pbrt_medium {
 
 // convert pbrt elements
 [[nodiscard]] static bool convert_camera(pbrt_camera& pcamera,
-    const pbrt_command& command, const array<int, 2>& resolution,
-    const string& filename, bool verbose = false) {
+    const pbrt_command& command, const array<int, 2>& resolution) {
   auto cframe        = inverse(command.frame);
   cframe[2]          = neg(cframe[2]);
   auto cfrend        = inverse(command.frend);
@@ -843,8 +845,7 @@ struct pbrt_medium {
 // convert pbrt textures
 [[nodiscard]] static bool convert_texture(pbrt_texture& ptexture,
     const pbrt_command&                                 command,
-    unordered_map<string, pbrt_texture>& texture_map, const string& filename,
-    bool verbose = false) {
+    unordered_map<string, pbrt_texture>&                texture_map) {
   auto make_filename = [&texture_map](const string& name) {
     if (name.empty()) return ""s;
     auto pos = texture_map.find(name);
@@ -921,7 +922,7 @@ struct pbrt_medium {
     const pbrt_command& command, unordered_map<string, int>& texture_map,
     const unordered_map<string, pbrt_material>& named_materials,
     const unordered_map<string, pbrt_texture>&  named_textures,
-    const string& filename, bool verbose = false) {
+    bool                                        verbose = false) {
   // helpers
   auto get_texture_id = [&texture_map](const string& path) {
     if (path.empty()) return -1;
@@ -1280,22 +1281,27 @@ static void make_shape(vector<array<int, 3>>& triangles,
   auto vid = [steps](int i, int j) { return j * (steps[0] + 1) + i; };
   auto tid = [steps](
                  int i, int j, int c) { return (j * steps[0] + i) * 2 + c; };
-  positions = vector<array<float, 3>>((steps[0] + 1) * (steps[1] + 1));
-  normals   = vector<array<float, 3>>((steps[0] + 1) * (steps[1] + 1));
-  texcoords = vector<array<float, 2>>((steps[0] + 1) * (steps[1] + 1));
+  positions = vector<array<float, 3>>(
+      (std::size_t)((steps[0] + 1) * (steps[1] + 1)));
+  normals = vector<array<float, 3>>(
+      (std::size_t)((steps[0] + 1) * (steps[1] + 1)));
+  texcoords = vector<array<float, 2>>(
+      (std::size_t)((steps[0] + 1) * (steps[1] + 1)));
   for (auto j = 0; j < steps[1] + 1; j++) {
     for (auto i = 0; i < steps[0] + 1; i++) {
       auto uv = array<float, 2>{i / (float)steps[0], j / (float)steps[1]};
-      positions[vid(i, j)] = position_func(uv);
-      normals[vid(i, j)]   = normal_func(uv);
-      texcoords[vid(i, j)] = uv;
+      positions[(std::size_t)vid(i, j)] = position_func(uv);
+      normals[(std::size_t)vid(i, j)]   = normal_func(uv);
+      texcoords[(std::size_t)vid(i, j)] = uv;
     }
   }
-  triangles = vector<array<int, 3>>(steps[0] * steps[1] * 2);
+  triangles = vector<array<int, 3>>((std::size_t)(steps[0] * steps[1] * 2));
   for (auto j = 0; j < steps[1]; j++) {
     for (auto i = 0; i < steps[0]; i++) {
-      triangles[tid(i, j, 0)] = {vid(i, j), vid(i + 1, j), vid(i + 1, j + 1)};
-      triangles[tid(i, j, 1)] = {vid(i, j), vid(i + 1, j + 1), vid(i, j + 1)};
+      triangles[(std::size_t)tid(i, j, 0)] = {
+          vid(i, j), vid(i + 1, j), vid(i + 1, j + 1)};
+      triangles[(std::size_t)tid(i, j, 1)] = {
+          vid(i, j), vid(i + 1, j + 1), vid(i, j + 1)};
     }
   }
 }
@@ -1331,7 +1337,7 @@ static void make_disk(vector<array<int, 3>>& triangles,
         return array<float, 3>{
             radius * (1 - uv[1]) * cos(a), radius * (1 - uv[1]) * sin(a), 0};
       },
-      [](const array<float, 2>& uv) { return array<float, 3>{0, 0, 1}; });
+      [](const array<float, 2>&) { return array<float, 3>{0, 0, 1}; });
 }
 static void make_quad(vector<array<int, 3>>& triangles,
     vector<array<float, 3>>& positions, vector<array<float, 3>>& normals,
@@ -1343,15 +1349,14 @@ static void make_quad(vector<array<int, 3>>& triangles,
         return array<float, 3>{
             (uv[0] - 0.5f) * radius, (uv[1] - 0.5f) * radius, 0};
       },
-      [](const array<float, 2>& uv) { return array<float, 3>{0, 0, 1}; });
+      [](const array<float, 2>&) { return array<float, 3>{0, 0, 1}; });
 }
 
 // Convert pbrt shapes
 [[nodiscard]] static bool convert_shape(pbrt_shape& pshape,
     const pbrt_command& command, string& alphamap,
     const unordered_map<string, pbrt_texture>& named_textures,
-    const string& ply_dirname, bool ply_meshes, const string& filename,
-    bool verbose = false) {
+    const string& ply_dirname, bool ply_meshes) {
   // helpers
   auto get_alpha = [&](const vector<pbrt_value>& values, const string& name,
                        string& filename) -> bool {
@@ -1416,8 +1421,8 @@ static void make_quad(vector<array<int, 3>>& triangles,
 }
 
 // Convert pbrt arealights
-[[nodiscard]] static bool convert_arealight(pbrt_arealight& parealight,
-    const pbrt_command& command, const string& filename, bool verbose = false) {
+[[nodiscard]] static bool convert_arealight(
+    pbrt_arealight& parealight, const pbrt_command& command) {
   parealight.name = command.name;
   if (command.type == "diffuse") {
     auto l = array<float, 3>{1, 1, 1}, scale = array<float, 3>{1, 1, 1};
@@ -1431,8 +1436,8 @@ static void make_quad(vector<array<int, 3>>& triangles,
 }
 
 // Convert pbrt lights
-[[nodiscard]] static bool convert_light(pbrt_light& plight,
-    const pbrt_command& command, const string& filename, bool verbose = false) {
+[[nodiscard]] static bool convert_light(
+    pbrt_light& plight, const pbrt_command& command) {
   plight.frame = flatten(command.frame);
   plight.frend = flatten(command.frend);
   if (command.type == "distant") {
@@ -1482,8 +1487,7 @@ static void make_quad(vector<array<int, 3>>& triangles,
 }
 
 [[nodiscard]] static bool convert_environment(pbrt_environment& penvironment,
-    const pbrt_command& command, unordered_map<string, int>& texture_map,
-    const string& filename, bool verbose = false) {
+    const pbrt_command& command, unordered_map<string, int>& texture_map) {
   penvironment.frame = flatten(command.frame);
   penvironment.frend = flatten(command.frend);
   penvironment.frame = flatten(mul(unflatten(penvironment.frame),
@@ -1616,9 +1620,9 @@ static bool load_pbrt(const string& filename, pbrt_model& pbrt, string& error,
         return parse_error();
       auto& named_object = named_objects.at(object);
       for (auto& shape_id : named_object) {
-        pbrt.shapes[shape_id].instances.push_back(
+        pbrt.shapes[(std::size_t)shape_id].instances.push_back(
             flatten(ctx.stack.back().transform_start));
-        pbrt.shapes[shape_id].instaends.push_back(
+        pbrt.shapes[(std::size_t)shape_id].instaends.push_back(
             flatten(ctx.stack.back().transform_end));
       }
     } else if (cmd == "ActiveTransform") {
@@ -1698,7 +1702,7 @@ static bool load_pbrt(const string& filename, pbrt_model& pbrt, string& error,
       if (!parse_param(str, command.type)) return parse_error();
       if (!parse_params(str, command.values)) return parse_error();
       auto film = pbrt_film{};
-      if (!convert_film(film, command, filename)) return parse_error();
+      if (!convert_film(film, command)) return parse_error();
       ctx.film_resolution = film.resolution;
     } else if (cmd == "Accelerator") {
       auto command = pbrt_command{};
@@ -1711,7 +1715,7 @@ static bool load_pbrt(const string& filename, pbrt_model& pbrt, string& error,
       command.frame = ctx.stack.back().transform_start;
       command.frend = ctx.stack.back().transform_end;
       auto& camera  = pbrt.cameras.emplace_back();
-      if (!convert_camera(camera, command, ctx.film_resolution, filename))
+      if (!convert_camera(camera, command, ctx.film_resolution))
         return parse_error();
     } else if (cmd == "Texture") {
       auto command  = pbrt_command{};
@@ -1722,7 +1726,7 @@ static bool load_pbrt(const string& filename, pbrt_model& pbrt, string& error,
       if (!parse_param(str, command.type)) return parse_error();
       if (!parse_params(str, command.values)) return parse_error();
       if (!convert_texture(
-              named_textures[command.name], command, named_textures, filename))
+              named_textures[command.name], command, named_textures))
         return parse_error();
     } else if (cmd == "Material") {
       static auto material_id = 0;
@@ -1735,7 +1739,7 @@ static bool load_pbrt(const string& filename, pbrt_model& pbrt, string& error,
       } else {
         ctx.stack.back().material = {};
         if (!convert_material(ctx.stack.back().material, command, texture_map,
-                named_materials, named_textures, filename))
+                named_materials, named_textures))
           return parse_error();
       }
     } else if (cmd == "MakeNamedMaterial") {
@@ -1746,7 +1750,7 @@ static bool load_pbrt(const string& filename, pbrt_model& pbrt, string& error,
       for (auto& value : command.values)
         if (value.name == "type") command.type = value.value1s;
       if (!convert_material(named_materials[command.name], command, texture_map,
-              named_materials, named_textures, filename))
+              named_materials, named_textures))
         return parse_error();
     } else if (cmd == "NamedMaterial") {
       auto name = ""s;
@@ -1763,7 +1767,7 @@ static bool load_pbrt(const string& filename, pbrt_model& pbrt, string& error,
       auto& shape    = pbrt.shapes.emplace_back();
       auto  alphamap = ""s;
       if (!convert_shape(shape, command, alphamap, named_textures, ply_dirname,
-              ply_meshes, filename))
+              ply_meshes))
         return parse_error();
       auto matkey = "?!!!?" + ctx.stack.back().material.name + "?!!!?" +
                     ctx.stack.back().arealight.name + "?!!!?" + alphamap;
@@ -1788,7 +1792,7 @@ static bool load_pbrt(const string& filename, pbrt_model& pbrt, string& error,
       if (!parse_params(str, command.values)) return parse_error();
       command.frame = ctx.stack.back().transform_start;
       command.frend = ctx.stack.back().transform_end;
-      if (!convert_arealight(ctx.stack.back().arealight, command, filename))
+      if (!convert_arealight(ctx.stack.back().arealight, command))
         return parse_error();
     } else if (cmd == "LightSource") {
       auto command = pbrt_command{};
@@ -1798,11 +1802,11 @@ static bool load_pbrt(const string& filename, pbrt_model& pbrt, string& error,
       command.frend = ctx.stack.back().transform_end;
       if (command.type == "infinite") {
         auto& environment = pbrt.environments.emplace_back();
-        if (!convert_environment(environment, command, texture_map, filename))
+        if (!convert_environment(environment, command, texture_map))
           return parse_error();
       } else {
         auto& light = pbrt.lights.emplace_back();
-        if (!convert_light(light, command, filename)) return parse_error();
+        if (!convert_light(light, command)) return parse_error();
       }
     } else if (cmd == "MakeNamedMedium") {
       auto command = pbrt_command{};
@@ -1857,7 +1861,7 @@ bool load_pbrt(
     return false;
   pbrt.textures = vector<pbrt_texture>(texture_map.size());
   for (auto& [path, texture_id] : texture_map) {
-    pbrt.textures[texture_id].filename = path;
+    pbrt.textures[(std::size_t)texture_id].filename = path;
   }
   return true;
 }

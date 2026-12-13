@@ -549,7 +549,7 @@ static vec3f eval_normalmap(const scene_data& scene,
 
 // Eval shading position
 static vec3f eval_shading_position(const scene_data& scene,
-    const instance_data& instance, int element, vec2f uv, vec3f outgoing) {
+    const instance_data& instance, int element, vec2f uv) {
   auto& shape = scene.shapes[instance.shape];
   if (!shape.triangles.empty()) {
     return eval_position(scene, instance, element, uv);
@@ -805,10 +805,10 @@ namespace yocto {
   return eval_element_normal(
       scene, scene.instances[intersection.instance], intersection.element);
 }
-[[maybe_unused]] static vec3f eval_shading_position(const scene_data& scene,
-    const scene_intersection& intersection, vec3f outgoing) {
+[[maybe_unused]] static vec3f eval_shading_position(
+    const scene_data& scene, const scene_intersection& intersection) {
   return eval_shading_position(scene, scene.instances[intersection.instance],
-      intersection.element, intersection.uv, outgoing);
+      intersection.element, intersection.uv);
 }
 [[maybe_unused]] static vec3f eval_shading_normal(const scene_data& scene,
     const scene_intersection& intersection, vec3f outgoing) {
@@ -860,11 +860,11 @@ static vec3f eval_bsdfcos(const material_point& material, vec3f normal,
     return eval_transparent(material.color, material.ior, material.roughness,
         normal, outgoing, incoming);
   } else if (material.type == material_type::refractive) {
-    return eval_refractive(material.color, material.ior, material.roughness,
-        normal, outgoing, incoming);
+    return eval_refractive(
+        material.ior, material.roughness, normal, outgoing, incoming);
   } else if (material.type == material_type::subsurface) {
-    return eval_refractive(material.color, material.ior, material.roughness,
-        normal, outgoing, incoming);
+    return eval_refractive(
+        material.ior, material.roughness, normal, outgoing, incoming);
   } else if (material.type == material_type::gltfpbr) {
     return eval_gltfpbr(material.color, material.ior, material.roughness,
         material.metallic, normal, outgoing, incoming);
@@ -883,10 +883,9 @@ static vec3f eval_delta(const material_point& material, vec3f normal,
     return eval_transparent(
         material.color, material.ior, normal, outgoing, incoming);
   } else if (material.type == material_type::refractive) {
-    return eval_refractive(
-        material.color, material.ior, normal, outgoing, incoming);
+    return eval_refractive(material.ior, normal, outgoing, incoming);
   } else if (material.type == material_type::volumetric) {
-    return eval_passthrough(material.color, normal, outgoing, incoming);
+    return eval_passthrough(normal, outgoing, incoming);
   } else {
     return {0, 0, 0};
   }
@@ -898,22 +897,21 @@ static vec3f sample_bsdfcos(const material_point& material, vec3f normal,
   if (material.roughness == 0) return {0, 0, 0};
 
   if (material.type == material_type::matte) {
-    return sample_matte(material.color, normal, outgoing, rn);
+    return sample_matte(normal, outgoing, rn);
   } else if (material.type == material_type::glossy) {
-    return sample_glossy(material.color, material.ior, material.roughness,
-        normal, outgoing, rnl, rn);
+    return sample_glossy(
+        material.ior, material.roughness, normal, outgoing, rnl, rn);
   } else if (material.type == material_type::reflective) {
-    return sample_reflective(
-        material.color, material.roughness, normal, outgoing, rn);
+    return sample_reflective(material.roughness, normal, outgoing, rn);
   } else if (material.type == material_type::transparent) {
-    return sample_transparent(material.color, material.ior, material.roughness,
-        normal, outgoing, rnl, rn);
+    return sample_transparent(
+        material.ior, material.roughness, normal, outgoing, rnl, rn);
   } else if (material.type == material_type::refractive) {
-    return sample_refractive(material.color, material.ior, material.roughness,
-        normal, outgoing, rnl, rn);
+    return sample_refractive(
+        material.ior, material.roughness, normal, outgoing, rnl, rn);
   } else if (material.type == material_type::subsurface) {
-    return sample_refractive(material.color, material.ior, material.roughness,
-        normal, outgoing, rnl, rn);
+    return sample_refractive(
+        material.ior, material.roughness, normal, outgoing, rnl, rn);
   } else if (material.type == material_type::gltfpbr) {
     return sample_gltfpbr(material.color, material.ior, material.roughness,
         material.metallic, normal, outgoing, rnl, rn);
@@ -927,15 +925,13 @@ static vec3f sample_delta(
   if (material.roughness != 0) return {0, 0, 0};
 
   if (material.type == material_type::reflective) {
-    return sample_reflective(material.color, normal, outgoing);
+    return sample_reflective(normal, outgoing);
   } else if (material.type == material_type::transparent) {
-    return sample_transparent(
-        material.color, material.ior, normal, outgoing, rnl);
+    return sample_transparent(material.ior, normal, outgoing, rnl);
   } else if (material.type == material_type::refractive) {
-    return sample_refractive(
-        material.color, material.ior, normal, outgoing, rnl);
+    return sample_refractive(material.ior, normal, outgoing, rnl);
   } else if (material.type == material_type::volumetric) {
-    return sample_passthrough(material.color, normal, outgoing);
+    return sample_passthrough(outgoing);
   } else {
     return {0, 0, 0};
   }
@@ -947,22 +943,22 @@ static float sample_bsdfcos_pdf(const material_point& material, vec3f normal,
   if (material.roughness == 0) return 0;
 
   if (material.type == material_type::matte) {
-    return sample_matte_pdf(material.color, normal, outgoing, incoming);
+    return sample_matte_pdf(normal, outgoing, incoming);
   } else if (material.type == material_type::glossy) {
-    return sample_glossy_pdf(material.color, material.ior, material.roughness,
-        normal, outgoing, incoming);
+    return sample_glossy_pdf(
+        material.ior, material.roughness, normal, outgoing, incoming);
   } else if (material.type == material_type::reflective) {
     return sample_reflective_pdf(
-        material.color, material.roughness, normal, outgoing, incoming);
+        material.roughness, normal, outgoing, incoming);
   } else if (material.type == material_type::transparent) {
-    return sample_tranparent_pdf(material.color, material.ior,
-        material.roughness, normal, outgoing, incoming);
+    return sample_tranparent_pdf(
+        material.ior, material.roughness, normal, outgoing, incoming);
   } else if (material.type == material_type::refractive) {
-    return sample_refractive_pdf(material.color, material.ior,
-        material.roughness, normal, outgoing, incoming);
+    return sample_refractive_pdf(
+        material.ior, material.roughness, normal, outgoing, incoming);
   } else if (material.type == material_type::subsurface) {
-    return sample_refractive_pdf(material.color, material.ior,
-        material.roughness, normal, outgoing, incoming);
+    return sample_refractive_pdf(
+        material.ior, material.roughness, normal, outgoing, incoming);
   } else if (material.type == material_type::gltfpbr) {
     return sample_gltfpbr_pdf(material.color, material.ior, material.roughness,
         material.metallic, normal, outgoing, incoming);
@@ -976,15 +972,13 @@ static float sample_delta_pdf(const material_point& material, vec3f normal,
   if (material.roughness != 0) return 0;
 
   if (material.type == material_type::reflective) {
-    return sample_reflective_pdf(material.color, normal, outgoing, incoming);
+    return sample_reflective_pdf(normal, outgoing, incoming);
   } else if (material.type == material_type::transparent) {
-    return sample_tranparent_pdf(
-        material.color, material.ior, normal, outgoing, incoming);
+    return sample_tranparent_pdf(material.ior, normal, outgoing, incoming);
   } else if (material.type == material_type::refractive) {
-    return sample_refractive_pdf(
-        material.color, material.ior, normal, outgoing, incoming);
+    return sample_refractive_pdf(material.ior, normal, outgoing, incoming);
   } else if (material.type == material_type::volumetric) {
-    return sample_passthrough_pdf(material.color, normal, outgoing, incoming);
+    return sample_passthrough_pdf(normal, outgoing, incoming);
   } else {
     return 0;
   }
@@ -998,7 +992,7 @@ static vec3f eval_scattering(
 }
 
 static vec3f sample_scattering(
-    const material_point& material, vec3f outgoing, float rnl, vec2f rn) {
+    const material_point& material, vec3f outgoing, vec2f rn) {
   if (material.density == vec3f{0, 0, 0}) return {0, 0, 0};
   return sample_phasefunction(material.scanisotropy, outgoing, rn);
 }
@@ -1166,7 +1160,7 @@ static trace_result trace_path(const scene_data& scene, const trace_bvh& bvh,
     if (!in_volume) {
       // prepare shading point
       auto outgoing = -ray.d;
-      auto position = eval_shading_position(scene, intersection, outgoing);
+      auto position = eval_shading_position(scene, intersection);
       auto normal   = eval_shading_normal(scene, intersection, outgoing);
       auto material = eval_material(scene, intersection);
 
@@ -1241,7 +1235,7 @@ static trace_result trace_path(const scene_data& scene, const trace_bvh& bvh,
       // next direction
       auto incoming = vec3f{0, 0, 0};
       if (rand1f(rng) < 0.5f) {
-        incoming = sample_scattering(vsdf, outgoing, rand1f(rng), rand2f(rng));
+        incoming = sample_scattering(vsdf, outgoing, rand2f(rng));
       } else {
         incoming = sample_lights(
             scene, lights, position, rand1f(rng), rand1f(rng), rand2f(rng));
@@ -1313,7 +1307,7 @@ static trace_result trace_pathdirect(const scene_data& scene,
     if (!in_volume) {
       // prepare shading point
       auto outgoing = -ray.d;
-      auto position = eval_shading_position(scene, intersection, outgoing);
+      auto position = eval_shading_position(scene, intersection);
       auto normal   = eval_shading_normal(scene, intersection, outgoing);
       auto material = eval_material(scene, intersection);
 
@@ -1412,7 +1406,7 @@ static trace_result trace_pathdirect(const scene_data& scene,
       // next direction
       auto incoming = vec3f{0, 0, 0};
       if (rand1f(rng) < 0.5f) {
-        incoming = sample_scattering(vsdf, outgoing, rand1f(rng), rand2f(rng));
+        incoming = sample_scattering(vsdf, outgoing, rand2f(rng));
       } else {
         incoming = sample_lights(
             scene, lights, position, rand1f(rng), rand1f(rng), rand2f(rng));
@@ -1492,7 +1486,7 @@ static trace_result trace_pathmis(const scene_data& scene, const trace_bvh& bvh,
     if (!in_volume) {
       // prepare shading point
       auto outgoing = -ray.d;
-      auto position = eval_shading_position(scene, intersection, outgoing);
+      auto position = eval_shading_position(scene, intersection);
       auto normal   = eval_shading_normal(scene, intersection, outgoing);
       auto material = eval_material(scene, intersection);
 
@@ -1594,7 +1588,7 @@ static trace_result trace_pathmis(const scene_data& scene, const trace_bvh& bvh,
       // next direction
       auto incoming = vec3f{0, 0, 0};
       if (rand1f(rng) < 0.5f) {
-        incoming = sample_scattering(vsdf, outgoing, rand1f(rng), rand2f(rng));
+        incoming      = sample_scattering(vsdf, outgoing, rand2f(rng));
         next_emission = true;
       } else {
         incoming = sample_lights(
@@ -1650,7 +1644,7 @@ static trace_result trace_pathtest(const scene_data& scene,
 
     // prepare shading point
     auto outgoing = -ray.d;
-    auto position = eval_shading_position(scene, intersection, outgoing);
+    auto position = eval_shading_position(scene, intersection);
     auto normal   = eval_shading_normal(scene, intersection, outgoing);
     auto material = eval_material(scene, intersection);
     material.type = material_type::matte;
@@ -1728,7 +1722,7 @@ static trace_result trace_naive(const scene_data& scene, const trace_bvh& bvh,
 
     // prepare shading point
     auto outgoing = -ray.d;
-    auto position = eval_shading_position(scene, intersection, outgoing);
+    auto position = eval_shading_position(scene, intersection);
     auto normal   = eval_shading_normal(scene, intersection, outgoing);
     auto material = eval_material(scene, intersection);
 
@@ -1807,7 +1801,7 @@ static trace_result trace_eyelight(const scene_data& scene,
 
     // prepare shading point
     auto outgoing = -ray.d;
-    auto position = eval_shading_position(scene, intersection, outgoing);
+    auto position = eval_shading_position(scene, intersection);
     auto normal   = eval_shading_normal(scene, intersection, outgoing);
     auto material = eval_material(scene, intersection);
 
@@ -1876,7 +1870,7 @@ static trace_result trace_diagram(const scene_data& scene, const trace_bvh& bvh,
 
     // prepare shading point
     auto outgoing = -ray.d;
-    auto position = eval_shading_position(scene, intersection, outgoing);
+    auto position = eval_shading_position(scene, intersection);
     auto normal   = eval_shading_normal(scene, intersection, outgoing);
     auto material = eval_material(scene, intersection);
 
@@ -2022,7 +2016,7 @@ static trace_result trace_falsecolor(const scene_data& scene,
 
   // prepare shading point
   auto outgoing = -ray.d;
-  auto position = eval_shading_position(scene, intersection, outgoing);
+  auto position = eval_shading_position(scene, intersection);
   auto normal   = eval_shading_normal(scene, intersection, outgoing);
   auto gnormal  = eval_element_normal(scene, intersection);
   auto texcoord = eval_texcoord(scene, intersection);

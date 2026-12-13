@@ -159,8 +159,7 @@ export extern "C++" {
       const scene_data& scene, const trace_params& params);
 
   // Initialize lights.
-  trace_lights make_trace_lights(
-      const scene_data& scene, const trace_params& params);
+  trace_lights make_trace_lights(const scene_data& scene);
 
   // Build the bvh acceleration structure.
   trace_bvh make_trace_bvh(const scene_data& scene, const trace_params& params);
@@ -204,7 +203,7 @@ export extern "C++" {
   };
 
   // Trace context
-  trace_context make_trace_context(const trace_params& params);
+  trace_context make_trace_context();
 
   // Async start
   void trace_start(trace_context& context, trace_state& state,
@@ -218,9 +217,9 @@ export extern "C++" {
   void trace_done(trace_context& context);
 
   // Async preview
-  void trace_preview(image<vec4f>& image, trace_context& context,
-      trace_state& state, const scene_data& scene, const trace_bvh& bvh,
-      const trace_lights& lights, const trace_params& params);
+  void trace_preview(image<vec4f>& image, trace_state& state,
+      const scene_data& scene, const trace_bvh& bvh, const trace_lights& lights,
+      const trace_params& params);
 
   }  // namespace yocto
 

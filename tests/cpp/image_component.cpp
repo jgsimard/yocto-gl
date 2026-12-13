@@ -25,6 +25,40 @@ int main() {
     for (auto pixel : resized_bytes)
       require(pixel == constant_bytes[{0, 0}],
           "byte resize changed constant pixels");
+    auto adobe = get_color_scape_params(color_space::adobe);
+    require(std::abs(adobe.curve_gamma - 563.0f / 256.0f) < 0.0001f,
+        "Adobe RGB gamma was not initialized");
+    auto srgb = get_color_scape_params(color_space::srgb);
+    require(srgb.curve_gamma == 2.4f && srgb.curve_abcd.w > 0,
+        "sRGB transfer curve was not initialized");
+
+    auto edge_image    = yocto::image<float>{{2, 1}, 0.0f};
+    edge_image[{1, 0}] = 1;
+    auto edge_curve    = std::vector<float>{0, 1};
+    auto kernel        = reconstruction_type::hat;
+    require(reconstruct_image(edge_image, {0, 0.5f}, kernel, true) == 0,
+        "image reconstruction did not clamp at the boundary");
+    require(reconstruct_image(edge_image, {0, 0.5f}, kernel, false) == 0.5f,
+        "image reconstruction did not wrap at the boundary");
+    require(reconstruct_curve(edge_curve, 0, kernel, true) == 0 &&
+                reconstruct_curve(edge_curve, 0, kernel, false) == 0.5f,
+        "curve reconstruction ignored its boundary mode");
+    auto constant_curve = std::vector<vec3f>(4, {1, 2, 3});
+    require(
+        reconstruct_curve(constant_curve, 0.5f, kernel, true) == vec3f{1, 2, 3},
+        "vector curve reconstruction changed constant values");
+    auto calls = 0;
+    reconstruct_curve(
+        edge_curve, 0.5f,
+        [&](float) {
+          ++calls;
+          return 0.0f;
+        },
+        1, true);
+    require(calls == 2, "curve reconstruction ignored its kernel radius");
+    require(reconstruct_curve(std::vector<float>{}, 0, kernel, false) == 0,
+        "empty curve reconstruction failed");
+
     save_imageb("component-image.png", pixels);
     require(load_imageb("component-image.png") == pixels,
         "image component round trip failed");

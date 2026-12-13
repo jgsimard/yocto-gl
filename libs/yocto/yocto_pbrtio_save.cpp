@@ -325,7 +325,7 @@ bool save_pbrt(const string& filename, const pbrt_model& pbrt, string& error,
 
   auto object_id = 0;
   for (auto& shape : pbrt.shapes) {
-    auto& material = pbrt.materials.at(shape.material);
+    auto& material = pbrt.materials.at((std::size_t)shape.material);
     auto  command  = pbrt_command{};
     command.frame  = unflatten(shape.frame);
     if (ply_meshes) {

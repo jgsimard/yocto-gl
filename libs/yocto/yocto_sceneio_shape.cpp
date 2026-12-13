@@ -71,7 +71,7 @@ void save_subdiv(const string& filename, const subdiv_data& subdiv) {
 // -----------------------------------------------------------------------------
 namespace yocto::sceneio_detail {
 
-scene_data load_ply_scene(const string& filename, bool noparallel) {
+scene_data load_ply_scene(const string& filename) {
   // scene
   auto scene = scene_data{};
 
@@ -91,8 +91,7 @@ scene_data load_ply_scene(const string& filename, bool noparallel) {
   return scene;
 }
 
-void save_ply_scene(
-    const string& filename, const scene_data& scene, bool noparallel) {
+void save_ply_scene(const string& filename, const scene_data& scene) {
   // save shape
   if (scene.shapes.empty()) throw std::invalid_argument{"empty shape"};
   return save_shape(filename, scene.shapes.front());
@@ -105,7 +104,7 @@ void save_ply_scene(
 // -----------------------------------------------------------------------------
 namespace yocto::sceneio_detail {
 
-scene_data load_stl_scene(const string& filename, bool noparallel) {
+scene_data load_stl_scene(const string& filename) {
   // scene
   auto scene = scene_data{};
 
@@ -124,8 +123,7 @@ scene_data load_stl_scene(const string& filename, bool noparallel) {
   return scene;
 }
 
-void save_stl_scene(
-    const string& filename, const scene_data& scene, bool noparallel) {
+void save_stl_scene(const string& filename, const scene_data& scene) {
   // save shape
   if (scene.shapes.empty()) throw std::invalid_argument{"empty shape"};
   return save_shape(filename, scene.shapes.front());
