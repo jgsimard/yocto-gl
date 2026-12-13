@@ -78,10 +78,10 @@ def dependencies(project, env, opengl):
             raise ConfigureError(f"Locked Conan graph does not provide {name}")
         return project.find_package(name, env=env)
 
-    targets = {
-        name: package(name)
-        for name in ("yyjson", "fast_float", "cgltf", "tinyexr", "stb")
-    }
+    targets = {name: package(name) for name in ("yyjson", "fast_float", "cgltf", "stb")}
+    targets["openexr"] = package("OpenEXR-openexr_openexrcore")
+    # OpenEXRCore's configuration header includes ImathConfig.h.
+    targets["imath_config"] = package("Imath-imath_config")
     if opengl:
         targets.update({name: package(name) for name in ("glfw3", "glad", "imgui")})
         resources = json.loads(

@@ -28,8 +28,7 @@ class YoctoDependencies(ConanFile):
         self.requires("yyjson/0.12.0")
         self.requires("fast_float/8.4.0")
         self.requires("cgltf/1.15")
-        self.requires("tinyexr/1.0.7")
-        self.requires("miniz/3.1.1", override=True)
+        self.requires("openexr/3.5.4")
         if self.conf.get("user.yocto:opengl", default=True, check_type=bool):
             self.requires("glfw/3.4")
             self.requires("glad/2.0.8")

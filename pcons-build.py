@@ -29,7 +29,7 @@ env.set_variant(variant)
 if variant == "release" and not msvc:
     for compiler in (env.cc, env.cxx):
         compiler.flags = [flag for flag in compiler.flags if flag != "-O2"] + ["-O3"]
-env.cxx.set_standard(14 if msvc else 11)
+env.cxx.set_standard(17)
 if toolchain == "llvm":
     env.cxx.flags.append("-stdlib=libc++")
     env.link.flags.append("-stdlib=libc++")
@@ -57,7 +57,6 @@ def codec_library(name, sources, dependency):
 
 packages = dependencies(project, env, features["OPENGL"])
 stb = codec_library("stb_image", ["libs/yocto/ext/stb_image.cpp"], packages["stb"])
-exr = codec_library("tinyexr_impl", ["libs/yocto/ext/tinyexr.cpp"], packages["tinyexr"])
 gltf = packages["cgltf"]
 
 host = env.clone()
@@ -142,7 +141,12 @@ if toolchain == "llvm":
     # Keep the split I/O helper modules' serialized interfaces small.
     for name in ("modelio", "pbrtio"):
         components[name].private.compile_flags.append("-fmodules-reduced-bmi")
-component("imageio", ["yocto_sceneio_image.cpp"], ["image", "fileio"], [stb, exr])
+component(
+    "imageio",
+    ["yocto_sceneio_image.cpp"],
+    ["image", "fileio"],
+    [stb, packages["openexr"], packages["imath_config"]],
+)
 component(
     "shapeio", ["yocto_shapeio.cpp"], ["shape", "fileio"], [components["modelio"]]
 )

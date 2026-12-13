@@ -1,24 +1,28 @@
 {
     "version": "0.5",
     "requires": [
+        "zstd/1.5.7#b68ca8e3de04ba5957761751d1d661f4%1760955092.069",
+        "zlib/1.4#f51abf05ab684e2283b6d4c1243b624f%1793979742.583",
         "yyjson/0.12.0#6726456725e38fd67327e8590f5135c9%1761668956.793",
+        "xz_utils/5.8.5#cdc393af3273bd16b7a0e80035a52fab%1796403186.197",
         "xorg/system#87ea3cbfa907ff490f4ece2f5fa3dbb9%1781197504.821",
-        "tinyexr/1.0.7#9a5ce37dd425614fd7faca084ac3adc5%1695258980.912",
         "stb/cci.20261021#457350593cdcfbebc238b27a747af0aa%1792674259.327",
+        "openjph/0.33.0#41609296d128f80c263b8b947e2d9381%1794479266.887",
         "opengl/system#cfcf523b9d2bad75cbf377f56562634c%1762526044.744",
-        "miniz/3.1.1#ae48ea4c4ee773386b496b9722e3b66a%1778764964.632",
+        "openexr/3.5.4#b984fa9d7a51980d08b1e1c69513041a%1794843170.876",
+        "libtiff/4.7.2#7283595b6a38d0781953fa63881e0e92%1783597163.469",
+        "libjpeg/9f#8b1b89da851ad9172565c35f14e23c4c%1780476337.068",
+        "libdeflate/1.27#efe9469c12a5bf52e791eaab6f7875dd%1796403475.934",
         "imgui/1.93.1#49fe8789766c1d1a9ec9adc531ae0607%1796377024.671",
+        "imath/3.2.3#cc0e7c770d676540e822ca69b05dd169%1794469430.533",
         "glfw/3.4#41cc24c744dc4c80571f5dd10dcd9cda%1732635892.515",
         "glad/2.0.8#a296ca44353184764ba2d698034b9d94%1757486213.942",
         "fast_float/8.4.0#bee757447e9922e731e8935be17fbd0b%1795451324.463",
         "cgltf/1.15#3ef2d1233dfd8e3664e2d4926ca31159%1761565711.236"
     ],
-    "build_requires": [],
+    "build_requires": [
+        "cmake/4.5.1#60efa24751433668330c83a45b149047%1795694694.031"
+    ],
     "python_requires": [],
-    "overrides": {
-        "miniz/3.0.2": [
-            "miniz/3.1.1"
-        ]
-    },
     "config_requires": []
 }

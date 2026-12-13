@@ -4,7 +4,7 @@
 // Yocto/SceneIO supports loading and saving scenes from Ply, Obj, Pbrt, glTF
 // and a custom Json format.
 // Yocto/SceneIO is implemented in `yocto_sceneio.cppm` and `yocto_sceneio*.cpp`
-// and depends on `stb_image.h`, `stb_image_write.h`, `tinyexr.h`, `cgltf.h`,
+// and depends on `stb_image.h`, `stb_image_write.h`, OpenEXRCore, `cgltf.h`,
 // `cgltf_write.h`.
 //
 

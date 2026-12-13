@@ -29,7 +29,7 @@
 #include <stb_image.h>
 #include <stb_image_resize2.h>
 #include <stb_image_write.h>
-#include <tinyexr.h>
+#include <OpenEXR/openexr.h>
 
 #include "yocto_fileio_internal.h"
 
@@ -94,19 +94,176 @@ static void save_stbi_image(const string& filename, Writer writer, int width,
   save_binary(filename, buffer);
 }
 
+// Own the native EXR resources while converting directly to interleaved RGBA.
+struct exr_file {
+  exr_context_t context = nullptr;
+  ~exr_file() {
+    if (context) exr_finish(&context);
+  }
+};
+struct exr_decoder {
+  exr_const_context_t   context;
+  exr_decode_pipeline_t pipeline = EXR_DECODE_PIPELINE_INITIALIZER;
+  ~exr_decoder() { exr_decoding_destroy(context, &pipeline); }
+};
+struct exr_encoder {
+  exr_const_context_t   context;
+  exr_encode_pipeline_t pipeline = EXR_ENCODE_PIPELINE_INITIALIZER;
+  ~exr_encoder() { exr_encoding_destroy(context, &pipeline); }
+};
+
+static image<vec4f> load_exr_image(const string& filename) {
+  auto check = [&](exr_result_t result) {
+    if (result != EXR_ERR_SUCCESS) throw io_error{"cannot read " + filename};
+  };
+  auto options = exr_context_initializer_t EXR_DEFAULT_CONTEXT_INITIALIZER;
+  options.error_handler_fn = [](exr_const_context_t, exr_result_t,
+                                 const char*) {};
+  auto file                = exr_file{};
+  check(exr_start_read(&file.context, filename.c_str(), &options));
+  auto window = exr_attr_box2i_t{};
+  check(exr_get_data_window(file.context, 0, &window));
+  auto width  = (int64_t)window.max.x - window.min.x + 1;
+  auto height = (int64_t)window.max.y - window.min.y + 1;
+  if (width <= 0 || height <= 0 ||
+      width > std::numeric_limits<int32_t>::max() / (int)sizeof(vec4f) ||
+      height > std::numeric_limits<int>::max())
+    throw io_error{"invalid EXR dimensions " + filename};
+  auto pixels  = image<vec4f>{{(int)width, (int)height}, {0, 0, 0, 1}};
+  auto storage = exr_storage_t{};
+  check(exr_get_storage(file.context, 0, &storage));
+  auto  decoder     = exr_decoder{file.context};
+  auto& pipeline    = decoder.pipeline;
+  auto  initialized = false;
+  auto  grayscale   = false;
+  auto  decode      = [&](const exr_chunk_info_t& chunk, int x, int y) {
+    if (!initialized) {
+      check(exr_decoding_initialize(file.context, 0, &chunk, &pipeline));
+      grayscale = pipeline.channel_count == 1;
+    } else {
+      check(exr_decoding_update(file.context, 0, &chunk, &pipeline));
+    }
+    auto rgb = 0;
+    for (auto i = 0; i < pipeline.channel_count; i++) {
+      auto& channel         = pipeline.channels[i];
+      auto  name            = std::string_view{channel.channel_name};
+      auto  offset          = grayscale || name == "R" ? 0
+                                    : name == "G"            ? 1
+                                    : name == "B"            ? 2
+                                    : name == "A"            ? 3
+                                                             : -1;
+      channel.decode_to_ptr = nullptr;
+      if (offset < 0) continue;
+      if (channel.x_samples != 1 || channel.y_samples != 1)
+        throw io_error{"unsupported EXR channel sampling " + filename};
+      if (offset < 3) rgb |= 1 << offset;
+      channel.user_bytes_per_element = sizeof(float);
+      channel.user_data_type         = EXR_PIXEL_FLOAT;
+      channel.user_pixel_stride      = sizeof(vec4f);
+      channel.user_line_stride       = (int)width * sizeof(vec4f);
+      channel.decode_to_ptr =
+          (uint8_t*)(pixels.data() + (size_t)y * width + x) +
+          offset * sizeof(float);
+    }
+    if (!grayscale && rgb != 7)
+      throw io_error{"missing EXR RGB channels " + filename};
+    if (!initialized) {
+      check(exr_decoding_choose_default_routines(file.context, 0, &pipeline));
+      initialized = true;
+    }
+    check(exr_decoding_run(file.context, 0, &pipeline));
+  };
+  if (storage == EXR_STORAGE_SCANLINE) {
+    auto y = (int64_t)window.min.y;
+    while (y <= window.max.y) {
+      auto chunk = exr_chunk_info_t{};
+      check(exr_read_scanline_chunk_info(file.context, 0, (int)y, &chunk));
+      decode(chunk, 0, (int)(y - window.min.y));
+      y += chunk.height;
+    }
+  } else if (storage == EXR_STORAGE_TILED) {
+    auto tiles_x = int32_t{}, tiles_y = int32_t{};
+    auto tile_width = int32_t{}, tile_height = int32_t{};
+    check(exr_get_tile_counts(file.context, 0, 0, 0, &tiles_x, &tiles_y));
+    check(exr_get_tile_sizes(file.context, 0, 0, 0, &tile_width, &tile_height));
+    for (auto y = 0; y < tiles_y; y++)
+      for (auto x = 0; x < tiles_x; x++) {
+        auto chunk = exr_chunk_info_t{};
+        check(exr_read_tile_chunk_info(file.context, 0, x, y, 0, 0, &chunk));
+        decode(chunk, x * tile_width, y * tile_height);
+      }
+  } else {
+    throw io_error{"unsupported EXR storage " + filename};
+  }
+  if (grayscale)
+    for (auto& pixel : pixels)
+      pixel = vec4f{pixel.x, pixel.x, pixel.x, pixel.x};
+  return pixels;
+}
+
+static void save_exr_image(const string& filename, const image<vec4f>& pixels) {
+  auto [width, height] = pixels.size();
+  if (width <= 0 || height <= 0 ||
+      width > std::numeric_limits<int32_t>::max() / (int)sizeof(vec4f))
+    throw io_error{"invalid EXR dimensions " + filename};
+  auto check = [&](exr_result_t result) {
+    if (result != EXR_ERR_SUCCESS) throw io_error{"cannot write " + filename};
+  };
+  auto options = exr_context_initializer_t EXR_DEFAULT_CONTEXT_INITIALIZER;
+  options.error_handler_fn = [](exr_const_context_t, exr_result_t,
+                                 const char*) {};
+  auto file                = exr_file{};
+  check(exr_start_write(
+      &file.context, filename.c_str(), EXR_WRITE_FILE_DIRECTLY, &options));
+  auto part = 0;
+  check(exr_add_part(file.context, nullptr, EXR_STORAGE_SCANLINE, &part));
+  check(exr_initialize_required_attr_simple(file.context, part, width, height,
+      width < 16 && height < 16 ? EXR_COMPRESSION_NONE : EXR_COMPRESSION_ZIP));
+  check(exr_set_zip_compression_level(file.context, part, 6));
+  for (auto name : {"A", "B", "G", "R"})
+    check(exr_add_channel(file.context, part, name, EXR_PIXEL_HALF,
+        EXR_PERCEPTUALLY_LOGARITHMIC, 1, 1));
+  check(exr_write_header(file.context));
+  {
+    auto  encoder     = exr_encoder{file.context};
+    auto& pipeline    = encoder.pipeline;
+    auto  initialized = false;
+    for (auto y = 0; y < height;) {
+      auto chunk = exr_chunk_info_t{};
+      check(exr_write_scanline_chunk_info(file.context, part, y, &chunk));
+      if (!initialized)
+        check(exr_encoding_initialize(file.context, part, &chunk, &pipeline));
+      else
+        check(exr_encoding_update(file.context, part, &chunk, &pipeline));
+      for (auto i = 0; i < pipeline.channel_count; i++) {
+        auto& channel = pipeline.channels[i];
+        auto  name    = std::string_view{channel.channel_name};
+        auto  offset  = name == "R" ? 0 : name == "G" ? 1 : name == "B" ? 2 : 3;
+        channel.user_bytes_per_element = sizeof(float);
+        channel.user_data_type         = EXR_PIXEL_FLOAT;
+        channel.user_pixel_stride      = sizeof(vec4f);
+        channel.user_line_stride       = width * sizeof(vec4f);
+        channel.encode_from_ptr =
+            (const uint8_t*)(pixels.data() + (size_t)y * width) +
+            offset * sizeof(float);
+      }
+      if (!initialized) {
+        check(exr_encoding_choose_default_routines(
+            file.context, part, &pipeline));
+        initialized = true;
+      }
+      check(exr_encoding_run(file.context, part, &pipeline));
+      y += chunk.height;
+    }
+  }
+  check(exr_finish(&file.context));
+}
+
 // Loads a float image.
 image<vec4f> load_image(const string& filename) {
   auto ext = path_extension(filename);
   if (ext == ".exr" || ext == ".EXR") {
-    auto buffer = load_binary(filename);
-    auto width = 0, height = 0;
-    auto pixels = (float*)nullptr;
-    if (LoadEXRFromMemory(&pixels, &width, &height, buffer.data(),
-            buffer.size(), nullptr) != 0)
-      throw io_error{"cannot read " + filename};
-    auto ret = image<vec4f>{{width, height}, (vec4f*)pixels};
-    free(pixels);
-    return ret;
+    return load_exr_image(filename);
   } else if (ext == ".hdr" || ext == ".HDR") {
     return load_stbi_image<vec4f>(filename, stbi_loadf_from_memory);
   } else if (ext == ".png" || ext == ".PNG" || ext == ".jpg" || ext == ".JPG" ||
@@ -247,20 +404,13 @@ image<vec4f> make_image_preset(const string& type_) {
 void save_image(const string& filename, const image<vec4f>& image) {
   // grab data for low level apis
   auto [width, height] = image.size();
-  auto num_channels    = 4;
 
   auto ext = path_extension(filename);
   if (ext == ".hdr" || ext == ".HDR") {
     return save_stbi_image(filename, stbi_write_hdr_to_func, width, height,
         (const float*)image.data());
   } else if (ext == ".exr" || ext == ".EXR") {
-    auto data  = (const byte*)nullptr;
-    auto count = SaveEXRToMemory((const float*)image.data(), width, height,
-        num_channels, 1, &data, nullptr);
-    if (count <= 0) throw io_error{"cannot write " + filename};
-    auto buffer = vector<byte>{data, data + count};
-    free((void*)data);
-    return save_binary(filename, buffer);
+    return save_exr_image(filename, image);
   } else if (ext == ".png" || ext == ".PNG" || ext == ".jpg" || ext == ".JPG" ||
              ext == ".jpeg" || ext == ".JPEG" || ext == ".tga" ||
              ext == ".TGA" || ext == ".bmp" || ext == ".BMP") {
