@@ -311,11 +311,11 @@ export extern "C++" {
 
   // backward compatibility
   [[deprecated]] inline shape_bvh make_bvh(
-      const shape_data& shape, bool = false, bool highquality = false) {
+      const shape_data& shape, bool highquality = false) {
     return make_shape_bvh(shape, highquality);
   }
   [[deprecated]] inline scene_bvh make_bvh(const scene_data& scene,
-      bool = false, bool highquality = false, bool noparallel = false) {
+      bool highquality = false, bool noparallel = false) {
     return make_scene_bvh(scene, highquality, noparallel);
   }
 

@@ -534,6 +534,8 @@ static trace_result trace_path(const scene_data& scene, const trace_bvh& bvh,
       // next direction
       auto incoming = vec3f{0, 0, 0};
       if (rand1f(rng) < 0.5f) {
+        // Preserve the random sequence when dropping the unused lobe argument.
+        (void)rand1f(rng);
         incoming = sample_scattering(vsdf, outgoing, rand2f(rng));
       } else {
         incoming = sample_lights(
@@ -710,6 +712,8 @@ static trace_result trace_pathdirect(const scene_data& scene,
       // next direction
       auto incoming = vec3f{0, 0, 0};
       if (rand1f(rng) < 0.5f) {
+        // Preserve the random sequence when dropping the unused lobe argument.
+        (void)rand1f(rng);
         incoming = sample_scattering(vsdf, outgoing, rand2f(rng));
       } else {
         incoming = sample_lights(
@@ -893,6 +897,8 @@ static trace_result trace_pathmis(const scene_data& scene, const trace_bvh& bvh,
       // next direction
       auto incoming = vec3f{0, 0, 0};
       if (rand1f(rng) < 0.5f) {
+        // Preserve the random sequence when dropping the unused lobe argument.
+        (void)rand1f(rng);
         incoming      = sample_scattering(vsdf, outgoing, rand2f(rng));
         next_emission = true;
       } else {
