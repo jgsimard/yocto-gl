@@ -2622,7 +2622,8 @@ struct glwidgets_param {
       , valuei{value, 0, 0, 0}
       , labels{labels}
       , readonly{readonly} {}
-  template <typename T, typename = std::enable_if_t<std::is_enum_v<T>>>
+  template <typename T>
+    requires std::is_enum_v<T>
   glwidgets_param(T value, const vector<string>& labels, bool readonly = false)
       : type{glwidgets_param_type::value1i}
       , valuei{(int)value, 0, 0, 0}
@@ -2670,7 +2671,8 @@ struct glwidgets_param {
     check_type(glwidgets_param_type::value1s);
     return values;
   }
-  template <typename T, typename = std::enable_if_t<std::is_enum_v<T>>>
+  template <typename T>
+    requires std::is_enum_v<T>
   operator T() const {
     check_type(glwidgets_param_type::value1i);
     return (T)valuei.x;

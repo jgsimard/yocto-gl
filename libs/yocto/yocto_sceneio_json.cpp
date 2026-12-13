@@ -30,34 +30,39 @@
 
 namespace yocto::sceneio_detail {
 
-// Load/save json
-static json_value load_json(const string& filename) {
+// Load/save JSON while retaining ownership of yyjson's document storage.
+static json_document load_json(const string& filename) {
   auto text = load_text(filename);
-  try {
-    return json_value::parse(text);
-  } catch (...) {
-    throw io_error("cannot parse " + filename);
-  }
+  auto doc  = yyjson_read(text.data(), text.size(), YYJSON_READ_ALLOW_BOM);
+  if (!doc) throw io_error("cannot parse " + filename);
+  return {doc, yyjson_doc_free};
 }
-static void save_json(const string& filename, const json_value& json) {
-  return save_text(filename, json.dump(2));
+static void save_json(const string& filename, yyjson_mut_doc* doc) {
+  auto size   = size_t{0};
+  auto buffer = unique_ptr<char, decltype(&std::free)>{
+      yyjson_mut_write(doc,
+          YYJSON_WRITE_PRETTY_TWO_SPACES | YYJSON_WRITE_INF_AND_NAN_AS_NULL,
+          &size),
+      std::free};
+  if (!buffer) throw io_error("cannot write " + filename);
+  save_text(filename, string{buffer.get(), size});
 }
 
 // Load a scene in the builtin JSON format.
 scene_data load_json_scene(const string& filename, bool noparallel) {
   // open file
-  auto json = load_json(filename);
+  auto document = load_json(filename);
+  auto json     = yyjson_doc_get_root(document.get());
 
-  // check version
-  if (!json.contains("asset") || !json.at("asset").contains("version"))
-    return load_json_scene_version40(filename, json, noparallel);
-  if (json.contains("asset") && json.at("asset").contains("version") &&
-      json.at("asset").at("version") == "4.1")
-    return load_json_scene_version41(filename, json, noparallel);
+  // Only accept the current array-based scene format.
+  auto version_node = json_find(json_find(json, "asset"), "version");
+  if (!yyjson_equals_str(version_node, "4.2") &&
+      !yyjson_equals_str(version_node, "5.0"))
+    throw io_error("unsupported format version " + filename);
 
   // parse json value
-  auto get_opt = [](const json_value& json, const string& key, auto& value) {
-    value = json.value(key, value);
+  auto get_opt = [](json_value json, const string& key, auto& value) {
+    read_json_opt(json, key, value);
   };
 
   // filenames
@@ -70,19 +75,15 @@ scene_data load_json_scene(const string& filename, bool noparallel) {
 
   // parsing values
   try {
-    if (json.contains("asset")) {
-      auto& element = json.at("asset");
+    if (json_find(json, "asset")) {
+      auto element = json_find(json, "asset");
       get_opt(element, "copyright", scene.copyright);
-      auto version = string{};
-      get_opt(element, "version", version);
-      if (version != "4.2" && version != "5.0")
-        throw io_error("unsupported format version " + filename);
     }
-    if (json.contains("cameras")) {
-      auto& group = json.at("cameras");
-      scene.cameras.reserve(group.size());
-      scene.camera_names.reserve(group.size());
-      for (auto& element : group) {
+    if (json_find(json, "cameras")) {
+      auto group = json_find(json, "cameras");
+      scene.cameras.reserve(json_size(group));
+      scene.camera_names.reserve(json_size(group));
+      for (auto element : json_values(group)) {
         auto& camera = scene.cameras.emplace_back();
         auto& name   = scene.camera_names.emplace_back();
         get_opt(element, "name", name);
@@ -93,7 +94,7 @@ scene_data load_json_scene(const string& filename, bool noparallel) {
         get_opt(element, "film", camera.film);
         get_opt(element, "focus", camera.focus);
         get_opt(element, "aperture", camera.aperture);
-        if (element.contains("lookat")) {
+        if (json_find(element, "lookat")) {
           get_opt(element, "lookat", (mat3f&)camera.frame);
           camera.focus = length(camera.frame.x - camera.frame.y);
           camera.frame = lookat_frame(
@@ -101,12 +102,12 @@ scene_data load_json_scene(const string& filename, bool noparallel) {
         }
       }
     }
-    if (json.contains("textures")) {
-      auto& group = json.at("textures");
-      scene.textures.reserve(group.size());
-      scene.texture_names.reserve(group.size());
-      texture_filenames.reserve(group.size());
-      for (auto& element : group) {
+    if (json_find(json, "textures")) {
+      auto group = json_find(json, "textures");
+      scene.textures.reserve(json_size(group));
+      scene.texture_names.reserve(json_size(group));
+      texture_filenames.reserve(json_size(group));
+      for (auto element : json_values(group)) {
         [[maybe_unused]] auto& texture = scene.textures.emplace_back();
         auto&                  name    = scene.texture_names.emplace_back();
         auto&                  uri     = texture_filenames.emplace_back();
@@ -114,11 +115,11 @@ scene_data load_json_scene(const string& filename, bool noparallel) {
         get_opt(element, "uri", uri);
       }
     }
-    if (json.contains("materials")) {
-      auto& group = json.at("materials");
-      scene.materials.reserve(group.size());
-      scene.material_names.reserve(group.size());
-      for (auto& element : json.at("materials")) {
+    if (json_find(json, "materials")) {
+      auto group = json_find(json, "materials");
+      scene.materials.reserve(json_size(group));
+      scene.material_names.reserve(json_size(group));
+      for (auto element : json_values(json_find(json, "materials"))) {
         auto& material = scene.materials.emplace_back();
         auto& name     = scene.material_names.emplace_back();
         get_opt(element, "name", name);
@@ -139,12 +140,12 @@ scene_data load_json_scene(const string& filename, bool noparallel) {
         get_opt(element, "normal_tex", material.normal_tex);
       }
     }
-    if (json.contains("shapes")) {
-      auto& group = json.at("shapes");
-      scene.shapes.reserve(group.size());
-      scene.shape_names.reserve(group.size());
-      shape_filenames.reserve(group.size());
-      for (auto& element : group) {
+    if (json_find(json, "shapes")) {
+      auto group = json_find(json, "shapes");
+      scene.shapes.reserve(json_size(group));
+      scene.shape_names.reserve(json_size(group));
+      shape_filenames.reserve(json_size(group));
+      for (auto element : json_values(group)) {
         [[maybe_unused]] auto& shape = scene.shapes.emplace_back();
         auto&                  name  = scene.shape_names.emplace_back();
         auto&                  uri   = shape_filenames.emplace_back();
@@ -152,12 +153,12 @@ scene_data load_json_scene(const string& filename, bool noparallel) {
         get_opt(element, "uri", uri);
       }
     }
-    if (json.contains("subdivs")) {
-      auto& group = json.at("subdivs");
-      scene.subdivs.reserve(group.size());
-      scene.subdiv_names.reserve(group.size());
-      subdiv_filenames.reserve(group.size());
-      for (auto& element : group) {
+    if (json_find(json, "subdivs")) {
+      auto group = json_find(json, "subdivs");
+      scene.subdivs.reserve(json_size(group));
+      scene.subdiv_names.reserve(json_size(group));
+      subdiv_filenames.reserve(json_size(group));
+      for (auto element : json_values(group)) {
         auto& subdiv = scene.subdivs.emplace_back();
         auto& name   = scene.subdiv_names.emplace_back();
         auto& uri    = subdiv_filenames.emplace_back();
@@ -171,36 +172,36 @@ scene_data load_json_scene(const string& filename, bool noparallel) {
         get_opt(element, "displacement_tex", subdiv.displacement_tex);
       }
     }
-    if (json.contains("instances")) {
-      auto& group = json.at("instances");
-      scene.instances.reserve(group.size());
-      scene.instance_names.reserve(group.size());
-      for (auto& element : group) {
+    if (json_find(json, "instances")) {
+      auto group = json_find(json, "instances");
+      scene.instances.reserve(json_size(group));
+      scene.instance_names.reserve(json_size(group));
+      for (auto element : json_values(group)) {
         auto& instance = scene.instances.emplace_back();
         auto& name     = scene.instance_names.emplace_back();
         get_opt(element, "name", name);
         get_opt(element, "frame", instance.frame);
         get_opt(element, "shape", instance.shape);
         get_opt(element, "material", instance.material);
-        if (element.contains("lookat")) {
+        if (json_find(element, "lookat")) {
           get_opt(element, "lookat", (mat3f&)instance.frame);
           instance.frame = lookat_frame(
               instance.frame.x, instance.frame.y, instance.frame.z, true);
         }
       }
     }
-    if (json.contains("environments")) {
-      auto& group = json.at("environments");
-      scene.instances.reserve(group.size());
-      scene.instance_names.reserve(group.size());
-      for (auto& element : group) {
+    if (json_find(json, "environments")) {
+      auto group = json_find(json, "environments");
+      scene.instances.reserve(json_size(group));
+      scene.instance_names.reserve(json_size(group));
+      for (auto element : json_values(group)) {
         auto& environment = scene.environments.emplace_back();
         auto& name        = scene.environment_names.emplace_back();
         get_opt(element, "name", name);
         get_opt(element, "frame", environment.frame);
         get_opt(element, "emission", environment.emission);
         get_opt(element, "emission_tex", environment.emission_tex);
-        if (element.contains("lookat")) {
+        if (json_find(element, "lookat")) {
           get_opt(element, "lookat", (mat3f&)environment.frame);
           environment.frame = lookat_frame(environment.frame.x,
               environment.frame.y, environment.frame.z, true);
@@ -248,33 +249,33 @@ scene_data load_json_scene(const string& filename, bool noparallel) {
 // Save a scene in the builtin JSON format.
 void save_json_scene(
     const string& filename, const scene_data& scene, bool noparallel) {
-  // helpers to handel old code paths
-  auto add_object = [](json_value& json, const string& name) -> json_value& {
-    auto& item = json[name];
-    item       = json_value::object();
+  auto document = json_write_document{
+      yyjson_mut_doc_new(nullptr), yyjson_mut_doc_free};
+  if (!document) throw std::bad_alloc{};
+  auto doc        = document.get();
+  auto add_object = [doc](yyjson_mut_val* json, const string& name) {
+    auto item = yyjson_mut_obj(doc);
+    json_add(doc, json, name, item);
     return item;
   };
-  auto add_array = [](json_value& json, const string& name) -> json_value& {
-    auto& item = json[name];
-    item       = json_value::array();
+  auto add_array = [doc](yyjson_mut_val* json, const string& name) {
+    auto item = yyjson_mut_arr(doc);
+    json_add(doc, json, name, item);
     return item;
   };
-  auto append_object = [](json_value& json) -> json_value& {
-    auto& item = json.emplace_back();
-    item       = json_value::object();
+  auto append_object = [doc](yyjson_mut_val* json) {
+    auto item = yyjson_mut_obj(doc);
+    if (!item || !yyjson_mut_arr_append(json, item)) throw std::bad_alloc{};
     return item;
   };
-  auto set_val = [](json_value& json, const string& name, const auto& value,
-                     const auto& def) {
+  auto set_val = [doc](yyjson_mut_val* json, const string& name,
+                     const auto& value, const auto& def) {
     if (value == def) return;
-    json[name] = value;
+    json_add(doc, json, name, write_json_value(doc, value));
   };
-  auto set_ref = [](json_value& json, const string& name, int value) {
+  auto set_ref = [doc](yyjson_mut_val* json, const string& name, int value) {
     if (value < 0) return;
-    json[name] = value;
-  };
-  auto reserve_values = [](json_value& json, size_t size) {
-    json.get_ptr<json_value::array_t*>()->reserve(size);
+    json_add(doc, json, name, write_json_value(doc, value));
   };
 
   // names
@@ -309,11 +310,13 @@ void save_json_scene(
   }
 
   // save json file
-  auto json = json_value::object();
+  auto json = yyjson_mut_obj(doc);
+  if (!json) throw std::bad_alloc{};
+  yyjson_mut_doc_set_root(doc, json);
 
   // asset
   {
-    auto& element = add_object(json, "asset");
+    auto element = add_object(json, "asset");
     set_val(element, "copyright", scene.copyright, "");
     set_val(element, "generator",
         "Yocto/GL - https://github.com/xelatihy/yocto-gl"s, ""s);
@@ -321,11 +324,10 @@ void save_json_scene(
   }
 
   if (!scene.cameras.empty()) {
-    auto  default_ = camera_data{};
-    auto& group    = add_array(json, "cameras");
-    reserve_values(group, scene.cameras.size());
+    auto default_ = camera_data{};
+    auto group    = add_array(json, "cameras");
     for (auto&& [idx, camera] : enumerate(scene.cameras)) {
-      auto& element = append_object(group);
+      auto element = append_object(group);
       set_val(element, "name", get_name(scene.camera_names, idx), "");
       set_val(element, "frame", camera.frame, default_.frame);
       set_val(
@@ -339,21 +341,19 @@ void save_json_scene(
   }
 
   if (!scene.textures.empty()) {
-    auto& group = add_array(json, "textures");
-    reserve_values(group, scene.textures.size());
+    auto group = add_array(json, "textures");
     for (auto&& [idx, texture] : enumerate(scene.textures)) {
-      auto& element = append_object(group);
+      auto element = append_object(group);
       set_val(element, "name", get_name(scene.texture_names, idx), "");
       set_val(element, "uri", texture_filenames[idx], ""s);
     }
   }
 
   if (!scene.materials.empty()) {
-    auto  default_ = material_data{};
-    auto& group    = add_array(json, "materials");
-    reserve_values(group, scene.materials.size());
+    auto default_ = material_data{};
+    auto group    = add_array(json, "materials");
     for (auto&& [idx, material] : enumerate(scene.materials)) {
-      auto& element = append_object(group);
+      auto element = append_object(group);
       set_val(element, "name", get_name(scene.material_names, idx), "");
       set_val(element, "type", material.type, default_.type);
       set_val(element, "emission", material.emission, default_.emission);
@@ -378,21 +378,19 @@ void save_json_scene(
   }
 
   if (!scene.shapes.empty()) {
-    auto& group = add_array(json, "shapes");
-    reserve_values(group, scene.shapes.size());
+    auto group = add_array(json, "shapes");
     for (auto&& [idx, shape] : enumerate(scene.shapes)) {
-      auto& element = append_object(group);
+      auto element = append_object(group);
       set_val(element, "name", get_name(scene.shape_names, idx), "");
       set_val(element, "uri", shape_filenames[idx], "");
     }
   }
 
   if (!scene.subdivs.empty()) {
-    auto  default_ = subdiv_data{};
-    auto& group    = add_array(json, "subdivs");
-    reserve_values(group, scene.subdivs.size());
+    auto default_ = subdiv_data{};
+    auto group    = add_array(json, "subdivs");
     for (auto&& [idx, subdiv] : enumerate(scene.subdivs)) {
-      auto& element = append_object(group);
+      auto element = append_object(group);
       set_val(element, "name", get_name(scene.subdiv_names, idx), "");
       set_ref(element, "shape", subdiv.shape);
       set_val(element, "uri", subdiv_filenames[idx], "");
@@ -409,11 +407,10 @@ void save_json_scene(
   }
 
   if (!scene.instances.empty()) {
-    auto  default_ = instance_data{};
-    auto& group    = add_array(json, "instances");
-    reserve_values(group, scene.instances.size());
+    auto default_ = instance_data{};
+    auto group    = add_array(json, "instances");
     for (auto&& [idx, instance] : enumerate(scene.instances)) {
-      auto& element = append_object(group);
+      auto element = append_object(group);
       set_val(element, "name", get_name(scene.instance_names, idx), "");
       set_val(element, "frame", instance.frame, default_.frame);
       set_val(element, "shape", instance.shape, default_.shape);
@@ -422,11 +419,10 @@ void save_json_scene(
   }
 
   if (!scene.environments.empty()) {
-    auto  default_ = environment_data{};
-    auto& group    = add_array(json, "environments");
-    reserve_values(group, scene.environments.size());
+    auto default_ = environment_data{};
+    auto group    = add_array(json, "environments");
     for (auto&& [idx, environment] : enumerate(scene.environments)) {
-      auto& element = append_object(group);
+      auto element = append_object(group);
       set_val(element, "name", get_name(scene.environment_names, idx), "");
       set_val(element, "frame", environment.frame, default_.frame);
       set_val(element, "emission", environment.emission, default_.emission);
@@ -436,7 +432,7 @@ void save_json_scene(
   }
 
   // save json
-  save_json(filename, json);
+  save_json(filename, doc);
 
   // prepare data
   auto dirname = path_dirname(filename);

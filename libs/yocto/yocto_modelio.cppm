@@ -3,8 +3,8 @@
 //
 // Yocto/ModelIO is a collection of utilities for loading and saving scenes
 // and meshes in Ply, Obj, and Stl formats.
-// Yocto/ModelIO is implemented in `yocto_modelio.cppm` and `yocto_modelio.cpp`,
-// and depends on `fast_float.h` for number parsing.
+// Yocto/ModelIO is implemented in `yocto_modelio.cppm` and
+// `yocto_modelio_*.cpp`, and depends on `fast_float.h` for number parsing.
 //
 
 //

@@ -25,7 +25,7 @@ class YoctoDependencies(ConanFile):
 
     def requirements(self):
         self.requires("stb/cci.20261021")
-        self.requires("nlohmann_json/3.12.0")
+        self.requires("yyjson/0.12.0")
         self.requires("fast_float/8.4.0")
         self.requires("cgltf/1.15")
         self.requires("tinyexr/1.0.7")

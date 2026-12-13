@@ -80,7 +80,7 @@ def dependencies(project, env, opengl):
 
     targets = {
         name: package(name)
-        for name in ("nlohmann_json", "fast_float", "cgltf", "tinyexr", "stb")
+        for name in ("yyjson", "fast_float", "cgltf", "tinyexr", "stb")
     }
     if opengl:
         targets.update({name: package(name) for name in ("glfw3", "glad", "imgui")})

@@ -122,8 +122,26 @@ if features["DENOISE"]:
     )
     components["trace"].link_private(oidn)
 component("fileio", ["yocto_fileio.cpp"])
-component("modelio", ["yocto_modelio.cpp"], private=[packages["fast_float"]])
-component("pbrtio", ["yocto_pbrtio.cpp"], ["modelio"], [packages["fast_float"]])
+component(
+    "modelio",
+    [
+        "yocto_modelio_detail.cppm",
+        "yocto_modelio_parse.cpp",
+        "yocto_modelio_ply.cpp",
+        "yocto_modelio_obj.cpp",
+        "yocto_modelio_stl.cpp",
+    ],
+    private=[packages["fast_float"]],
+)
+component(
+    "pbrtio",
+    ["yocto_pbrtio_detail.cppm", "yocto_pbrtio_load.cpp", "yocto_pbrtio_save.cpp"],
+    ["modelio"],
+)
+if toolchain == "llvm":
+    # Keep the split I/O helper modules' serialized interfaces small.
+    for name in ("modelio", "pbrtio"):
+        components[name].private.compile_flags.append("-fmodules-reduced-bmi")
 component("imageio", ["yocto_sceneio_image.cpp"], ["image", "fileio"], [stb, exr])
 component(
     "shapeio", ["yocto_shapeio.cpp"], ["shape", "fileio"], [components["modelio"]]
@@ -133,14 +151,13 @@ component(
     "sceneio",
     [
         "yocto_sceneio_json.cpp",
-        "yocto_sceneio_json_legacy.cpp",
         "yocto_sceneio_formats.cpp",
         "yocto_sceneio_gltf.cpp",
         "yocto_sceneio_shape.cpp",
         "yocto_sceneio.cpp",
     ],
     ["scene", "imageio", "shapeio", "textureio"],
-    [components["modelio"], components["pbrtio"], gltf, packages["nlohmann_json"]],
+    [components["modelio"], components["pbrtio"], gltf, packages["yyjson"]],
 )
 component("cli", ["yocto_cli.cpp"])
 component(
@@ -210,7 +227,11 @@ if get_var("YOCTO_TESTING", True):
     test_cases = [
         ("yocto_modeling_component", ["modeling.cpp"], [components["shape"]]),
         ("yocto_smoke", ["smoke.cpp", "module_client.cpp"], [umbrella]),
-        ("yocto_sceneio", ["sceneio.cpp"], [components["sceneio"]]),
+        (
+            "yocto_sceneio",
+            ["sceneio.cpp"],
+            [components["sceneio"], components["modelio"]],
+        ),
         ("yocto_parallel", ["parallel.cpp"], [components["sceneio"]]),
         (
             "yocto_image_component",

@@ -1,5 +1,6 @@
 import std;
 import yocto.sceneio;
+import yocto.modelio;
 
 static void require(bool condition, const char* message) {
   if (!condition) throw std::runtime_error(message);
@@ -66,6 +67,70 @@ endsolid numeric
       malformed_stl_failed = true;
     }
     require(malformed_stl_failed, "invalid STL loop syntax was accepted");
+
+    // Exercise every PLY encoding through the split model I/O implementation.
+    // More vertices than properties catches incorrect per-property counters.
+    auto ply_positions = std::vector<std::array<float, 3>>{
+        {0, 0, 0}, {1, 0, 0}, {0, 1, 0}, {1, 1, 0}, {0.5f, 0.5f, 1}};
+    auto ply_triangles = std::vector<std::array<int, 3>>{
+        {0, 1, 4}, {1, 3, 4}, {3, 2, 4}, {2, 0, 4}};
+    auto confidence = std::vector<double>{0.25, 0.5, 1, 2, 4};
+    for (auto format : {ply_format::ascii, ply_format::binary_little_endian,
+             ply_format::binary_big_endian}) {
+      auto ply   = ply_model{};
+      ply.format = format;
+      require(add_positions(ply, ply_positions), "cannot add PLY positions");
+      require(add_triangles(ply, ply_triangles), "cannot add PLY triangles");
+      require(add_value(ply, "vertex", "confidence", confidence),
+          "cannot add PLY double property");
+      auto filename =
+          (directory / ("encoding-" + std::to_string((int)format) + ".ply"))
+              .string();
+      auto error = std::string{};
+      require(save_ply(filename, ply, error), "PLY encoding save failed");
+      auto loaded = ply_model{};
+      require(load_ply(filename, loaded, error), "PLY encoding load failed");
+      auto positions = std::vector<std::array<float, 3>>{};
+      auto triangles = std::vector<std::array<int, 3>>{};
+      auto values    = std::vector<double>{};
+      require(get_positions(loaded, positions) && positions == ply_positions,
+          "PLY encoding changed positions");
+      require(get_triangles(loaded, triangles) && triangles == ply_triangles,
+          "PLY encoding changed triangles");
+      require(get_value(loaded, "vertex", "confidence", values) &&
+                  values == confidence,
+          "PLY encoding changed double properties");
+    }
+
+    for (auto ascii : {false, true}) {
+      auto stl = stl_model{};
+      add_triangles(stl, ply_triangles, ply_positions, {});
+      auto filename =
+          (directory / (ascii ? "mesh-ascii.stl" : "mesh-binary.stl")).string();
+      auto error = std::string{};
+      require(
+          save_stl(filename, stl, error, ascii), "STL encoding save failed");
+      for (auto unique : {false, true}) {
+        auto loaded = stl_model{};
+        require(load_stl(filename, loaded, error, unique),
+            "STL encoding load failed");
+        require(loaded.shapes.size() == 1, "STL shape count changed");
+        const auto& shape = loaded.shapes.front();
+        require(shape.positions.size() ==
+                    (unique ? ply_positions.size() : ply_triangles.size() * 3),
+            "STL vertex deduplication changed");
+        require(shape.triangles.size() == ply_triangles.size(),
+            "STL triangle count changed");
+        for (auto index = std::size_t{0}; index < ply_triangles.size();
+            index++) {
+          for (auto corner = 0; corner < 3; corner++) {
+            require(shape.positions[shape.triangles[index][corner]] ==
+                        ply_positions[ply_triangles[index][corner]],
+                "STL vertex deduplication changed geometry");
+          }
+        }
+      }
+    }
 
     auto scene = scene_data{};
     scene.cameras.emplace_back();
@@ -162,27 +227,70 @@ WorldEnd
     require(load_text(exported).find("WorldEnd") != std::string::npos,
         "PBRT scene export failed");
 
-    // Legacy JSON readers are compiled separately from the current reader.
-    for (auto version : {"4.0", "4.1"}) {
-      auto legacy = std::string{"4.1"} == version;
-      auto text =
-          std::string{"{"} +
-          (legacy ? "\"asset\":{\"version\":\"4.1\"}," : "") +
-          R"("cameras":{"camera":{"frame":[1,0,0,0,1,0,0,0,1,0,0,2]}},)" +
-          R"("materials":{"metal":{"type":")" +
-          (legacy ? "reflective" : "metallic") +
-          R"(","color":[0.25,0.5,0.75]}}})";
-      auto filename =
-          (directory / (std::string{"legacy-"} + version + ".json")).string();
-      save_text(filename, text);
-      auto loaded = load_scene(filename, true);
-      require(loaded.cameras.size() == 1 &&
-                  loaded.cameras.front().frame.o == vec3f{0, 0, 2},
-          "legacy camera conversion changed");
-      require(loaded.materials.size() == 1 &&
-                  loaded.materials.front().type == material_type::reflective &&
-                  loaded.materials.front().color == vec3f{0.25f, 0.5f, 0.75f},
-          "legacy material conversion changed");
+    // Preserve JSON string ownership, numeric conversions and duplicate keys.
+    auto json_edges = (directory / "json-edges.json").string();
+    for (auto text : {R"({})", R"({"asset":{"version":"4.0"}})",
+             R"({"asset":{"version":"4.1"}})"}) {
+      save_text(json_edges, text);
+      auto failed = false;
+      try {
+        (void)load_scene(json_edges, true);
+      } catch (const io_error&) {
+        failed = true;
+      }
+      require(failed, "unsupported JSON scene version was accepted");
+    }
+    save_text(json_edges, std::string{"\xef\xbb\xbf"} + R"({
+      "asset":{"version":"5.0","copyright":"quoted \" slash \\ \u00e9\u0000tail"},
+      "cameras":[{"name":"cam\u00e9ra","orthographic":true,
+        "lens":0.02,"lens":0.04,"focus":1e2,
+        "frame":[1,0,0,0,1,0,0,0,1,1,2,3,999]}],
+      "materials":[{"name":"mat\u00e9riel","type":"unknown",
+        "color":[1,1,1],"color":[0.125,-0.0,0.75]},
+        {"name":"numeric-enum","type":17}]
+    })");
+    auto edge_scene = load_scene(json_edges, true);
+    auto copyright = std::string{"quoted \" slash \\ \xc3\xa9"} + '\0' + "tail";
+    require(edge_scene.copyright == copyright &&
+                edge_scene.camera_names.front() == "cam\xc3\xa9ra" &&
+                edge_scene.material_names.front() == "mat\xc3\xa9riel",
+        "JSON escaped strings changed");
+    require(edge_scene.cameras.front().orthographic &&
+                edge_scene.cameras.front().lens == 0.04f &&
+                edge_scene.cameras.front().focus == 100 &&
+                edge_scene.cameras.front().frame.o == vec3f{1, 2, 3},
+        "JSON duplicate keys or numeric conversions changed");
+    require(
+        edge_scene.materials.front().type == material_type::matte &&
+            edge_scene.materials.back().type == material_type::matte &&
+            edge_scene.materials.front().color == vec3f{0.125f, -0.0f, 0.75f} &&
+            std::signbit(edge_scene.materials.front().color.y),
+        "JSON enum fallback or negative zero changed");
+    auto json_roundtrip = (directory / "json-edges-roundtrip.json").string();
+    save_scene(json_roundtrip, edge_scene, true);
+    auto edge_loaded = load_scene(json_roundtrip, true);
+    require(edge_loaded.copyright == copyright &&
+                edge_loaded.camera_names == edge_scene.camera_names &&
+                edge_loaded.material_names == edge_scene.material_names &&
+                std::signbit(edge_loaded.materials.front().color.y),
+        "JSON writer lost escaped strings or negative zero");
+    edge_scene.materials.front().ior = std::numeric_limits<float>::infinity();
+    save_scene(json_roundtrip, edge_scene, true);
+    require(load_text(json_roundtrip).find("null") != std::string::npos,
+        "non-finite JSON numbers were not written as null");
+
+    for (auto field :
+        {R"("lens":"invalid")", R"("orthographic":1)", R"("frame":[1,2,3])"}) {
+      save_text(json_edges,
+          std::string{R"({"asset":{"version":"5.0"},"cameras":[{)"} + field +
+              "}]}");
+      auto failed = false;
+      try {
+        (void)load_scene(json_edges, true);
+      } catch (const io_error&) {
+        failed = true;
+      }
+      require(failed, "invalid JSON field type was accepted");
     }
 
     auto xml = (directory / "scene.xml").string();
