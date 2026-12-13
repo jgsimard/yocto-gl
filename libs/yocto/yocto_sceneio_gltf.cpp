@@ -545,9 +545,10 @@ void save_gltf_scene(
     shape_accessor_start.resize(scene.shapes.size(), 0);
     cgltf.accessors_count    = 0;
     cgltf.buffer_views_count = 0;
-    auto add_vertex = [](cgltf_data& cgltf, cgltf_buffer& gbuffer, size_t count,
-                          cgltf_type type, const float* data) {
-      if (count == 0) return;
+    auto add_vertex = []<typename T>(cgltf_data& cgltf, cgltf_buffer& gbuffer,
+                          cgltf_type type, std::span<const T> data) {
+      if (data.empty()) return;
+      auto  count              = data.size();
       auto  components         = cgltf_num_components(type);
       auto& gbufferview        = cgltf.buffer_views[cgltf.buffer_views_count++];
       gbufferview.buffer       = &gbuffer;
@@ -565,10 +566,13 @@ void save_gltf_scene(
         gaccessor.min[component] = flt_max;
         gaccessor.max[component] = flt_min;
         for (auto idx : range(count)) {
-          gaccessor.min[component] = min(
-              gaccessor.min[component], data[idx * components + component]);
-          gaccessor.max[component] = max(
-              gaccessor.max[component], data[idx * components + component]);
+          auto value = float{};
+          if constexpr (std::is_same_v<T, float>)
+            value = data[idx];
+          else
+            value = data[idx][(int)component];
+          gaccessor.min[component] = min(gaccessor.min[component], value);
+          gaccessor.max[component] = max(gaccessor.max[component], value);
         }
       }
       gbuffer.size += gbufferview.size;
@@ -595,16 +599,11 @@ void save_gltf_scene(
       shape_accessor_start[idx] = (int)cgltf.accessors_count;
       gbuffer.uri               = copy_string(
           "shapes/" + get_shape_name(scene, shape) + ".bin");
-      add_vertex(cgltf, gbuffer, shape.positions.size(), cgltf_type_vec3,
-          (const float*)shape.positions.data());
-      add_vertex(cgltf, gbuffer, shape.normals.size(), cgltf_type_vec3,
-          (const float*)shape.normals.data());
-      add_vertex(cgltf, gbuffer, shape.texcoords.size(), cgltf_type_vec2,
-          (const float*)shape.texcoords.data());
-      add_vertex(cgltf, gbuffer, shape.colors.size(), cgltf_type_vec4,
-          (const float*)shape.colors.data());
-      add_vertex(cgltf, gbuffer, shape.radius.size(), cgltf_type_scalar,
-          (const float*)shape.radius.data());
+      add_vertex(cgltf, gbuffer, cgltf_type_vec3, std::span{shape.positions});
+      add_vertex(cgltf, gbuffer, cgltf_type_vec3, std::span{shape.normals});
+      add_vertex(cgltf, gbuffer, cgltf_type_vec2, std::span{shape.texcoords});
+      add_vertex(cgltf, gbuffer, cgltf_type_vec4, std::span{shape.colors});
+      add_vertex(cgltf, gbuffer, cgltf_type_scalar, std::span{shape.radius});
       add_element(cgltf, gbuffer, shape.points.size(), cgltf_type_scalar);
       add_element(cgltf, gbuffer, shape.lines.size(), cgltf_type_vec2);
       add_element(cgltf, gbuffer, shape.triangles.size(), cgltf_type_vec3);

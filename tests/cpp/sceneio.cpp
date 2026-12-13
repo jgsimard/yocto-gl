@@ -185,6 +185,10 @@ endsolid numeric
 
     // Exercise cgltf's sampler enums and referenced PNG textures together.
     auto textured = scene;
+    textured.shapes.front().colors.assign(
+        textured.shapes.front().positions.size(), {0.25f, 0.5f, 0.75f, 1});
+    textured.shapes.front().radius.assign(
+        textured.shapes.front().positions.size(), 0.1f);
     textured.textures.emplace_back();
     textured.textures.back().pixelsb = image<vec4b>{
         {2, 2}, vec4b{64, 128, 192, 255}};
@@ -194,7 +198,15 @@ endsolid numeric
     auto textured_name = (directory / "textured.gltf").string();
     make_scene_directories(textured_name, textured);
     save_scene(textured_name, textured, true);
-    auto textured_loaded   = load_scene(textured_name, true);
+    auto        textured_loaded = load_scene(textured_name, true);
+    const auto& before_shape    = textured.shapes.front();
+    const auto& after_shape     = textured_loaded.shapes.front();
+    require(after_shape.positions == before_shape.positions &&
+                after_shape.normals == before_shape.normals &&
+                after_shape.texcoords == before_shape.texcoords &&
+                after_shape.colors == before_shape.colors &&
+                after_shape.radius == before_shape.radius,
+        "glTF span attributes changed during round trip");
     auto textured_material = textured_loaded.instances.at(0).material;
     auto color_texture =
         textured_loaded.materials.at((std::size_t)textured_material).color_tex;

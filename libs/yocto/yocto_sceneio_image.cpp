@@ -76,7 +76,8 @@ static image<Pixel> load_stbi_image(const string& filename, Loader loader) {
       loader(buffer.data(), (int)buffer.size(), &width, &height, &ncomp, 4),
       stbi_image_free};
   if (!pixels) throw io_error{"cannot read " + filename};
-  return image<Pixel>{{width, height}, (Pixel*)pixels.get()};
+  return image<Pixel>{{width, height},
+      std::span{(const Pixel*)pixels.get(), (size_t)width * (size_t)height}};
 }
 
 // Shared stb writing for encoders with optional trailing arguments.

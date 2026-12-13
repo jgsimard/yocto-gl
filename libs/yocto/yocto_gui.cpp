@@ -1041,14 +1041,10 @@ void draw_gui_progressbar(const char* lbl, int current, int total) {
   ImGui::PopStyleColor(1);
 }
 
-void draw_histogram(const char* lbl, const float* values, int count) {
-  ImGui::PlotHistogram(lbl, values, count);
+void draw_histogram(const char* lbl, std::span<const float> values) {
+  ImGui::PlotHistogram(lbl, values.data(), (int)values.size());
 }
-void draw_histogram(const char* lbl, const vector<float>& values) {
-  ImGui::PlotHistogram(lbl, values.data(), (int)values.size(), 0, nullptr,
-      flt_max, flt_max, {0, 0}, 4);
-}
-void draw_histogram(const char* lbl, const vector<vec2f>& values) {
+void draw_histogram(const char* lbl, std::span<const vec2f> values) {
   ImGui::PlotHistogram((string{lbl} + " x").c_str(),
       (const float*)values.data() + 0, (int)values.size(), 0, nullptr, flt_max,
       flt_max, {0, 0}, sizeof(vec2f));
@@ -1056,7 +1052,7 @@ void draw_histogram(const char* lbl, const vector<vec2f>& values) {
       (const float*)values.data() + 1, (int)values.size(), 0, nullptr, flt_max,
       flt_max, {0, 0}, sizeof(vec2f));
 }
-void draw_histogram(const char* lbl, const vector<vec3f>& values) {
+void draw_histogram(const char* lbl, std::span<const vec3f> values) {
   ImGui::PlotHistogram((string{lbl} + " x").c_str(),
       (const float*)values.data() + 0, (int)values.size(), 0, nullptr, flt_max,
       flt_max, {0, 0}, sizeof(vec3f));
@@ -1067,7 +1063,7 @@ void draw_histogram(const char* lbl, const vector<vec3f>& values) {
       (const float*)values.data() + 2, (int)values.size(), 0, nullptr, flt_max,
       flt_max, {0, 0}, sizeof(vec3f));
 }
-void draw_histogram(const char* lbl, const vector<vec4f>& values) {
+void draw_histogram(const char* lbl, std::span<const vec4f> values) {
   ImGui::PlotHistogram((string{lbl} + " x").c_str(),
       (const float*)values.data() + 0, (int)values.size(), 0, nullptr, flt_max,
       flt_max, {0, 0}, sizeof(vec4f));

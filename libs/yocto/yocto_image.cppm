@@ -69,7 +69,7 @@ export extern "C++" {
     // image api similar to vector
     image();
     image(vec2i size, const T& value = T{});
-    image(vec2i size, const T* values);
+    image(vec2i size, std::span<const T> values);
 
     // size
     bool  empty() const;
@@ -315,8 +315,12 @@ export extern "C++" {
   inline image<T>::image(vec2i size, const T& value)
       : _size{size}, _data((size_t)size.x * (size_t)size.y, value) {}
   template <typename T>
-  inline image<T>::image(vec2i size, const T* values)
-      : _size{size}, _data{values, values + size.x * size.y} {}
+  inline image<T>::image(vec2i size, std::span<const T> values) : _size{size} {
+    if (size.x < 0 || size.y < 0 ||
+        values.size() != (size_t)size.x * (size_t)size.y)
+      throw std::invalid_argument{"image dimensions do not match pixel count"};
+    _data.assign(values.begin(), values.end());
+  }
 
   // size
   template <typename T>
