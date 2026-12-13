@@ -1,0 +1,17 @@
+Checks: >-
+  -*,
+  clang-analyzer-core.*,
+  clang-analyzer-cplusplus.*,
+  bugprone-dangling-handle,
+  bugprone-sizeof-expression,
+  bugprone-suspicious-memory-comparison,
+  bugprone-suspicious-memset-usage,
+  bugprone-undefined-memory-manipulation,
+  bugprone-use-after-move,
+  performance-for-range-copy,
+  performance-move-const-arg,
+  performance-noexcept-move-constructor
+WarningsAsErrors: '*'
+HeaderFilterRegex: '(^|/)(libs/yocto/yocto_[^/]+\.(h|cppm)$|apps/|tests/cpp/)'
+ExcludeHeaderFilterRegex: '(^|/)(ext|build|\.venv)/'
+SystemHeaders: false

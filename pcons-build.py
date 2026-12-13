@@ -10,6 +10,7 @@ from pcons.core.errors import ConfigureError
 from scripts.pcons_backends import cuda_backend, gui_backend, sdk_library
 from scripts.pcons_dependencies import dependencies
 from scripts.pcons_llvm import llvm_toolchain
+from scripts.pcons_tidy import run_tidy
 
 project = Project("yocto_gl")
 platform = get_platform()
@@ -269,5 +270,18 @@ if get_var("YOCTO_TESTING", True):
         program.link(*libraries)
         project.Test(name, program)
         tests.append(program)
+
+if toolchain == "llvm":
+
+    @project.cli_command("tidy")
+    @click.option("-j", "--jobs", type=click.IntRange(min=1), default=None)
+    @click.option("--clang-tidy", "tidy_tool", envvar="CLANG_TIDY", default="")
+    def tidy(jobs, tidy_tool):
+        """Check Yocto sources and module interfaces with clang-tidy."""
+        run_tidy(
+            project.root_dir, project.build_dir, str(host.cxx.cmd), tidy_tool, jobs
+        )
+
+    tidy.depends(umbrella, *apps.values(), *tests)
 
 project.Default(*components.values(), umbrella, *apps.values(), *tests)

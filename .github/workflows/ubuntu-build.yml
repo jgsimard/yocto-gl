@@ -20,9 +20,12 @@ jobs:
       - name: dependencies
         run: |
           sudo apt-get update
-          sudo apt-get install -y clang-21 clang-tools-21 lld-21 libc++-21-dev libc++abi-21-dev libgl1-mesa-dev libxrandr-dev libxinerama-dev libxcursor-dev libxi-dev libxext-dev
+          sudo apt-get install -y clang-21 clang-tools-21 clang-tidy-21 lld-21 libc++-21-dev libc++abi-21-dev libgl1-mesa-dev libxrandr-dev libxinerama-dev libxcursor-dev libxi-dev libxext-dev
       - name: build
         run: |
           uv run --locked pcons -B build/ci --variant ${{ matrix.variant }} TOOLCHAIN=llvm YOCTO_OPENGL=${{ matrix.opengl }} CONAN_INSTALL_SYSTEM_DEPS=ON
       - name: test
         run: uv run --locked pcons test -B build/ci --no-build -V
+      - name: clang-tidy
+        if: matrix.variant == 'release' && matrix.opengl == 'ON'
+        run: uv run --locked pcons run -B build/ci tidy

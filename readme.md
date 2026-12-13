@@ -126,6 +126,11 @@ For commit checks, install [prek](https://prek.j178.dev/) and run
 and module files, plus Ruff lint fixes, Ruff formatting, and ty for Python.
 Run `prek run --all-files` to check the whole repository.
 
+For C++ static analysis, install clang-tidy matching your Clang toolchain
+(`clang-tidy-21` on Ubuntu), then run `uv run pcons run -B build/release tidy`.
+This builds the required modules and checks Yocto sources and module interfaces.
+The same checks run in Ubuntu CI and fail on findings.
+
 Run scene utilities in an isolated environment with
 `uv run --group dev python scripts/scenes.py --help`.
 They use `build/release/bin` by default; set `YOCTO_BUILD_DIR` for another build.

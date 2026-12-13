@@ -285,7 +285,7 @@ export extern "C++" {
 
   // Easy checking in lists
   inline bool contains(const string& tag, const vector<string>& tags) {
-    for (auto tag_ : tags) {
+    for (const auto& tag_ : tags) {
       if (tag_ == tag) return true;
     }
     return false;

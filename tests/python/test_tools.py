@@ -3,6 +3,7 @@
 import importlib.util
 import json
 import os
+import shlex
 import tempfile
 import unittest
 import xml.etree.ElementTree as ET
@@ -13,6 +14,7 @@ from click.testing import CliRunner
 from pcons.packages.finders import ConanFinder
 
 from scripts.pcons_dependencies import _fix_glfw_pkgconfig
+from scripts.pcons_tidy import tidy_commands
 from scripts.yocto_apps import ROOT, app_command
 
 
@@ -114,6 +116,66 @@ class DependencyTests(unittest.TestCase):
             path.write_text(original)
             _fix_glfw_pkgconfig(path)
             self.assertEqual(path.read_text(), original)
+
+
+class TidyTests(unittest.TestCase):
+    def test_module_imports_and_paths_with_spaces(self):
+        with tempfile.TemporaryDirectory(prefix="tidy project ") as directory:
+            root = Path(directory).resolve()
+            build = root / "build" / "release"
+            build.mkdir(parents=True)
+            imports = "-fmodule-file=yocto.math=math module.pcm"
+            (build / "module map.rsp").write_text(
+                shlex.join([imports, "-fmodule-output=math.pcm"])
+            )
+            source = "../../libs/yocto/yocto_math.cppm"
+            entry = {
+                "directory": str(build),
+                "file": source,
+                "command": shlex.join(
+                    [
+                        "clang++-21",
+                        "-std=c++26",
+                        "@module map.rsp",
+                        "--precompile",
+                        "-MD",
+                        "-MF",
+                        "math.d",
+                        "-o",
+                        "math.full.pcm",
+                        source,
+                    ]
+                ),
+            }
+            commands = tidy_commands([entry], root, "clang++-21")
+            self.assertEqual(len(commands), 1)
+            self.assertEqual(
+                commands[0]["file"], str(root / "libs/yocto/yocto_math.cppm")
+            )
+            self.assertEqual(commands[0]["directory"], str(build))
+            self.assertEqual(
+                commands[0]["arguments"],
+                [
+                    "clang++-21",
+                    "-std=c++26",
+                    imports,
+                    source,
+                ],
+            )
+
+    def test_dependencies_and_scanner_commands_are_excluded(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory).resolve()
+            entries = [
+                {"directory": str(root), "file": source, "command": command}
+                for source, command in [
+                    ("libs/yocto/ext/stb_image.cpp", "clang++-21 -c stb_image.cpp"),
+                    ("build/bindings/imgui.cpp", "clang++-21 -c imgui.cpp"),
+                    ("libs/yocto/yocto_math.cppm", "clang-scan-deps-21 -- clang++-21"),
+                    ("build/math.full.pcm", "clang++-21 -x pcm -c math.full.pcm"),
+                ]
+            ]
+            self.assertEqual(tidy_commands(entries, root, "clang++-21"), [])
 
 
 class ApplicationTests(unittest.TestCase):
